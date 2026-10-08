@@ -1,0 +1,8 @@
+$kind: http-request
+name: me
+description: ""
+url: "{{base_url}}/auth/me"
+method: GET
+headers:
+  Authorization: "{{bearer_token_0v8d}}"
+order: 4469505469441879

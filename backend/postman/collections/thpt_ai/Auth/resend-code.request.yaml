@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: "{{base_url}}/auth/resend-code"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"thanhlklk909@gmail.com\"\r
+
+    }\r\n"
+order: 4123735052949636
