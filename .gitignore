@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+uploads/
+__pycache__/
+.venv/
+.env
