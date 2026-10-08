@@ -1,19 +1,20 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { examApi } from '../api/examApi'
 
-const SUBJECTS = [
-  { name: 'Toán', icon: '📐', tests: 320, hot: true },
-  { name: 'Anh văn', icon: '🇬🇧', tests: 410, hot: true },
-  { name: 'Vật lý', icon: '⚛️', tests: 210 },
-  { name: 'Hoá học', icon: '🧪', tests: 195 },
-  { name: 'Sinh học', icon: '🧬', tests: 160 },
-  { name: 'Ngữ văn', icon: '📖', tests: 140, hot: true },
-  { name: 'Lịch sử', icon: '🏛️', tests: 120 },
-  { name: 'Địa lý', icon: '🌏', tests: 115 },
-]
+const ICONS = {
+  TOAN: '📐', ANH: '🇬🇧', LY: '⚛️', HOA: '🧪',
+  SINH: '🧬', VAN: '📖', SU: '🏛️', DIA: '🌏',
+}
 
 export default function HomePage() {
   const { user, isAuthenticated } = useAuth()
+  const [subjects, setSubjects] = useState([])
+
+  useEffect(() => {
+    examApi.subjects().then(setSubjects).catch(() => {})
+  }, [])
 
   return (
     <>
@@ -27,12 +28,12 @@ export default function HomePage() {
             <p className="hero__desc">
               Kho đề thi phong phú, thi thử đúng format, chấm điểm tức thì và lộ trình học cá nhân hóa.
             </p>
-            {!isAuthenticated && (
-              <div className="hero__actions">
-                <Link to="/dang-ky" className="btn btn--primary btn--lg">Đăng ký miễn phí</Link>
-                <Link to="/dang-nhap" className="btn btn--ghost btn--lg">Đăng nhập</Link>
-              </div>
-            )}
+            <div className="hero__actions">
+              <Link to="/kho-de-thi" className="btn btn--primary btn--lg">Vào kho đề thi</Link>
+              {!isAuthenticated && (
+                <Link to="/dang-ky" className="btn btn--ghost btn--lg">Đăng ký miễn phí</Link>
+              )}
+            </div>
           </div>
           <div className="hero__stats">
             <div><strong>2.000+</strong><span>Đề thi</span></div>
@@ -43,15 +44,18 @@ export default function HomePage() {
       </section>
 
       <section className="container section">
-        <h2 className="section-title">Kho đề thi THPT</h2>
+        <div className="section-head">
+          <h2 className="section-title">Kho đề thi THPT</h2>
+          <Link to="/kho-de-thi" className="link-btn">Xem tất cả →</Link>
+        </div>
         <div className="subject-grid">
-          {SUBJECTS.map((s) => (
-            <div key={s.name} className="subject-card">
+          {subjects.map((s) => (
+            <Link key={s.code} to={`/kho-de-thi?subject=${s.code}`} className="subject-card">
               {s.hot && <span className="subject-card__hot">HOT</span>}
-              <span className="subject-card__icon">{s.icon}</span>
+              <span className="subject-card__icon">{ICONS[s.code]}</span>
               <strong>{s.name}</strong>
-              <span className="subject-card__count">{s.tests} đề thi</span>
-            </div>
+              <span className="subject-card__count">{s.examCount} đề thi</span>
+            </Link>
           ))}
         </div>
       </section>

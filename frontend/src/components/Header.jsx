@@ -32,7 +32,7 @@ export default function Header() {
         </Link>
 
         <nav className="nav">
-          <NavLink to="/" end className="nav__link">Kho đề thi</NavLink>
+          <NavLink to="/kho-de-thi" className="nav__link">Kho đề thi</NavLink>
           <NavLink to="/ho-so" className="nav__link">Quản lý luyện tập</NavLink>
         </nav>
 

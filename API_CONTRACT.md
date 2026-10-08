@@ -185,3 +185,77 @@ Response: **200** + `User` (đã có `avatarUrl` mới). Lỗi: **400** sai lo�
 4. Gọi lại `GET /api/auth/me` bằng token cũ → **401**.
 
 Chạy frontend (`cd frontend && npm run dev`) và thử trực tiếp trên giao diện ở `http://localhost:5173`.
+
+---
+
+# Kho đề thi (đề xuất từ FE – BE xem và góp ý)
+
+Cả 3 API này **công khai** (không cần token) để khách chưa đăng nhập vẫn xem được kho đề.
+
+## Đối tượng `Subject` (môn học)
+
+```json
+{ "code": "TOAN", "name": "Toán", "examCount": 320, "hot": true }
+```
+
+`code` là mã dùng để lọc: `TOAN`, `ANH`, `LY`, `HOA`, `SINH`, `VAN`, `SU`, `DIA`.
+
+## Đối tượng `ExamSummary` (một đề trong danh sách)
+
+```json
+{
+  "id": 101,
+  "title": "Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề 01",
+  "subjectCode": "TOAN",
+  "subjectName": "Toán",
+  "grade": 12,
+  "examType": "THPT",
+  "questionCount": 50,
+  "durationMinutes": 90,
+  "attemptCount": 1520,
+  "createdAt": "2026-09-01T08:00:00"
+}
+```
+
+| Trường | Giá trị hợp lệ |
+|---|---|
+| `grade` | `10`, `11`, `12` |
+| `examType` | `THPT`, `DGNL_HCM`, `DGNL_HN`, `DGTD_BK` (giống `targetExam` ở hồ sơ) |
+
+## GET `/api/subjects` – Danh sách môn
+
+Response **200**: mảng `Subject`.
+
+## GET `/api/exams` – Danh sách đề (có lọc, tìm kiếm, phân trang)
+
+Query (tất cả tuỳ chọn):
+
+| Tham số | Ý nghĩa | Mặc định |
+|---|---|---|
+| `subject` | mã môn, vd `TOAN` | tất cả |
+| `grade` | 10, 11 hoặc 12 | tất cả |
+| `examType` | `THPT`, `DGNL_HCM`... | tất cả |
+| `keyword` | tìm theo tên đề | không lọc |
+| `page` | trang, bắt đầu từ **0** | 0 |
+| `size` | số đề mỗi trang | 12 |
+
+Response **200**:
+```json
+{
+  "items": [ { ...ExamSummary } ],
+  "page": 0,
+  "size": 12,
+  "totalItems": 87,
+  "totalPages": 8
+}
+```
+
+Đề mới nhất xếp trước. Không có kết quả thì trả `items: []` (vẫn là 200, không phải 404).
+
+## GET `/api/exams/{id}` – Chi tiết một đề
+
+Response **200**: `ExamSummary` kèm thêm:
+```json
+{ "...": "các trường của ExamSummary", "description": "Đề gồm 50 câu trắc nghiệm...", "totalScore": 10 }
+```
+Lỗi **404** `"Không tìm thấy đề thi"` nếu id không tồn tại. Chưa trả câu hỏi ở API này; câu hỏi sẽ có API riêng khi làm trang làm bài.
