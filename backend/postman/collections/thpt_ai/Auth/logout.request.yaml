@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: "{{base_url}}/auth/logout"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"refreshToken\": \"{{json_web_token_17n2}}\"\r
+
+    }\r\n"
+order: 4429410892043695
