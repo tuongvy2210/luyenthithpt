@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/users?page=1&limit=10&role=admin"
+method: GET
+headers:
+  Authorization: "{{bearer_token_0v8d}}"
+  Content-Type: application/json
+queryParams:
+  page: "1"
+  limit: "10"
+  role: admin

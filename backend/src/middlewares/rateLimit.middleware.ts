@@ -1,0 +1,57 @@
+import rateLimit from 'express-rate-limit';
+
+/**
+ * General rate limiter for Auth APIs
+ */
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // Max 30 requests per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều yêu cầu xác thực. Vui lòng thử lại sau 15 phút',
+  },
+});
+
+/**
+ * Strict rate limiter for OTP sending (Register / Resend Code)
+ */
+export const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Max 10 OTP requests per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều yêu cầu OTP. Vui lòng thử lại sau 15 phút',
+  },
+});
+
+/**
+ * Rate limiter for Login to prevent password brute-force attacks
+ */
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // Max 10 login attempts per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều lần đăng nhập. Vui lòng thử lại sau 15 phút',
+  },
+});
+
+/**
+ * Rate limiter for Password Reset requests (Forgot Password & Reset Password)
+ */
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Max 5 password reset attempts per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút',
+  },
+});

@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{base_url}}/users"
+method: POST
+headers:
+  Authorization: "{{bearer_token_0v8d}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"fullName\": \"Quan Tri vien B\",\r
+
+    \  \"email\": \"adminb@example.com\",\r
+
+    \  \"password\": \"Admin@123\",\r
+
+    \  \"role\": \"admin\"\r
+
+    }\r\n"
+order: 2234031436464127
