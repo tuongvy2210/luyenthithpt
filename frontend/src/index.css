@@ -393,3 +393,61 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .exam-result__stats { grid-template-columns: repeat(2, 1fr); }
   .exam-result__summary { padding: 24px 20px; }
 }
+
+/* ===== Cau hoi 3 phan (MCQ / dung-sai / tra loi ngan) ===== */
+.text-muted { color: var(--text-muted); font-weight: 400; }
+
+.exam-taking__question-head { align-items: flex-start; }
+.exam-taking__part-label { display: block; color: var(--primary); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+.exam-taking__order { font-weight: 600; color: var(--text); }
+
+/* Phan II - dung/sai */
+.statement-list { display: flex; flex-direction: column; gap: 10px; }
+.statement-row {
+  display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+}
+.statement-row__key { font-weight: 700; color: var(--text-muted); }
+.statement-row__choice { display: flex; gap: 6px; }
+.tf-btn {
+  padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff;
+  font-size: 13px; font-weight: 600; color: var(--text-muted);
+}
+.tf-btn.is-selected.is-true { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+.tf-btn.is-selected.is-false { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+.statement-row--static { grid-template-columns: 22px 1fr; grid-template-areas: "key text" ". result"; row-gap: 4px; }
+.statement-row--static .statement-row__key { grid-area: key; }
+.statement-row--static .statement-row__text { grid-area: text; }
+.statement-row--static .statement-row__result { grid-area: result; font-size: 13px; color: var(--text-muted); }
+.statement-row--static.is-right { border-color: var(--success); background: var(--success-bg); }
+.statement-row--static.is-wrong { border-color: var(--primary); background: var(--primary-light); }
+
+/* Phan III - tra loi ngan */
+.short-answer { display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+.short-answer__input { font-size: 18px; font-weight: 600; text-align: center; }
+.short-answer-review { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--text); background: var(--bg); padding: 12px 14px; border-radius: 10px; }
+
+/* Luoi so cau theo tung phan */
+.question-grid__part { margin-bottom: 18px; }
+.question-grid__part-label { display: inline-block; font-weight: 700; color: var(--text-muted); font-size: 12px; margin-bottom: 8px; }
+.dot--partial { background: #f59e0b; opacity: .6; }
+.question-grid__item.status-partial { background: #fff7ed; border-color: #fb923c; color: #c2410c; }
+
+/* Ket qua: diem theo tung phan */
+.exam-result__parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.exam-result__parts div { background: var(--bg); border-radius: var(--radius); padding: 12px 8px; }
+.exam-result__parts strong { display: block; font-size: 18px; }
+.exam-result__parts span { color: var(--text-muted); font-size: 11px; line-height: 1.3; display: block; margin-top: 2px; }
+
+.exam-review__part-title { font-size: 17px; margin: 24px 0 12px; }
+.exam-review__item.is-partial { border-left-color: #f59e0b; }
+.exam-review__head-right { display: flex; align-items: center; gap: 8px; }
+.exam-review__points { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.tag--warning { background: #fff7ed; color: #c2410c; }
+
+@media (max-width: 640px) {
+  .exam-result__parts { grid-template-columns: 1fr; }
+  .statement-row { grid-template-columns: 18px 1fr; grid-template-areas: "key text" ". choice"; row-gap: 8px; }
+  .statement-row__choice { grid-area: choice; }
+}

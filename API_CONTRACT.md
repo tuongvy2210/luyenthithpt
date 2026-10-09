@@ -260,30 +260,75 @@ Response **200**: `ExamSummary` kèm thêm:
 ```
 Lỗi **404** `"Không tìm thấy đề thi"` nếu id không tồn tại. Chưa trả câu hỏi ở API này; câu hỏi sẽ có API riêng khi làm trang làm bài.
 
+
 ---
 
 # Làm bài thi (đề xuất từ FE – BE xem và góp ý)
 
 Tất cả API dưới đây **cần đăng nhập** (có `Authorization: Bearer`).
 
-## Đối tượng `Option`
+Đề thi gồm **3 phần theo đúng cấu trúc đề minh hoạ của Bộ GD&ĐT** (định dạng thi tốt nghiệp THPT từ 2025), tổng **10 điểm**, không phải trắc nghiệm 4 đáp án đơn thuần:
+
+| Phần | Dạng câu | Số câu (mặc định) | Điểm |
+|---|---|---|---|
+| I | Trắc nghiệm nhiều phương án lựa chọn (4 phương án, chọn 1) | 12 | 0,25đ/câu → 3đ |
+| II | Trắc nghiệm đúng/sai (mỗi câu có 4 ý a, b, c, d) | 4 | theo số ý đúng → tối đa 4đ |
+| III | Trắc nghiệm trả lời ngắn (điền đáp án số) | 6 | 0,5đ/câu → 3đ |
+
+**Cách chấm Phần II** (áp dụng cho từng câu, tối đa 1 điểm/câu):
+
+| Số ý đúng trong 1 câu | Điểm |
+|---|---|
+| 1 ý | 0,1đ |
+| 2 ý | 0,25đ |
+| 3 ý | 0,5đ |
+| 4 ý (đúng hết) | 1đ |
+
+## Đối tượng câu hỏi theo từng loại
 
 ```json
-{ "key": "A", "text": "Nội dung phương án A" }
+// MCQ (Phần I)
+{ "id": 1001, "part": "I", "order": 1, "type": "MCQ", "content": "...",
+  "options": [ { "key": "A", "text": "..." }, { "key": "B", "text": "..." }, { "key": "C", "text": "..." }, { "key": "D", "text": "..." } ] }
+
+// TRUE_FALSE (Phần II)
+{ "id": 1013, "part": "II", "order": 1, "type": "TRUE_FALSE", "content": "...",
+  "statements": [ { "key": "a", "text": "..." }, { "key": "b", "text": "..." }, { "key": "c", "text": "..." }, { "key": "d", "text": "..." } ] }
+
+// SHORT_ANSWER (Phần III)
+{ "id": 1017, "part": "III", "order": 1, "type": "SHORT_ANSWER", "content": "..." }
 ```
 
-## GET `/api/exams/{id}/questions` – Lấy đề bài để làm
+Không câu nào kèm đáp án đúng ở bước lấy đề (tránh lộ đáp án qua DevTools lúc đang làm bài).
 
-Trả về danh sách câu hỏi, **không kèm đáp án đúng** (tránh lộ đáp án qua DevTools lúc đang làm bài).
+## GET `/api/exams/{id}/questions` – Lấy đề bài để làm
 
 Response **200**:
 ```json
 [
   {
-    "id": 1001,
-    "order": 1,
-    "content": "Nội dung câu hỏi...",
-    "options": [ { "key": "A", "text": "..." }, { "key": "B", "text": "..." }, { "key": "C", "text": "..." }, { "key": "D", "text": "..." } ]
+    "key": "I",
+    "label": "Phần I. Câu trắc nghiệm nhiều phương án lựa chọn",
+    "instruction": "Mỗi câu hỏi thí sinh chỉ chọn một phương án.",
+    "type": "MCQ",
+    "pointsPerQuestion": 0.25,
+    "questions": [ { "...": "xem đối tượng MCQ ở trên" } ]
+  },
+  {
+    "key": "II",
+    "label": "Phần II. Câu trắc nghiệm đúng sai",
+    "instruction": "Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.",
+    "type": "TRUE_FALSE",
+    "maxPointsPerQuestion": 1,
+    "questions": [ { "...": "xem đối tượng TRUE_FALSE ở trên" } ]
+  },
+  {
+    "key": "III",
+    "label": "Phần III. Câu trắc nghiệm trả lời ngắn",
+    "instruction": "Thí sinh điền đáp án là một số vào ô trả lời.",
+    "type": "SHORT_ANSWER",
+    "pointsPerQuestion": 0.5,
+    "questions": [ { "...": "xem đối tượng SHORT_ANSWER ở trên" } ]
   }
 ]
 ```
@@ -295,19 +340,28 @@ Lỗi **404** `"Không tìm thấy đề thi"`.
 Request:
 ```json
 {
-  "answers": { "1001": "A", "1002": "C" },
+  "answers": {
+    "1001": "D",
+    "1013": { "a": true, "b": false, "c": false, "d": true },
+    "1017": "10"
+  },
   "durationSeconds": 2715
 }
 ```
 
-`answers` là map `questionId -> key` (`"A"`/`"B"`/`"C"`/`"D"`), câu chưa trả lời thì không có trong map. `durationSeconds` là thời gian thực tế đã làm, FE tự tính.
+`answers` là map `questionId -> giá trị trả lời`, kiểu giá trị tuỳ loại câu:
+- `MCQ`: chuỗi `"A"` / `"B"` / `"C"` / `"D"`.
+- `TRUE_FALSE`: object 4 khoá `a/b/c/d`, giá trị `true` (Đúng) / `false` (Sai). Ý nào chưa chọn thì không có khoá đó.
+- `SHORT_ANSWER`: chuỗi (dạng số, ví dụ `"10"` hoặc `"3.5"`).
+
+Câu chưa trả lời thì không có trong map. `durationSeconds` là thời gian thực tế đã làm, FE tự tính.
 
 Response **200**:
 ```json
 { "attemptId": 501, "score": 8.5, "totalScore": 10 }
 ```
 
-Backend tự chấm điểm dựa trên đáp án đúng lưu phía server, **không tin dữ liệu đáp án đúng gửi từ client**. Chỉ nộp được 1 lần cho mỗi lượt làm (gọi lại cùng attempt phải báo lỗi, không chấm lại).
+Backend tự chấm điểm dựa trên đáp án đúng lưu phía server theo đúng bảng điểm ở trên, **không tin dữ liệu đáp án đúng gửi từ client**. Chỉ nộp được 1 lần cho mỗi lượt làm (gọi lại cùng attempt phải báo lỗi, không chấm lại).
 
 ## GET `/api/attempts/{attemptId}` – Xem lại kết quả chi tiết
 
@@ -322,19 +376,37 @@ Response **200**:
   "score": 8.5,
   "totalScore": 10,
   "correctCount": 17,
-  "totalQuestions": 20,
+  "totalQuestions": 22,
   "durationSeconds": 2715,
   "submittedAt": "2026-10-09T08:30:00",
-  "questions": [
+  "partScores": [
+    { "key": "I", "label": "Phần I. Câu trắc nghiệm nhiều phương án lựa chọn", "earned": 2.5, "max": 3 },
+    { "key": "II", "label": "Phần II. Câu trắc nghiệm đúng sai", "earned": 3, "max": 4 },
+    { "key": "III", "label": "Phần III. Câu trắc nghiệm trả lời ngắn", "earned": 3, "max": 3 }
+  ],
+  "parts": [
     {
-      "id": 1001,
-      "order": 1,
-      "content": "...",
-      "options": [ { "key": "A", "text": "..." }, ... ],
-      "correctKey": "B",
-      "selectedKey": "A",
-      "isCorrect": false,
-      "explanation": "Giải thích tại sao đáp án đúng là B..."
+      "key": "I", "label": "...", "type": "MCQ",
+      "questions": [
+        { "id": 1001, "order": 1, "content": "...", "options": [...],
+          "correctKey": "D", "selected": "D", "isCorrect": true, "earnedPoints": 0.25, "maxPoints": 0.25 }
+      ]
+    },
+    {
+      "key": "II", "label": "...", "type": "TRUE_FALSE",
+      "questions": [
+        { "id": 1013, "order": 1, "content": "...", "statements": [...],
+          "correct": { "a": true, "b": false, "c": false, "d": true },
+          "selected": { "a": true, "b": false, "c": true, "d": true },
+          "correctCount": 3, "earnedPoints": 0.5, "maxPoints": 1 }
+      ]
+    },
+    {
+      "key": "III", "label": "...", "type": "SHORT_ANSWER",
+      "questions": [
+        { "id": 1017, "order": 1, "content": "...",
+          "correctAnswer": "10", "selected": "10", "isCorrect": true, "earnedPoints": 0.5, "maxPoints": 0.5 }
+      ]
     }
   ]
 }

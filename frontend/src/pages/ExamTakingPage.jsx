@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { examApi } from '../api/examApi'
+import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 
 function formatTime(totalSeconds) {
@@ -10,12 +10,24 @@ function formatTime(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
 }
 
+/** Da tra loi hay chua, tuy theo loai cau (MCQ / TRUE_FALSE / SHORT_ANSWER) */
+function answerStatus(question, value) {
+  if (question.type === 'MCQ') return value ? 'answered' : 'empty'
+  if (question.type === 'TRUE_FALSE') {
+    const count = value ? STATEMENT_LETTERS.filter((k) => typeof value[k] === 'boolean').length : 0
+    if (count === 4) return 'answered'
+    if (count > 0) return 'partial'
+    return 'empty'
+  }
+  return typeof value === 'string' && value.trim() !== '' ? 'answered' : 'empty'
+}
+
 export default function ExamTakingPage() {
   const { id } = useParams()
   const navigate = useNavigate()
 
   const [exam, setExam] = useState(null)
-  const [questions, setQuestions] = useState(null)
+  const [parts, setParts] = useState(null)
   const [error, setError] = useState('')
   const [answers, setAnswers] = useState({})
   const [flagged, setFlagged] = useState(() => new Set())
@@ -30,16 +42,22 @@ export default function ExamTakingPage() {
   useEffect(() => {
     let cancelled = false
     Promise.all([examApi.exam(id), examApi.questions(id)])
-      .then(([examRes, questionsRes]) => {
+      .then(([examRes, partsRes]) => {
         if (cancelled) return
         setExam(examRes)
-        setQuestions(questionsRes)
+        setParts(partsRes)
         setSecondsLeft(examRes.durationMinutes * 60)
         startedAtRef.current = Date.now()
       })
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
     return () => { cancelled = true }
   }, [id])
+
+  // Danh sach cau hoi phang de dieu huong tung cau, van giu nhan "Phan - so thu tu" rieng
+  const flatQuestions = useMemo(() => {
+    if (!parts) return []
+    return parts.flatMap((part) => part.questions.map((q) => ({ ...q, partLabel: part.label })))
+  }, [parts])
 
   const doSubmit = useCallback(async () => {
     if (submittedRef.current) return
@@ -75,17 +93,18 @@ export default function ExamTakingPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [])
 
-  const answeredCount = Object.keys(answers).length
-  const total = questions?.length ?? 0
+  const total = flatQuestions.length
+  const answeredCount = flatQuestions.filter((q) => answerStatus(q, answers[q.id]) === 'answered').length
 
-  const selectAnswer = (questionId, key) => {
-    setAnswers((prev) => ({ ...prev, [questionId]: key }))
-  }
+  const selectMcq = (qid, key) => setAnswers((prev) => ({ ...prev, [qid]: key }))
+  const selectStatement = (qid, key, value) =>
+    setAnswers((prev) => ({ ...prev, [qid]: { ...(prev[qid] || {}), [key]: value } }))
+  const setShortAnswer = (qid, value) => setAnswers((prev) => ({ ...prev, [qid]: value }))
 
-  const toggleFlag = (questionId) => {
+  const toggleFlag = (qid) => {
     setFlagged((prev) => {
       const next = new Set(prev)
-      next.has(questionId) ? next.delete(questionId) : next.add(questionId)
+      next.has(qid) ? next.delete(qid) : next.add(qid)
       return next
     })
   }
@@ -93,25 +112,21 @@ export default function ExamTakingPage() {
   const onSubmitClick = () => {
     const remaining = total - answeredCount
     const msg = remaining > 0
-      ? `Bạn còn ${remaining} câu chưa trả lời. Vẫn nộp bài?`
+      ? `Bạn còn ${remaining} câu chưa trả lời đầy đủ. Vẫn nộp bài?`
       : 'Nộp bài làm của bạn?'
     if (window.confirm(msg)) doSubmit()
   }
 
-  const statusOf = useMemo(() => (q) => {
-    if (answers[q.id]) return 'answered'
-    if (flagged.has(q.id)) return 'flagged'
-    return 'empty'
-  }, [answers, flagged])
+  const statusOf = useCallback((q) => answerStatus(q, answers[q.id]), [answers])
 
   if (error) {
     return <div className="container exam-taking__error"><div className="alert alert--error">{error}</div></div>
   }
-  if (!exam || !questions) {
+  if (!exam || !parts) {
     return <div className="page-loading">Đang tải đề thi...</div>
   }
 
-  const q = questions[current]
+  const q = flatQuestions[current]
   const low = secondsLeft <= 300
 
   return (
@@ -133,7 +148,10 @@ export default function ExamTakingPage() {
       <div className="exam-taking__body">
         <main className="exam-taking__question card">
           <div className="exam-taking__question-head">
-            <span>Câu {q.order}/{total}</span>
+            <div>
+              <span className="exam-taking__part-label">{q.partLabel}</span>
+              <span className="exam-taking__order">Câu {q.order} <span className="text-muted">({current + 1}/{total})</span></span>
+            </div>
             <button
               className={`flag-btn ${flagged.has(q.id) ? 'is-active' : ''}`}
               onClick={() => toggleFlag(q.id)}
@@ -143,24 +161,60 @@ export default function ExamTakingPage() {
           </div>
           <p className="exam-taking__content">{q.content}</p>
 
-          <div className="exam-taking__options">
-            {q.options.map((opt) => (
-              <label
-                key={opt.key}
-                className={`option-card ${answers[q.id] === opt.key ? 'is-selected' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name={`q-${q.id}`}
-                  checked={answers[q.id] === opt.key}
-                  onChange={() => selectAnswer(q.id, opt.key)}
-                  hidden
-                />
-                <span className="option-card__key">{opt.key}</span>
-                <span>{opt.text}</span>
-              </label>
-            ))}
-          </div>
+          {q.type === 'MCQ' && (
+            <div className="exam-taking__options">
+              {q.options.map((opt) => (
+                <label key={opt.key} className={`option-card ${answers[q.id] === opt.key ? 'is-selected' : ''}`}>
+                  <input type="radio" name={`q-${q.id}`} checked={answers[q.id] === opt.key}
+                    onChange={() => selectMcq(q.id, opt.key)} hidden />
+                  <span className="option-card__key">{opt.key}</span>
+                  <span>{opt.text}</span>
+                </label>
+              ))}
+            </div>
+          )}
+
+          {q.type === 'TRUE_FALSE' && (
+            <div className="statement-list">
+              {q.statements.map((st) => {
+                const value = answers[q.id]?.[st.key]
+                return (
+                  <div key={st.key} className="statement-row">
+                    <span className="statement-row__key">{st.key})</span>
+                    <span className="statement-row__text">{st.text}</span>
+                    <div className="statement-row__choice">
+                      <button
+                        className={`tf-btn ${value === true ? 'is-selected is-true' : ''}`}
+                        onClick={() => selectStatement(q.id, st.key, true)}
+                      >
+                        Đúng
+                      </button>
+                      <button
+                        className={`tf-btn ${value === false ? 'is-selected is-false' : ''}`}
+                        onClick={() => selectStatement(q.id, st.key, false)}
+                      >
+                        Sai
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {q.type === 'SHORT_ANSWER' && (
+            <div className="short-answer">
+              <label htmlFor={`sa-${q.id}`}>Đáp án của bạn</label>
+              <input
+                id={`sa-${q.id}`}
+                className="input short-answer__input"
+                inputMode="decimal"
+                placeholder="Nhập đáp án (dạng số)"
+                value={answers[q.id] ?? ''}
+                onChange={(e) => setShortAnswer(q.id, e.target.value)}
+              />
+            </div>
+          )}
 
           <div className="exam-taking__footer-nav">
             <button className="btn btn--ghost" disabled={current === 0}
@@ -177,20 +231,30 @@ export default function ExamTakingPage() {
         <aside className={`exam-taking__sidebar card ${navOpen ? 'is-open' : ''}`}>
           <div className="exam-taking__legend">
             <span><i className="dot dot--answered" /> Đã làm</span>
+            <span><i className="dot dot--partial" /> Làm dở</span>
             <span><i className="dot dot--flagged" /> Đánh dấu</span>
             <span><i className="dot dot--empty" /> Chưa làm</span>
           </div>
-          <div className="question-grid">
-            {questions.map((item, idx) => (
-              <button
-                key={item.id}
-                className={`question-grid__item status-${statusOf(item)} ${idx === current ? 'is-current' : ''}`}
-                onClick={() => { setCurrent(idx); setNavOpen(false) }}
-              >
-                {item.order}
-              </button>
-            ))}
-          </div>
+          {parts.map((part) => (
+            <div key={part.key} className="question-grid__part">
+              <span className="question-grid__part-label">{part.key}</span>
+              <div className="question-grid">
+                {part.questions.map((item) => {
+                  const idx = flatQuestions.findIndex((f) => f.id === item.id)
+                  const st = flagged.has(item.id) ? 'flagged' : statusOf(item)
+                  return (
+                    <button
+                      key={item.id}
+                      className={`question-grid__item status-${st} ${idx === current ? 'is-current' : ''}`}
+                      onClick={() => { setCurrent(idx); setNavOpen(false) }}
+                    >
+                      {item.order}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
         </aside>
       </div>
     </div>

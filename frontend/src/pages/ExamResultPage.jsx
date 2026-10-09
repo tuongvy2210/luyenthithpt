@@ -27,8 +27,7 @@ export default function ExamResultPage() {
   }
   if (!result) return <div className="page-loading">Đang tải kết quả...</div>
 
-  const percent = Math.round((result.correctCount / result.totalQuestions) * 100)
-  const wrongCount = result.totalQuestions - result.correctCount
+  const percent = Math.round((result.score / result.totalScore) * 100)
   const minutes = Math.floor(result.durationSeconds / 60)
   const seconds = result.durationSeconds % 60
 
@@ -43,11 +42,20 @@ export default function ExamResultPage() {
           <span>/ {result.totalScore} điểm</span>
         </div>
 
+        <div className="exam-result__parts">
+          {result.partScores.map((p) => (
+            <div key={p.key}>
+              <strong>{p.earned}<span className="text-muted">/{p.max}</span></strong>
+              <span>{p.label}</span>
+            </div>
+          ))}
+        </div>
+
         <div className="exam-result__stats">
-          <div><strong className="text-success">{result.correctCount}</strong><span>Câu đúng</span></div>
-          <div><strong className="text-danger">{wrongCount}</strong><span>Câu sai</span></div>
+          <div><strong className="text-success">{result.correctCount}</strong><span>Câu đúng hoàn toàn</span></div>
           <div><strong>{result.totalQuestions}</strong><span>Tổng số câu</span></div>
           <div><strong>{minutes}p{String(seconds).padStart(2, '0')}s</strong><span>Thời gian làm</span></div>
+          <div><strong>{percent}%</strong><span>Tỉ lệ điểm</span></div>
         </div>
 
         <div className="exam-result__actions">
@@ -61,37 +69,94 @@ export default function ExamResultPage() {
 
       {showReview && (
         <div className="exam-review">
-          {result.questions.map((q) => (
-            <div key={q.id} className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
-              <div className="exam-review__head">
-                <span>Câu {q.order}</span>
-                <span className={`tag ${q.isCorrect ? 'tag--success' : 'tag--danger'}`}>
-                  {q.isCorrect ? 'Đúng' : q.selectedKey ? 'Sai' : 'Chưa trả lời'}
-                </span>
-              </div>
-              <p className="exam-review__content">{q.content}</p>
-              <div className="exam-review__options">
-                {q.options.map((opt) => {
-                  const isCorrectOpt = opt.key === q.correctKey
-                  const isSelectedOpt = opt.key === q.selectedKey
-                  return (
-                    <div
-                      key={opt.key}
-                      className={`option-card option-card--static ${isCorrectOpt ? 'is-correct' : ''} ${isSelectedOpt && !isCorrectOpt ? 'is-wrong' : ''}`}
-                    >
-                      <span className="option-card__key">{opt.key}</span>
-                      <span>{opt.text}</span>
-                      {isSelectedOpt && <span className="option-card__badge">Bạn chọn</span>}
-                      {isCorrectOpt && <span className="option-card__badge option-card__badge--correct">Đáp án đúng</span>}
-                    </div>
-                  )
-                })}
-              </div>
-              <p className="exam-review__explanation">💡 {q.explanation}</p>
+          {result.parts.map((part) => (
+            <div key={part.key}>
+              <h2 className="exam-review__part-title">{part.label}</h2>
+              {part.questions.map((q) => (
+                <ReviewQuestion key={q.id} q={q} />
+              ))}
             </div>
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+function ReviewQuestion({ q }) {
+  if (q.type === 'MCQ') {
+    return (
+      <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
+        <ReviewHead order={q.order} ok={q.isCorrect} points={`${q.earnedPoints}/${q.maxPoints}đ`} />
+        <p className="exam-review__content">{q.content}</p>
+        <div className="exam-review__options">
+          {q.options.map((opt) => {
+            const isCorrectOpt = opt.key === q.correctKey
+            const isSelectedOpt = opt.key === q.selected
+            return (
+              <div key={opt.key} className={`option-card option-card--static ${isCorrectOpt ? 'is-correct' : ''} ${isSelectedOpt && !isCorrectOpt ? 'is-wrong' : ''}`}>
+                <span className="option-card__key">{opt.key}</span>
+                <span>{opt.text}</span>
+                {isSelectedOpt && <span className="option-card__badge">Bạn chọn</span>}
+                {isCorrectOpt && <span className="option-card__badge option-card__badge--correct">Đáp án đúng</span>}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  if (q.type === 'TRUE_FALSE') {
+    const fullyCorrect = q.correctCount === 4
+    return (
+      <div className={`card exam-review__item ${fullyCorrect ? 'is-correct' : q.correctCount > 0 ? 'is-partial' : 'is-wrong'}`}>
+        <ReviewHead order={q.order} ok={fullyCorrect} partial={!fullyCorrect && q.correctCount > 0}
+          points={`${q.earnedPoints}/${q.maxPoints}đ`} />
+        <p className="exam-review__content">{q.content}</p>
+        <div className="statement-list">
+          {q.statements.map((st) => {
+            const userValue = q.selected?.[st.key]
+            const isRight = userValue === q.correct[st.key]
+            return (
+              <div key={st.key} className={`statement-row statement-row--static ${isRight ? 'is-right' : 'is-wrong'}`}>
+                <span className="statement-row__key">{st.key})</span>
+                <span className="statement-row__text">{st.text}</span>
+                <span className="statement-row__result">
+                  Bạn chọn: <strong>{userValue === undefined ? '—' : userValue ? 'Đúng' : 'Sai'}</strong>
+                  {!isRight && <> · Đáp án: <strong>{q.correct[st.key] ? 'Đúng' : 'Sai'}</strong></>}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  // SHORT_ANSWER
+  return (
+    <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
+      <ReviewHead order={q.order} ok={q.isCorrect} points={`${q.earnedPoints}/${q.maxPoints}đ`} />
+      <p className="exam-review__content">{q.content}</p>
+      <div className="short-answer-review">
+        <span>Bạn trả lời: <strong>{q.selected || '—'}</strong></span>
+        {!q.isCorrect && <span>Đáp án đúng: <strong>{q.correctAnswer}</strong></span>}
+      </div>
+    </div>
+  )
+}
+
+function ReviewHead({ order, ok, partial, points }) {
+  return (
+    <div className="exam-review__head">
+      <span>Câu {order}</span>
+      <span className="exam-review__head-right">
+        <span className={`tag ${ok ? 'tag--success' : partial ? 'tag--warning' : 'tag--danger'}`}>
+          {ok ? 'Đúng' : partial ? 'Đúng một phần' : 'Sai'}
+        </span>
+        <span className="exam-review__points">{points}</span>
+      </span>
     </div>
   )
 }
