@@ -239,6 +239,7 @@ function buildQuestionBank(exam) {
 
 const QUESTION_BANK = new Map() // examId -> [parts] (ca dap an dung, chi dung noi bo)
 const ATTEMPTS = new Map() // attemptId -> ket qua bai lam, de ResultPage doc lai khi F5
+const HISTORY = [] // tom tat cac lan nop bai, moi nhat o dau, dung cho trang Quan ly luyen tap
 let nextAttemptId = 1
 
 function partsOf(examId) {
@@ -372,6 +373,21 @@ const mock = {
       parts: reviewParts,
     }
     ATTEMPTS.set(attemptId, result)
+    HISTORY.unshift({
+      attemptId,
+      examId: exam.id,
+      examTitle: exam.title,
+      subjectCode: exam.subjectCode,
+      subjectName: exam.subjectName,
+      examType: exam.examType,
+      grade: exam.grade,
+      score,
+      totalScore: exam.totalScore,
+      correctCount,
+      totalQuestions: allQuestions.length,
+      durationSeconds,
+      submittedAt: result.submittedAt,
+    })
     return { attemptId, score: result.score, totalScore: result.totalScore }
   },
 
@@ -380,6 +396,42 @@ const mock = {
     const found = ATTEMPTS.get(Number(attemptId))
     if (!found) throw notFound('Không tìm thấy kết quả bài làm')
     return found
+  },
+
+  /** Lich su lam bai cua nguoi dung dang dang nhap (moi nhat truoc), dung cho trang Quan ly luyen tap */
+  async myAttempts({ subject, page = 0, size = 10 } = {}) {
+    await delay()
+    const filtered = HISTORY.filter((h) => !subject || h.subjectCode === subject)
+    const totalItems = filtered.length
+    return {
+      items: filtered.slice(page * size, page * size + size),
+      page,
+      size,
+      totalItems,
+      totalPages: Math.ceil(totalItems / size),
+    }
+  },
+
+  /** Thong ke tong quan de hien thi cac the so lieu dau trang Quan ly luyen tap */
+  async practiceStats() {
+    await delay(150)
+    if (HISTORY.length === 0) {
+      return { totalAttempts: 0, avgPercent: 0, bestPercent: 0, bySubject: [] }
+    }
+    const totalAttempts = HISTORY.length
+    const percents = HISTORY.map((h) => h.score / h.totalScore)
+    const avgPercent = Math.round((percents.reduce((s, p) => s + p, 0) / totalAttempts) * 100)
+    const bestPercent = Math.round(Math.max(...percents) * 100)
+
+    const bySubjectMap = new Map()
+    HISTORY.forEach((h) => {
+      const cur = bySubjectMap.get(h.subjectCode) || { subjectCode: h.subjectCode, subjectName: h.subjectName, count: 0 }
+      cur.count += 1
+      bySubjectMap.set(h.subjectCode, cur)
+    })
+    const bySubject = Array.from(bySubjectMap.values()).sort((a, b) => b.count - a.count)
+
+    return { totalAttempts, avgPercent, bestPercent, bySubject }
   },
 }
 
@@ -391,6 +443,8 @@ const real = {
   submit: (examId, answers, durationSeconds) =>
     client.post(`/api/exams/${examId}/submit`, { answers, durationSeconds }).then((r) => r.data),
   attempt: (attemptId) => client.get(`/api/attempts/${attemptId}`).then((r) => r.data),
+  myAttempts: (params) => client.get('/api/attempts/me', { params }).then((r) => r.data),
+  practiceStats: () => client.get('/api/attempts/me/stats').then((r) => r.data),
 }
 
 export const examApi = USE_MOCK ? mock : real

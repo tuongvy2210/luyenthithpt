@@ -10,6 +10,7 @@ import VerifyOtpPage from './pages/VerifyOtpPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProfilePage from './pages/ProfilePage'
+import PracticePage from './pages/PracticePage'
 import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
@@ -37,6 +38,7 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/ho-so" element={<ProfilePage />} />
+            <Route path="/luyen-tap" element={<PracticePage />} />
             <Route path="/de-thi/:id/lam-bai" element={<ExamTakingPage />} />
             <Route path="/de-thi/:id/ket-qua/:attemptId" element={<ExamResultPage />} />
           </Route>

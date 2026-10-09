@@ -414,3 +414,59 @@ Response **200**:
 
 Chỉ chủ của lượt làm (hoặc admin) mới xem được; người khác gọi `attemptId` không phải của mình → **403**.
 Lỗi **404** `"Không tìm thấy kết quả bài làm"` nếu `attemptId` không tồn tại.
+
+## GET `/api/attempts/me` – Lịch sử làm bài của tôi
+
+Dùng cho trang "Quản lý luyện tập". Yêu cầu đăng nhập, chỉ trả về lượt làm của chính người gọi, mới nhất trước.
+
+Query params: `subject` (mã môn, optional), `page` (mặc định 0), `size` (mặc định 10).
+
+Response **200**:
+```json
+{
+  "items": [
+    {
+      "attemptId": 501,
+      "examId": 101,
+      "examTitle": "Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề 01",
+      "subjectCode": "TOAN",
+      "subjectName": "Toán",
+      "examType": "THPT",
+      "grade": 12,
+      "score": 8.5,
+      "totalScore": 10,
+      "correctCount": 17,
+      "totalQuestions": 22,
+      "durationSeconds": 2715,
+      "submittedAt": "2026-10-09T08:30:00"
+    }
+  ],
+  "page": 0,
+  "size": 10,
+  "totalItems": 23,
+  "totalPages": 3
+}
+```
+
+Mỗi phần tử là bản tóm tắt (không kèm `parts`/đáp án chi tiết) — xem chi tiết từng lượt thì gọi tiếp `GET /api/attempts/{attemptId}`.
+
+## GET `/api/attempts/me/stats` – Thống kê luyện tập tổng quan
+
+Dùng cho các thẻ số liệu đầu trang "Quản lý luyện tập". Yêu cầu đăng nhập.
+
+Response **200**:
+```json
+{
+  "totalAttempts": 23,
+  "avgPercent": 72,
+  "bestPercent": 95,
+  "bySubject": [
+    { "subjectCode": "TOAN", "subjectName": "Toán", "count": 10 },
+    { "subjectCode": "ANH", "subjectName": "Anh văn", "count": 7 }
+  ]
+}
+```
+
+- `avgPercent`/`bestPercent`: phần trăm điểm (`score/totalScore`) trung bình và cao nhất, làm tròn số nguyên.
+- `bySubject`: sắp xếp giảm dần theo `count`, FE lấy phần tử đầu làm "Môn luyện nhiều nhất".
+- Chưa làm bài nào thì trả về `{ "totalAttempts": 0, "avgPercent": 0, "bestPercent": 0, "bySubject": [] }`.
