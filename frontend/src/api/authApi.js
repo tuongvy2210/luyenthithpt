@@ -1,18 +1,30 @@
 import client from './client'
 
 export const authApi = {
+  // Dang ky: chua tra token ngay, phai xac thuc OTP gui qua email moi tao xong tai khoan
   register: (data) => client.post('/api/auth/register', data).then((r) => r.data),
+  verifyRegister: (email, code) => client.post('/api/auth/verify', { email, code }).then((r) => r.data),
+  resendCode: (email) => client.post('/api/auth/resend-code', { email }).then((r) => r.data),
+
   login: (data) => client.post('/api/auth/login', data).then((r) => r.data),
   logout: () => client.post('/api/auth/logout').then((r) => r.data),
-  me: () => client.get('/api/auth/me').then((r) => r.data),
+  me: () => client.get('/api/auth/me').then((r) => r.data.user),
+
+  forgotPassword: (email) => client.post('/api/auth/forgot-password', { email }).then((r) => r.data),
+  resetPassword: (email, code, newPassword) =>
+    client.post('/api/auth/reset-password', { email, code, newPassword }).then((r) => r.data),
+
+  // Doi mat khau nam o /api/auth/change-password (khac /api/users/me/password nhu truoc)
+  changePassword: (data) => client.put('/api/auth/change-password', data).then((r) => r.data),
 }
 
 export const userApi = {
-  updateProfile: (data) => client.put('/api/users/me', data).then((r) => r.data),
-  changePassword: (data) => client.put('/api/users/me/password', data).then((r) => r.data),
+  updateProfile: (data) => client.put('/api/users/me', data).then((r) => r.data.user),
   uploadAvatar: (file) => {
     const form = new FormData()
     form.append('file', file)
-    return client.post('/api/users/me/avatar', form).then((r) => r.data)
+    return client.post('/api/users/me/avatar', form).then((r) => r.data.user)
   },
+  // Bi danh: doi mat khau that ra nam o /api/auth/change-password (xem authApi.changePassword)
+  changePassword: (data) => authApi.changePassword(data),
 }
