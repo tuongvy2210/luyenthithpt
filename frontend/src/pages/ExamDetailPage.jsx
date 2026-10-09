@@ -30,8 +30,10 @@ export default function ExamDetailPage() {
       navigate('/dang-nhap', { state: { from: `/de-thi/${id}` } })
       return
     }
-    // Trang lam bai se lam o buoc tiep theo
-    alert('Trang làm bài sẽ được làm ở bước tiếp theo')
+    const ok = window.confirm(
+      `Bạn sẽ có ${exam.durationMinutes} phút để hoàn thành ${exam.questionCount} câu. Bắt đầu làm bài?`,
+    )
+    if (ok) navigate(`/de-thi/${id}/lam-bai`)
   }
 
   if (loading) return <div className="page-loading">Đang tải...</div>

@@ -259,3 +259,86 @@ Response **200**: `ExamSummary` kèm thêm:
 { "...": "các trường của ExamSummary", "description": "Đề gồm 50 câu trắc nghiệm...", "totalScore": 10 }
 ```
 Lỗi **404** `"Không tìm thấy đề thi"` nếu id không tồn tại. Chưa trả câu hỏi ở API này; câu hỏi sẽ có API riêng khi làm trang làm bài.
+
+---
+
+# Làm bài thi (đề xuất từ FE – BE xem và góp ý)
+
+Tất cả API dưới đây **cần đăng nhập** (có `Authorization: Bearer`).
+
+## Đối tượng `Option`
+
+```json
+{ "key": "A", "text": "Nội dung phương án A" }
+```
+
+## GET `/api/exams/{id}/questions` – Lấy đề bài để làm
+
+Trả về danh sách câu hỏi, **không kèm đáp án đúng** (tránh lộ đáp án qua DevTools lúc đang làm bài).
+
+Response **200**:
+```json
+[
+  {
+    "id": 1001,
+    "order": 1,
+    "content": "Nội dung câu hỏi...",
+    "options": [ { "key": "A", "text": "..." }, { "key": "B", "text": "..." }, { "key": "C", "text": "..." }, { "key": "D", "text": "..." } ]
+  }
+]
+```
+
+Lỗi **404** `"Không tìm thấy đề thi"`.
+
+## POST `/api/exams/{id}/submit` – Nộp bài
+
+Request:
+```json
+{
+  "answers": { "1001": "A", "1002": "C" },
+  "durationSeconds": 2715
+}
+```
+
+`answers` là map `questionId -> key` (`"A"`/`"B"`/`"C"`/`"D"`), câu chưa trả lời thì không có trong map. `durationSeconds` là thời gian thực tế đã làm, FE tự tính.
+
+Response **200**:
+```json
+{ "attemptId": 501, "score": 8.5, "totalScore": 10 }
+```
+
+Backend tự chấm điểm dựa trên đáp án đúng lưu phía server, **không tin dữ liệu đáp án đúng gửi từ client**. Chỉ nộp được 1 lần cho mỗi lượt làm (gọi lại cùng attempt phải báo lỗi, không chấm lại).
+
+## GET `/api/attempts/{attemptId}` – Xem lại kết quả chi tiết
+
+Dùng cho trang kết quả, kể cả khi người dùng tải lại trang (F5) nên phải đọc được từ server, không chỉ dựa vào state điều hướng.
+
+Response **200**:
+```json
+{
+  "attemptId": 501,
+  "examId": 101,
+  "examTitle": "Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề 01",
+  "score": 8.5,
+  "totalScore": 10,
+  "correctCount": 17,
+  "totalQuestions": 20,
+  "durationSeconds": 2715,
+  "submittedAt": "2026-10-09T08:30:00",
+  "questions": [
+    {
+      "id": 1001,
+      "order": 1,
+      "content": "...",
+      "options": [ { "key": "A", "text": "..." }, ... ],
+      "correctKey": "B",
+      "selectedKey": "A",
+      "isCorrect": false,
+      "explanation": "Giải thích tại sao đáp án đúng là B..."
+    }
+  ]
+}
+```
+
+Chỉ chủ của lượt làm (hoặc admin) mới xem được; người khác gọi `attemptId` không phải của mình → **403**.
+Lỗi **404** `"Không tìm thấy kết quả bài làm"` nếu `attemptId` không tồn tại.

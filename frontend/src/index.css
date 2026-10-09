@@ -283,3 +283,113 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .exam-detail__card { padding: 24px 20px; }
   .filters__row { gap: 16px; }
 }
+
+/* ===== Lam bai thi ===== */
+.exam-taking { display: flex; flex-direction: column; min-height: 100vh; background: var(--bg); }
+.exam-taking__error { padding-top: 48px; }
+
+.exam-taking__header {
+  display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: #fff;
+  border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; flex-wrap: wrap;
+}
+.exam-taking__title { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
+.exam-taking__title strong { font-size: 15px; }
+.exam-taking__title span { color: var(--text-muted); font-size: 13px; }
+.exam-taking__timer {
+  font-weight: 700; font-size: 18px; padding: 6px 14px; border-radius: 10px;
+  background: var(--bg); color: var(--text); white-space: nowrap;
+}
+.exam-taking__timer.is-low { background: var(--primary-light); color: var(--primary); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .5; } }
+.exam-taking__nav-toggle { display: none; }
+
+.exam-taking__body { flex: 1; display: grid; grid-template-columns: 1fr 280px; gap: 20px; padding: 20px; max-width: 1100px; margin: 0 auto; width: 100%; }
+.exam-taking__question { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.exam-taking__question-head { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-weight: 600; }
+.flag-btn { background: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--text-muted); }
+.flag-btn.is-active { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
+.exam-taking__content { font-size: 17px; line-height: 1.6; }
+
+.exam-taking__options { display: flex; flex-direction: column; gap: 10px; }
+.option-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--border);
+  border-radius: 10px; cursor: pointer; transition: all .15s;
+}
+.option-card:hover { border-color: var(--primary); }
+.option-card.is-selected { border-color: var(--primary); background: var(--primary-light); font-weight: 600; }
+.option-card__key {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--bg); font-weight: 700; font-size: 13px; flex-shrink: 0;
+}
+.option-card.is-selected .option-card__key { background: var(--primary); color: #fff; }
+
+.exam-taking__footer-nav { display: flex; justify-content: space-between; margin-top: auto; padding-top: 12px; }
+
+.exam-taking__sidebar { padding: 20px; height: fit-content; position: sticky; top: 84px; }
+.exam-taking__legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot--answered { background: var(--success); }
+.dot--flagged { background: #f59e0b; }
+.dot--empty { background: var(--border); }
+
+.question-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.question-grid__item {
+  aspect-ratio: 1; border-radius: 8px; border: 1.5px solid var(--border); background: #fff;
+  font-weight: 600; font-size: 13px; color: var(--text);
+}
+.question-grid__item.status-answered { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+.question-grid__item.status-flagged { background: #fffbeb; border-color: #f59e0b; color: #b45309; }
+.question-grid__item.is-current { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+@media (max-width: 860px) {
+  .exam-taking__body { grid-template-columns: 1fr; padding: 16px; }
+  .exam-taking__nav-toggle { display: inline-flex; }
+  .exam-taking__sidebar { display: none; position: fixed; inset: 0 0 0 auto; width: min(320px, 85vw); z-index: 30; border-radius: 0; overflow-y: auto; }
+  .exam-taking__sidebar.is-open { display: block; }
+  .exam-taking__question { padding: 20px; }
+}
+
+/* ===== Ket qua bai lam ===== */
+.exam-result { padding: 32px 16px 48px; max-width: 760px; }
+.exam-result__summary { padding: 36px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+.exam-result__label { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: .5px; }
+.exam-result__exam-title { font-size: 20px; max-width: 520px; }
+
+.score-circle {
+  width: 140px; height: 140px; border-radius: 50%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; border: 6px solid var(--success); margin: 8px 0;
+}
+.score-circle strong { font-size: 36px; line-height: 1; color: var(--text); }
+.score-circle span { color: var(--text-muted); font-size: 13px; }
+.score-circle.is-fail { border-color: var(--primary); }
+
+.exam-result__stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; }
+.exam-result__stats div { background: var(--bg); border-radius: var(--radius); padding: 14px 8px; }
+.exam-result__stats strong { display: block; font-size: 20px; }
+.exam-result__stats span { color: var(--text-muted); font-size: 12px; }
+.text-success { color: var(--success); }
+.text-danger { color: var(--primary); }
+
+.exam-result__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+
+.exam-review { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.exam-review__item { padding: 22px; border-left: 4px solid var(--border); }
+.exam-review__item.is-correct { border-left-color: var(--success); }
+.exam-review__item.is-wrong { border-left-color: var(--primary); }
+.exam-review__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; }
+.tag--success { background: var(--success-bg); color: var(--success); }
+.tag--danger { background: var(--primary-light); color: var(--primary); }
+.exam-review__content { margin-bottom: 14px; line-height: 1.6; }
+.exam-review__options { display: flex; flex-direction: column; gap: 8px; }
+.option-card--static { cursor: default; position: relative; }
+.option-card--static:hover { border-color: var(--border); }
+.option-card--static.is-correct { border-color: var(--success); background: var(--success-bg); }
+.option-card--static.is-wrong { border-color: var(--primary); background: var(--primary-light); }
+.option-card__badge { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.option-card__badge--correct { color: var(--success); }
+.exam-review__explanation { margin-top: 14px; color: var(--text-muted); font-size: 14px; background: var(--bg); padding: 12px 14px; border-radius: 10px; }
+
+@media (max-width: 640px) {
+  .exam-result__stats { grid-template-columns: repeat(2, 1fr); }
+  .exam-result__summary { padding: 24px 20px; }
+}

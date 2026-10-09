@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -9,11 +9,17 @@ import RegisterPage from './pages/RegisterPage'
 import ProfilePage from './pages/ProfilePage'
 import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
+import ExamTakingPage from './pages/ExamTakingPage'
+import ExamResultPage from './pages/ExamResultPage'
 
 export default function App() {
+  const location = useLocation()
+  // Man hinh lam bai an header/footer cua site de tap trung, giong cac nen tang thi thu that
+  const isTakingExam = location.pathname.endsWith('/lam-bai')
+
   return (
     <div className="app">
-      <Header />
+      {!isTakingExam && <Header />}
       <main className="main">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -25,11 +31,13 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/ho-so" element={<ProfilePage />} />
+            <Route path="/de-thi/:id/lam-bai" element={<ExamTakingPage />} />
+            <Route path="/de-thi/:id/ket-qua/:attemptId" element={<ExamResultPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Footer />
+      {!isTakingExam && <Footer />}
     </div>
   )
 }
