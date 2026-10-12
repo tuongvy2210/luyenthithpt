@@ -48,7 +48,10 @@ export default function LoginPage() {
           <h1 className="auth-title">Đăng nhập</h1>
           <p className="auth-subtitle">Chào mừng bạn quay lại với DOL THPT 👋</p>
 
-          {location.state?.from && !error && (
+          {location.state?.notice && !error && (
+            <div className="alert alert--success">{location.state.notice}</div>
+          )}
+          {location.state?.from && !error && !location.state?.notice && (
             <div className="alert alert--info">Vui lòng đăng nhập để tiếp tục</div>
           )}
           {error && <div className="alert alert--error">{error}</div>}
@@ -88,6 +91,7 @@ export default function LoginPage() {
                 </button>
               </div>
               {errors.password && <span className="field-error">{errors.password}</span>}
+              <Link to="/quen-mat-khau" className="forgot-link">Quên mật khẩu?</Link>
             </div>
 
             <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={loading}>

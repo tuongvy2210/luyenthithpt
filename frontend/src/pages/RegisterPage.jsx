@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
@@ -20,6 +20,7 @@ const initialForm = {
 export default function RegisterPage() {
   const { register } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
@@ -49,14 +50,17 @@ export default function RegisterPage() {
     setError('')
     if (!validate()) return
     setLoading(true)
+    const email = form.email.trim()
     try {
       await register({
         fullName: form.fullName.trim(),
-        email: form.email.trim(),
+        email,
         phone: form.phone.trim() || null,
         grade: form.grade ? Number(form.grade) : null,
         password: form.password,
       })
+      // Chua dang nhap ngay - phai nhap ma OTP gui qua email moi hoan tat dang ky
+      navigate('/xac-thuc-otp', { state: { email, from: location.state?.from } })
     } catch (err) {
       setErrors(getFieldErrors(err))
       setError(getErrorMessage(err))
