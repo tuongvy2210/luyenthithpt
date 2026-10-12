@@ -1,4 +1,4 @@
-# THPT AI – Backend (Nhóm 05)
+# THPT AI – Backend
 
 Backend **Node.js + Express + TypeScript + MySQL** cho website ôn luyện thi tốt nghiệp THPT tích hợp AI.
 
@@ -153,7 +153,7 @@ npm start
 | `POST` | `/api/auth/forgot-password` | Public | Gửi mã OTP khôi phục mật khẩu qua Email |
 | `POST` | `/api/auth/reset-password` | Public | Xác thực mã OTP & Đặt mật khẩu mới |
 | `POST` | `/api/auth/refresh` | Public | Đổi Refresh Token lấy cặp Token mới |
-| `POST` | `/api/auth/logout` | Token | Đăng xuất & Thu hồi Access Token (`revoked_tokens`) |
+| `POST` | `/api/auth/logout` | Token | Đăng xuất & Thu hồi Access Token (`revoked_tokens`) và Refresh Token (`refresh_tokens`) |
 | `PUT` | `/api/auth/change-password` | Token | Đổi mật khẩu tài khoản hiện tại |
 | `GET` | `/api/users/me` | Token | Lấy thông tin tài khoản cá nhân hiện tại |
 | `PUT` | `/api/users/me` | Token | Cập nhật thông tin hồ sơ cá nhân (`fullName`, `phone`, `birthDate`, `gender`, `grade`, `school`, `province`, `targetExam`) |

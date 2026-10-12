@@ -1,5 +1,5 @@
 import { pool } from '../config/db';
-import { RowDataPacket } from 'mysql2';
+import { RowDataPacket, ResultSetHeader } from 'mysql2';
 
 export interface RefreshTokenRow extends RowDataPacket {
   id: number;
@@ -31,11 +31,15 @@ export async function findByHash(tokenHash: string): Promise<RefreshTokenRow | n
   return rows[0] || null;
 }
 
-export async function revokeByHash(tokenHash: string): Promise<void> {
-  await pool.query(
-    'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ? AND revoked_at IS NULL',
-    [tokenHash]
-  );
+export async function revokeByHash(tokenHash: string, userId?: number): Promise<boolean> {
+  let query = 'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = ? AND revoked_at IS NULL';
+  const params: unknown[] = [tokenHash];
+  if (userId !== undefined && userId !== null) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+  const [result] = await pool.query<ResultSetHeader>(query, params);
+  return result.affectedRows > 0;
 }
 
 export async function revokeAllByUser(userId: number): Promise<void> {
@@ -44,3 +48,15 @@ export async function revokeAllByUser(userId: number): Promise<void> {
     [userId]
   );
 }
+
+/**
+ * Dọn dẹp các refresh token đã hết hạn khỏi DB.
+ * Xóa các bản ghi có expires_at < NOW() (bao gồm cả token đã thu hồi quá thời hạn sống).
+ */
+export async function cleanExpired(): Promise<number> {
+  const [result] = await pool.query<ResultSetHeader>(
+    'DELETE FROM refresh_tokens WHERE expires_at < NOW()'
+  );
+  return result.affectedRows;
+}
+

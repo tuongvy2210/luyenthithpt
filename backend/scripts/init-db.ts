@@ -92,6 +92,26 @@ async function main(): Promise<void> {
     } catch (err: any) {
       if (err.code !== 'ER_DUP_FIELDNAME') throw err;
     }
+    try {
+      await conn.query('ALTER TABLE pending_users MODIFY COLUMN code VARCHAR(64) NOT NULL COMMENT "Hash SHA-256 ma OTP"');
+    } catch {
+      // Ignore if fail
+    }
+    try {
+      await conn.query('ALTER TABLE password_resets MODIFY COLUMN code VARCHAR(64) NOT NULL COMMENT "Hash SHA-256 ma OTP"');
+    } catch {
+      // Ignore if fail
+    }
+    try {
+      await conn.query('ALTER TABLE pending_users MODIFY COLUMN token VARCHAR(100) NULL DEFAULT NULL');
+    } catch {
+      // Ignore if fail
+    }
+    try {
+      await conn.query('ALTER TABLE password_resets MODIFY COLUMN token VARCHAR(100) NULL DEFAULT NULL');
+    } catch {
+      // Ignore if fail
+    }
 
     const [rows] = await conn.query<mysql.RowDataPacket[]>(
       'SELECT id FROM users WHERE email = ? LIMIT 1',

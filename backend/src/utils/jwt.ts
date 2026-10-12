@@ -48,7 +48,7 @@ export const signAccessToken = (user: UserForToken): string => {
   };
 
   return jwt.sign(payload, getSecretKey(env.jwt.accessSecret), {
-    expiresIn: 86400, // 1 ngày tính bằng giây
+    expiresIn: env.jwt.accessExpiresInSeconds,
     algorithm: 'HS256',
   });
 };

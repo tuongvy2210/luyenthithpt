@@ -188,9 +188,12 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 #### ❌ Các trường hợp lỗi thường gặp
 | Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
 |---|---|---|
-| **400** | Mã OTP không chính xác | `"Invalid verification OTP code. You have 4 attempts remaining."` |
-| **400** | Mã OTP đã hết hạn (sau 15 phút) | `"Verification code has expired. Please request a new code."` |
-| **400** | Nhập sai quá 5 lần | `"Verification OTP code has been invalidated due to 5 failed attempts. Please wait for the cooldown to request a new code."` |
+| **400** | Mã OTP không chính xác | `"Mã OTP xác thực không chính xác. Bạn còn 4 lần thử"` |
+| **400** | Mã OTP đã hết hạn (sau 15 phút) | `"Mã xác minh đã hết hạn. Vui lòng yêu cầu mã mới"` |
+| **400** | Nhập sai quá 5 lần | `"Mã OTP xác thực đã bị vô hiệu do 5 lần nhập sai. Vui lòng chờ hết thời gian chờ để yêu cầu mã mới"` |
+| **409** | Email đã bị tài khoản khác đăng ký trong lúc chờ xác thực | `"Email đã được sử dụng bởi một tài khoản khác"` |
+| **409** | Số điện thoại đã bị tài khoản khác đăng ký trong lúc chờ xác thực | `"Số điện thoại đã được sử dụng bởi một tài khoản khác"` |
+
 
 ---
 
@@ -311,14 +314,14 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 ```
 
 #### 📤 Phản hồi thành công (200 OK)
+*Cơ chế Bảo vệ chống Liệt kê Người dùng (User Enumeration Protection): Luôn trả về cùng một mã HTTP 200 và cấu trúc phản hồi dù email có tồn tại trong hệ thống hay không.*
 ```json
 {
   "success": true,
-  "message": "Password reset OTP code has been sent to your email.",
+  "message": "Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi đến hộp thư của bạn",
   "data": {
     "email": "nguyenvana@gmail.com",
-    "expiresAt": "2026-10-09T01:10:00.000Z",
-    "message": "Password reset OTP code has been sent to your email."
+    "message": "Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi đến hộp thư của bạn"
   }
 }
 ```
@@ -326,8 +329,11 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 #### ❌ Các trường hợp lỗi thường gặp
 | Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
 |---|---|---|
-| **404** | Email không tồn tại trong hệ thống | `"Tài khoản với email này không tồn tại"` |
-| **429** | Yêu cầu mã mới quá nhanh (< 60 giây) | `"Please wait 50 seconds before requesting a new password reset OTP."` |
+| **400** | Sai định dạng email | `"Email không hợp lệ"` |
+| **429** | Gửi quá nhiều yêu cầu từ một IP (> 5 lần / 15 phút) | `"Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút"` |
+
+*(Lưu ý: Nếu cùng một email được yêu cầu liên tiếp trong vòng 60 giây, hệ thống âm thầm bỏ qua việc gửi lại mail để chống spam nhưng vẫn trả về 200 OK để ngăn chặn việc dò email tồn tại).*
+
 
 ---
 
@@ -417,10 +423,21 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | **Phương thức** | `POST` |
 | **Endpoint** | `/api/auth/logout` |
 | **Quyền truy cập** | Private (Cần Access Token) |
-| **Headers** | `Authorization: Bearer <accessToken>` |
+| **Headers** | `Authorization: Bearer <accessToken>`, `Content-Type: application/json` |
 
 #### 📥 Dữ liệu đầu vào (Request Body)
-*Không có Body.*
+- Tùy chọn (Optional):
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiJ9...",
+  "allDevices": false
+}
+```
+*Lưu ý:*
+- Access Token hiện tại luôn được đưa vào danh sách thu hồi (`revoked_tokens` blacklist theo `jti`).
+- Nếu truyền `refreshToken`: Hệ thống sẽ thu hồi đúng Refresh Token cụ thể của phiên đó (`refresh_tokens`).
+- Nếu đặt `allDevices: true`: Hệ thống sẽ thu hồi toàn bộ Refresh Token của tài khoản (`revokeAllByUser`), đăng xuất người dùng khỏi mọi thiết bị.
+- Nếu không truyền `refreshToken` và `allDevices: false`: Hệ thống chỉ thu hồi Access Token của phiên hiện tại, các phiên đăng nhập trên các thiết bị khác vẫn được duy trì bình thường.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -784,4 +801,4 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
 |---|---|---|
 | **400** | Sai định dạng email nhận | `"Dữ liệu không hợp lệ"` |
-| **500** | Lỗi cấu hình SMTP / Gmail App Password | `"Gửi mail thất bại: Invalid login..."` |
+| **500** | Lỗi cấu hình SMTP / Gmail App Password | `"Gửi mail không thành công: Invalid login..."` |
