@@ -7,12 +7,12 @@ import ApiError from '../utils/ApiError';
 
 export const AVATAR_UPLOAD_DIR = path.resolve(__dirname, '../../public/uploads/avatars');
 
-// Ensure upload directory exists
+// Đảm bảo thư mục upload tồn tại
 if (!fs.existsSync(AVATAR_UPLOAD_DIR)) {
   fs.mkdirSync(AVATAR_UPLOAD_DIR, { recursive: true });
 }
 
-// OWASP Whitelist for image MIME types and extensions
+// Danh sách MIME type và đuôi file được phép
 const ALLOWED_MIME_TYPES: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
@@ -24,7 +24,7 @@ const storage = multer.diskStorage({
     cb(null, AVATAR_UPLOAD_DIR);
   },
   filename: (_req: Request, file: Express.Multer.File, cb) => {
-    // Generate UUID to avoid collisions and path traversal attacks
+    // Tạo UUID để tránh xung đột và tấn công path traversal
     const ext = ALLOWED_MIME_TYPES[file.mimetype] || path.extname(file.originalname).toLowerCase() || '.jpg';
     const randomName = `${crypto.randomUUID()}${ext}`;
     cb(null, randomName);
@@ -32,12 +32,12 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-  // 1. Strict MIME type check
+  // Kiểm tra MIME type
   if (!ALLOWED_MIME_TYPES[file.mimetype]) {
     return cb(new ApiError(400, 'Chỉ chấp nhận file ảnh (JPEG, PNG, WEBP)'));
   }
 
-  // 2. Extension check to prevent null byte & double extension injection
+  // Kiểm tra đuôi file
   const ext = path.extname(file.originalname).toLowerCase();
   const validExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
   if (!validExtensions.includes(ext)) {
@@ -51,7 +51,7 @@ const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 2 * 1024 * 1024, // Tối đa 2MB theo API CONTRACT
+    fileSize: 2 * 1024 * 1024, // Tối đa 2MB
     files: 1,
   },
 }).single('file');

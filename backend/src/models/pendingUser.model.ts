@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { pool } from '../config/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 
@@ -8,7 +9,7 @@ export interface PendingUserRow extends RowDataPacket {
   grade: number | null;
   password_hash: string;
   code: string;
-  token: string;
+  token?: string | null;
   expires_at: Date;
   attempts: number;
   last_sent_at: Date | null;
@@ -21,7 +22,7 @@ export interface UpsertPendingUserParams {
   phone?: string | null;
   grade?: number | null;
   code: string;
-  token: string;
+  token?: string | null;
   expiresAt: Date;
   lastSentAt?: Date;
 }
@@ -29,7 +30,7 @@ export interface UpsertPendingUserParams {
 export interface UpdateCodeParams {
   email: string;
   code: string;
-  token: string;
+  token?: string | null;
   expiresAt: Date;
   lastSentAt?: Date;
 }
@@ -42,10 +43,10 @@ export async function findByEmail(email: string): Promise<PendingUserRow | null>
   return rows[0] || null;
 }
 
-export async function findByToken(token: string): Promise<PendingUserRow | null> {
+export async function findByPhone(phone: string): Promise<PendingUserRow | null> {
   const [rows] = await pool.query<PendingUserRow[]>(
-    'SELECT * FROM pending_users WHERE token = ? LIMIT 1',
-    [token]
+    'SELECT * FROM pending_users WHERE phone = ? LIMIT 1',
+    [phone.trim()]
   );
   return rows[0] || null;
 }
@@ -53,7 +54,17 @@ export async function findByToken(token: string): Promise<PendingUserRow | null>
 /**
  * Tạo mới bản ghi đăng ký tạm (Dùng khi đăng ký lần đầu hoặc khi bản ghi cũ đã hết hạn)
  */
-export async function upsert({ email, fullName, passwordHash, phone = null, grade = null, code, token, expiresAt, lastSentAt }: UpsertPendingUserParams): Promise<void> {
+export async function upsert({
+  email,
+  fullName,
+  passwordHash,
+  phone = null,
+  grade = null,
+  code,
+  token = null,
+  expiresAt,
+  lastSentAt,
+}: UpsertPendingUserParams): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
   const now = lastSentAt || new Date();
   await pool.query(
@@ -77,7 +88,13 @@ export async function upsert({ email, fullName, passwordHash, phone = null, grad
  * Cập nhật riêng phần mã OTP và thời gian hết hạn (Dùng riêng cho Resend OTP Code)
  * Tránh đọc lại và ghi đè password_hash không cần thiết.
  */
-export async function updateCode({ email, code, token, expiresAt, lastSentAt }: UpdateCodeParams): Promise<boolean> {
+export async function updateCode({
+  email,
+  code,
+  token = null,
+  expiresAt,
+  lastSentAt,
+}: UpdateCodeParams): Promise<boolean> {
   const normalizedEmail = email.trim().toLowerCase();
   const now = lastSentAt || new Date();
   const [result] = await pool.query<ResultSetHeader>(

@@ -50,29 +50,27 @@ CREATE TABLE IF NOT EXISTS pending_users (
   phone         VARCHAR(15) NULL,
   grade         TINYINT UNSIGNED NULL,
   password_hash VARCHAR(255) NOT NULL,
-  code          VARCHAR(10) NOT NULL COMMENT 'Ma OTP xac nhan 6 chu so',
-  token         VARCHAR(100) NOT NULL COMMENT 'Token xac nhan',
+  code          VARCHAR(64) NOT NULL COMMENT 'Hash SHA-256 ma OTP xac nhan',
+  token         VARCHAR(100) NULL COMMENT 'Token xac nhan (tuy chon)',
   expires_at    DATETIME NOT NULL,
   attempts      TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'So lan nhap sai OTP',
   last_sent_at  DATETIME NULL COMMENT 'Thoi gian gui OTP gan nhat',
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_pending_email (email),
-  UNIQUE KEY uq_pending_token (token)
+  UNIQUE KEY uq_pending_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS password_resets (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   email         VARCHAR(150) NOT NULL,
-  code          VARCHAR(10) NOT NULL COMMENT 'Ma OTP reset mat khau 6 chu so',
-  token         VARCHAR(100) NOT NULL COMMENT 'Reset token',
+  code          VARCHAR(64) NOT NULL COMMENT 'Hash SHA-256 ma OTP reset mat khau',
+  token         VARCHAR(100) NULL COMMENT 'Reset token (tuy chon)',
   expires_at    DATETIME NOT NULL,
   attempts      TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'So lan nhap sai OTP',
   last_sent_at  DATETIME NULL COMMENT 'Thoi gian gui OTP gan nhat',
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_pr_email (email),
-  UNIQUE KEY uq_pr_token (token)
+  UNIQUE KEY uq_pr_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 

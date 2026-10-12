@@ -1,6 +1,7 @@
 import nodemailer, { Transporter } from 'nodemailer';
 import env from '../config/env';
 import ApiError from '../utils/ApiError';
+import logger from '../utils/logger';
 
 interface TransporterOptions {
   host?: string;
@@ -99,6 +100,7 @@ export async function sendMail({ to, subject, html, text, smtpUser, smtpPass, fr
 
   try {
     const info = await transporter.sendMail(mailOptions);
+    logger.info('Gửi email thành công', { to, messageId: info.messageId });
     return {
       messageId: info.messageId,
       accepted: info.accepted as string[],
@@ -106,6 +108,32 @@ export async function sendMail({ to, subject, html, text, smtpUser, smtpPass, fr
       response: info.response ?? '',
     };
   } catch (error) {
+    logger.error('Gửi mail thất bại qua SMTP', error, { to, subject });
     throw new ApiError(500, `Gửi mail không thành công: ${(error as Error).message}`);
   }
+}
+
+/**
+ * Gửi email với cơ chế tự động thử lại (Retry) khi gặp sự cố mạng/SMTP tạm thời
+ */
+export async function sendMailWithRetry(
+  options: SendMailOptions,
+  maxRetries = 2,
+  delayMs = 1000
+): Promise<MailResult> {
+  let attempt = 0;
+  while (attempt <= maxRetries) {
+    try {
+      return await sendMail(options);
+    } catch (err) {
+      attempt++;
+      if (attempt > maxRetries) {
+        logger.error(`Đã thử gửi mail ${maxRetries + 1} lần nhưng đều thất bại`, err, { to: options.to });
+        throw err;
+      }
+      logger.warn(`Lần gửi mail thứ ${attempt} thất bại, thử lại sau ${delayMs}ms...`, { to: options.to });
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new ApiError(500, 'Không thể gửi email sau nhiều lần thử lại');
 }

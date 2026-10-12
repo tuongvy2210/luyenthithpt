@@ -6,6 +6,8 @@ import ApiError from '../utils/ApiError';
 import { pool } from '../config/db';
 import * as userModel from '../models/user.model';
 import { AVATAR_UPLOAD_DIR } from '../middlewares/upload.middleware';
+import { normalizePhone } from '../utils/phone.util';
+import logger from '../utils/logger';
 
 interface CreateAccountParams {
   fullName: string;
@@ -41,8 +43,7 @@ export async function updateProfile(userId: number, data: userModel.UpdateProfil
   if (data.fullName !== undefined) sanitized.fullName = data.fullName.trim();
 
   if (data.phone !== undefined) {
-    const rawPhone = typeof data.phone === 'string' ? data.phone.trim() : null;
-    sanitized.phone = rawPhone === '' ? null : rawPhone;
+    sanitized.phone = normalizePhone(data.phone);
     if (sanitized.phone) {
       const existingPhoneUser = await userModel.findByPhone(sanitized.phone);
       if (existingPhoneUser && existingPhoneUser.id !== userId) {
@@ -140,7 +141,7 @@ export async function updateAvatar(userId: number, filename: string) {
     throw new ApiError(404, 'Tài khoản không tồn tại');
   }
 
-  // Clear old avatar file if present
+  // Xóa file ảnh đại diện cũ nếu có
   if (user.avatar_url) {
     const oldFilename = path.basename(user.avatar_url);
     const oldPath = path.join(AVATAR_UPLOAD_DIR, oldFilename);
@@ -149,7 +150,7 @@ export async function updateAvatar(userId: number, filename: string) {
         fs.unlinkSync(oldPath);
       }
     } catch (err) {
-      console.error(`[Avatar Service Error] Failed to delete old avatar ${oldPath}:`, (err as Error).message);
+      logger.error('Không thể xóa avatar cũ', err, { oldPath });
     }
   }
 
