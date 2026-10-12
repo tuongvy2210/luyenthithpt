@@ -74,3 +74,9 @@ export const resetPassword = [
 ];
 
 export const refreshToken = [body('refreshToken').isString().notEmpty().withMessage('Refresh token là bắt buộc')];
+
+export const logout = [
+  body('refreshToken').optional().isString().withMessage('Refresh token không hợp lệ'),
+  body('allDevices').optional().isBoolean().withMessage('allDevices phải là kiểu boolean'),
+];
+

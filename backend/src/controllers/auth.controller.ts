@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import asyncHandler from '../utils/asyncHandler';
 import { success } from '../utils/response';
-import * as authService from '../services/auth.service';
+import * as authService from '../services/auth';
 import * as userService from '../services/user.service';
 import * as userModel from '../models/user.model';
 
@@ -43,7 +43,14 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
 export const logout = asyncHandler(async (req: Request, res: Response) => {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
   const accessToken = scheme === 'Bearer' ? token : '';
-  const result = await authService.logout(accessToken);
+  const { refreshToken, allDevices } = req.body || {};
+  const userId = req.user?.id;
+  const result = await authService.logout({
+    accessToken,
+    refreshToken,
+    userId,
+    allDevices: Boolean(allDevices),
+  });
   success(res, null, result.message);
 });
 

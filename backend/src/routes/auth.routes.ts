@@ -19,7 +19,7 @@ router.post('/login', loginLimiter, v.login, validate, ctrl.login);
 router.post('/forgot-password', forgotPasswordLimiter, v.forgotPassword, validate, ctrl.forgotPassword);
 router.post('/reset-password', forgotPasswordLimiter, v.resetPassword, validate, ctrl.resetPassword);
 router.post('/refresh', v.refreshToken, validate, ctrl.refresh);
-router.post('/logout', authenticate, ctrl.logout);
+router.post('/logout', authenticate, v.logout, validate, ctrl.logout);
 
 router.get('/me', authenticate, ctrl.me);
 router.put('/me', authenticate, uv.updateProfile, validate, ctrl.updateMe);

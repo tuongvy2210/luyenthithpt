@@ -1,8 +1,7 @@
 import app from './app';
 import env from './config/env';
 import { pool, testConnection } from './config/db';
-import { cleanExpired as cleanPendingUsers } from './models/pendingUser.model';
-import { cleanExpired as cleanPasswordResets } from './models/passwordReset.model';
+import { startCleanupCron, runCleanupJob } from './jobs/cleanup.job';
 
 async function start(): Promise<void> {
   try {
@@ -15,18 +14,9 @@ async function start(): Promise<void> {
     process.exit(1);
   }
 
-  // Periodic cleanup job running every 1 hour for expired pending OTPs and password resets
-  const cleanupTimer = setInterval(() => {
-    Promise.all([cleanPendingUsers(), cleanPasswordResets()])
-      .then(([pendingCount, resetCount]) => {
-        if (pendingCount > 0 || resetCount > 0) {
-          console.log(`[Cron Job] Cleaned up ${pendingCount} expired pending registrations and ${resetCount} expired password resets.`);
-        }
-      })
-      .catch((err: Error) => {
-        console.error('[Cron Job Error] Failed to clean expired records:', err.message);
-      });
-  }, 60 * 60 * 1000);
+  // Chạy dọn dẹp một lần khi khởi động và lên lịch cron định kỳ mỗi 1 giờ
+  runCleanupJob().catch(() => {});
+  const cleanupTimer = startCleanupCron(60 * 60 * 1000);
 
   const server = app.listen(env.port, () => {
     console.log(`✔ Server chạy tại http://localhost:${env.port}  (health: /api/health)`);

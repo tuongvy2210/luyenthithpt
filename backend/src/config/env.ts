@@ -10,6 +10,26 @@ if (missing.length) {
   process.exit(1);
 }
 
+function parseDurationToSeconds(duration: string | undefined, defaultSeconds: number): number {
+  if (!duration) return defaultSeconds;
+  const match = duration.trim().match(/^(\d+)([smhd])?$/i);
+  if (!match) return defaultSeconds;
+  const val = parseInt(match[1], 10);
+  const unit = (match[2] || 's').toLowerCase();
+  switch (unit) {
+    case 's': return val;
+    case 'm': return val * 60;
+    case 'h': return val * 3600;
+    case 'd': return val * 86400;
+    default: return defaultSeconds;
+  }
+}
+
+const rawAccessExpires = process.env.JWT_ACCESS_EXPIRES || '15m';
+const parsedAccessSeconds = process.env.JWT_ACCESS_EXPIRES_IN_SECONDS
+  ? Number(process.env.JWT_ACCESS_EXPIRES_IN_SECONDS)
+  : parseDurationToSeconds(rawAccessExpires, 900); // Mặc định 15 phút (900 giây)
+
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 8080,
@@ -28,7 +48,8 @@ const env = {
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET as string,
     refreshSecret: process.env.JWT_REFRESH_SECRET as string,
-    accessExpires: process.env.JWT_ACCESS_EXPIRES || '15m',
+    accessExpires: rawAccessExpires,
+    accessExpiresInSeconds: parsedAccessSeconds,
     refreshExpires: process.env.JWT_REFRESH_EXPIRES || '7d',
   },
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
