@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Avatar from './Avatar'
 
 export default function Header() {
   const { user, isAuthenticated, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
   const menuRef = useRef(null)
 
   useEffect(() => {
@@ -16,6 +18,11 @@ export default function Header() {
     document.addEventListener('mousedown', onClickOutside)
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [])
+
+  // Dong menu mobile moi khi chuyen trang
+  useEffect(() => {
+    setNavOpen(false)
+  }, [location.pathname])
 
   const handleLogout = async () => {
     setMenuOpen(false)
@@ -31,10 +38,22 @@ export default function Header() {
           <span className="logo__text">THPT</span>
         </Link>
 
-        <nav className="nav">
+        <nav className={`nav ${navOpen ? 'is-open' : ''}`}>
           <NavLink to="/kho-de-thi" className="nav__link">Kho đề thi</NavLink>
           <NavLink to="/luyen-tap" className="nav__link">Quản lý luyện tập</NavLink>
         </nav>
+
+        <button
+          type="button"
+          className={`nav-toggle ${navOpen ? 'is-open' : ''}`}
+          aria-label="Mở menu"
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((o) => !o)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
 
         {isAuthenticated ? (
           <div className="user-menu" ref={menuRef}>
