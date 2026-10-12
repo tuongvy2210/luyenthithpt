@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { pool } from '../config/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 
@@ -5,7 +6,7 @@ export interface PasswordResetRow extends RowDataPacket {
   id: number;
   email: string;
   code: string;
-  token: string;
+  token?: string | null;
   expires_at: Date;
   attempts: number;
   last_sent_at: Date | null;
@@ -15,7 +16,7 @@ export interface PasswordResetRow extends RowDataPacket {
 export interface UpsertPasswordResetParams {
   email: string;
   code: string;
-  token: string;
+  token?: string | null;
   expiresAt: Date;
   lastSentAt?: Date;
 }
@@ -28,15 +29,13 @@ export async function findByEmail(email: string): Promise<PasswordResetRow | nul
   return rows[0] || null;
 }
 
-export async function findByToken(token: string): Promise<PasswordResetRow | null> {
-  const [rows] = await pool.query<PasswordResetRow[]>(
-    'SELECT * FROM password_resets WHERE token = ? LIMIT 1',
-    [token]
-  );
-  return rows[0] || null;
-}
-
-export async function upsert({ email, code, token, expiresAt, lastSentAt }: UpsertPasswordResetParams): Promise<void> {
+export async function upsert({
+  email,
+  code,
+  token = null,
+  expiresAt,
+  lastSentAt,
+}: UpsertPasswordResetParams): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
   const now = lastSentAt || new Date();
   await pool.query(
