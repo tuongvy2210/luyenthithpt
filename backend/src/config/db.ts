@@ -23,6 +23,8 @@ export async function testConnection(): Promise<void> {
     try {
       await conn.query('ALTER TABLE pending_users MODIFY COLUMN code VARCHAR(64) NOT NULL');
       await conn.query('ALTER TABLE password_resets MODIFY COLUMN code VARCHAR(64) NOT NULL');
+      await conn.query('ALTER TABLE pending_users MODIFY COLUMN token VARCHAR(100) NULL DEFAULT NULL');
+      await conn.query('ALTER TABLE password_resets MODIFY COLUMN token VARCHAR(100) NULL DEFAULT NULL');
     } catch {
       // Bỏ qua nếu bảng chưa tồn tại hoặc không đủ quyền ALTER
     }

@@ -27,6 +27,16 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
    - [API_ADMIN_02: POST /api/users](#52-api-admin-tạo-tài-khoản-trực-tiếp)
 6. [Nhóm API Email (Utility / Test)](#6-nhóm-api-email)
    - [API_MAIL_01: POST /api/mail/test](#61-api-thử-nghiệm-gửi-email-smtp)
+7. [Nhóm API Kho Đề thi (Exams & Subjects)](#7-nhóm-api-kho-đề-thi)
+   - [API_EXAM_01: GET /api/subjects](#71-api-danh-sách-môn-học)
+   - [API_EXAM_02: GET /api/exams](#72-api-danh-sách-đề-thi-có-lọc--phân-trang)
+   - [API_EXAM_03: GET /api/exams/{id}](#73-api-chi-tiết-một-đề-thi)
+8. [Nhóm API Làm bài & Luyện tập (Practice & Attempts)](#8-nhóm-api-làm-bài--luyện-tập)
+   - [API_PRACTICE_01: GET /api/exams/{id}/questions](#81-api-lấy-đề-bài-để-làm-ẩn-đáp-án)
+   - [API_PRACTICE_02: POST /api/exams/{id}/submit](#82-api-nộp-bài-thi-chấm-điểm-tự-động)
+   - [API_PRACTICE_03: GET /api/attempts/{attemptId}](#83-api-xem-lại-kết-quả-chi-tiết-lượt-làm)
+   - [API_PRACTICE_04: GET /api/attempts/me](#84-api-lịch-sử-làm-bài-cá-nhân)
+   - [API_PRACTICE_05: GET /api/attempts/me/stats](#85-api-thống-kê-luyện-tập-tổng-quan)
 
 ---
 
@@ -802,3 +812,562 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 |---|---|---|
 | **400** | Sai định dạng email nhận | `"Dữ liệu không hợp lệ"` |
 | **500** | Lỗi cấu hình SMTP / Gmail App Password | `"Gửi mail không thành công: Invalid login..."` |
+
+---
+
+## 7. NHÓM API KHO ĐỀ THI
+
+### 7.1. API Danh sách Môn học
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_01` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/subjects` |
+| **Quyền truy cập** | Public (Không cần Token) |
+| **Headers** | Không có |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+*Không có Body.*
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [
+    {
+      "code": "TOAN",
+      "name": "Toán",
+      "examCount": 6,
+      "hot": true
+    },
+    {
+      "code": "ANH",
+      "name": "Anh văn",
+      "examCount": 6,
+      "hot": true
+    },
+    {
+      "code": "LY",
+      "name": "Vật lý",
+      "examCount": 6,
+      "hot": false
+    },
+    {
+      "code": "HOA",
+      "name": "Hoá học",
+      "examCount": 6,
+      "hot": false
+    },
+    {
+      "code": "SINH",
+      "name": "Sinh học",
+      "examCount": 6,
+      "hot": false
+    },
+    {
+      "code": "VAN",
+      "name": "Ngữ văn",
+      "examCount": 6,
+      "hot": true
+    },
+    {
+      "code": "SU",
+      "name": "Lịch sử",
+      "examCount": 6,
+      "hot": false
+    },
+    {
+      "code": "DIA",
+      "name": "Địa lý",
+      "examCount": 6,
+      "hot": false
+    }
+  ]
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **500** | Lỗi truy vấn cơ sở dữ liệu MySQL | `"Internal server error"` |
+
+---
+
+### 7.2. API Danh sách Đề thi (Có lọc & Phân trang)
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_02` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/exams` |
+| **Quyền truy cập** | Public (Không cần Token) |
+| **Headers** | Không có |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `subject`: Mã môn học để lọc (ví dụ: `TOAN`, `ANH`...). Mặc định: tất cả.
+- `grade`: Khối lớp (`10`, `11`, `12`). Mặc định: tất cả.
+- `examType`: Loại kỳ thi (`THPT`, `DGNL_HCM`, `DGNL_HN`, `DGTD_BK`). Mặc định: tất cả.
+- `keyword`: Từ khóa tìm kiếm theo tiêu đề đề thi.
+- `page`: Số thứ tự trang, bắt đầu từ **`0`** (mặc định: `0`).
+- `size`: Số lượng đề mỗi trang (mặc định: `12`).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "title": "Đề thi thử lớp 11 môn Toán - Đề số 01",
+        "subjectCode": "TOAN",
+        "subjectName": "Toán",
+        "grade": 11,
+        "examType": "THPT",
+        "questionCount": 22,
+        "durationMinutes": 90,
+        "attemptCount": 438,
+        "createdAt": "2026-10-12T08:28:36.000Z"
+      }
+    ],
+    "page": 0,
+    "size": 12,
+    "totalItems": 6,
+    "totalPages": 1
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **500** | Lỗi truy vấn CSDL | `"Internal server error"` |
+
+---
+
+### 7.3. API Chi tiết Một Đề thi
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_03` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/exams/:id` |
+| **Quyền truy cập** | Public (Không cần Token) |
+| **Headers** | Không có |
+
+#### 📥 Dữ liệu đầu vào (URL Parameters)
+- `:id`: ID của đề thi (số nguyên).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "id": 1,
+    "title": "Đề thi thử lớp 11 môn Toán - Đề số 01",
+    "subjectCode": "TOAN",
+    "subjectName": "Toán",
+    "grade": 11,
+    "examType": "THPT",
+    "questionCount": 22,
+    "durationMinutes": 90,
+    "attemptCount": 438,
+    "createdAt": "2026-10-12T08:28:36.000Z",
+    "description": "Đề gồm 3 phần theo đúng cấu trúc đề minh hoạ của Bộ GD&ĐT: trắc nghiệm nhiều phương án, trắc nghiệm đúng/sai và trắc nghiệm trả lời ngắn. Làm bài, nộp bài và xem lời giải chi tiết ngay sau khi hoàn thành.",
+    "totalScore": 10
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **404** | Đề thi không tồn tại trong hệ thống | `"Không tìm thấy đề thi"` |
+
+---
+
+## 8. NHÓM API LÀM BÀI & LUYỆN TẬP
+
+### 8.1. API Lấy Đề bài để Làm (Ẩn Đáp án)
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_PRACTICE_01` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/exams/:id/questions` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (URL Parameters)
+- `:id`: ID đề thi cần lấy danh sách câu hỏi.
+
+#### 📤 Phản hồi thành công (200 OK)
+*Cơ chế Bảo mật Chống gian lận: Toàn bộ đáp án đúng (`correctKey`, `correct`, `correctAnswer`) được ẩn hoàn toàn khỏi dữ liệu trả về cho client.*
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [
+    {
+      "key": "I",
+      "label": "Phần I. Câu trắc nghiệm nhiều phương án lựa chọn",
+      "instruction": "Mỗi câu hỏi thí sinh chỉ chọn một phương án.",
+      "type": "MCQ",
+      "pointsPerQuestion": 0.25,
+      "questions": [
+        {
+          "id": 1,
+          "part": "I",
+          "order": 1,
+          "type": "MCQ",
+          "content": "Mệnh đề toán học nào sau đây là mệnh đề sai?",
+          "options": [
+            { "key": "A", "text": "Số 2 là số nguyên." },
+            { "key": "B", "text": "Số 2 là số hữu tỉ." },
+            { "key": "C", "text": "Số 2 là số hữu tỉ dương." },
+            { "key": "D", "text": "Số 2 không là số nguyên tố." }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "II",
+      "label": "Phần II. Câu trắc nghiệm đúng sai",
+      "instruction": "Trong mỗi ý a), b), c), d) ở mỗi câu, thí sinh chọn đúng hoặc sai.",
+      "type": "TRUE_FALSE",
+      "maxPointsPerQuestion": 1,
+      "questions": [
+        {
+          "id": 13,
+          "part": "II",
+          "order": 1,
+          "type": "TRUE_FALSE",
+          "content": "Một cuộc thi bắn cung có 20 người tham gia...",
+          "statements": [
+            { "key": "a", "text": "Số người bắn trượt mục tiêu trong lần đầu tiên là 2." },
+            { "key": "b", "text": "Số người bắn trượt mục tiêu trong lần bắn thứ hai là 6." },
+            { "key": "c", "text": "Số người bắn trượt mục tiêu trong lần bắn thứ nhất và thứ hai nhiều nhất là 8." },
+            { "key": "d", "text": "Số người bắn trúng mục tiêu trong cả ba lần bắn ít nhất là 3." }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "III",
+      "label": "Phần III. Câu trắc nghiệm trả lời ngắn",
+      "instruction": "Thí sinh điền đáp án là một số vào ô trả lời.",
+      "type": "SHORT_ANSWER",
+      "pointsPerQuestion": 0.5,
+      "questions": [
+        {
+          "id": 17,
+          "part": "III",
+          "order": 1,
+          "type": "SHORT_ANSWER",
+          "content": "Cho hình chữ nhật ABCD có AB = 4, AD = 6. Độ dài của vectơ u = vectơ AB + vectơ AC bằng bao nhiêu?"
+        }
+      ]
+    }
+  ]
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **404** | Đề thi không tồn tại | `"Không tìm thấy đề thi"` |
+
+---
+
+### 8.2. API Nộp bài thi (Chấm điểm Tự động)
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_PRACTICE_02` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/exams/:id/submit` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+- `answers`: Bản đồ `{ [questionId]: câu_trả_lời }`:
+  - `MCQ`: Chuỗi phương án lựa chọn (ví dụ: `"A"`, `"B"`, `"C"`, `"D"`).
+  - `TRUE_FALSE`: Đối tượng 4 ý (ví dụ: `{"a": true, "b": false, "c": false, "d": true}`).
+  - `SHORT_ANSWER`: Chuỗi đáp án dạng số (ví dụ: `"10"` hoặc `"3.5"`).
+- `durationSeconds`: Thời gian làm bài thực tế (tính bằng giây).
+
+```json
+{
+  "answers": {
+    "1": "D",
+    "2": "B",
+    "13": { "a": true, "b": false, "c": false, "d": true },
+    "17": "10"
+  },
+  "durationSeconds": 1200
+}
+```
+
+#### Quy tắc Chấm điểm Chuẩn Bộ GD&ĐT 2025:
+* **Phần I (MCQ):** 0.25đ / câu đúng.
+* **Phần II (Đúng/Sai):** Chấm theo số lượng ý đúng trong từng câu (tối đa 1đ/câu):
+  * Đúng 1 ý: `0.10đ`
+  * Đúng 2 ý: `0.25đ`
+  * Đúng 3 ý: `0.50đ`
+  * Đúng 4 ý: `1.00đ`
+* **Phần III (Trả lời ngắn):** 0.50đ / câu đúng (so sánh số thực float chuẩn hóa).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Nộp bài thi thành công",
+  "data": {
+    "attemptId": 1,
+    "score": 2,
+    "totalScore": 10
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Đề thi chưa cấu hình ngân hàng câu hỏi | `"Đề thi chưa có câu hỏi nào"` |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **404** | Đề thi không tồn tại | `"Không tìm thấy đề thi"` |
+
+---
+
+### 8.3. API Xem lại Kết quả Chi tiết Lượt làm
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_PRACTICE_03` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/attempts/:attemptId` |
+| **Quyền truy cập** | Private (Chính chủ lượt làm hoặc Admin) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (URL Parameters)
+- `:attemptId`: ID của lượt làm bài (lấy từ kết quả nộp bài hoặc lịch sử).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "attemptId": 1,
+    "examId": 1,
+    "examTitle": "Đề thi thử lớp 11 môn Toán - Đề số 01",
+    "score": 2,
+    "totalScore": 10,
+    "correctCount": 4,
+    "totalQuestions": 22,
+    "durationSeconds": 1200,
+    "submittedAt": "2026-10-12T15:40:02.000Z",
+    "partScores": [
+      {
+        "key": "I",
+        "label": "Phần I. Câu trắc nghiệm nhiều phương án lựa chọn",
+        "earned": 0.5,
+        "max": 3
+      },
+      {
+        "key": "II",
+        "label": "Phần II. Câu trắc nghiệm đúng sai",
+        "earned": 1,
+        "max": 4
+      },
+      {
+        "key": "III",
+        "label": "Phần III. Câu trắc nghiệm trả lời ngắn",
+        "earned": 0.5,
+        "max": 3
+      }
+    ],
+    "parts": [
+      {
+        "key": "I",
+        "label": "Phần I. Câu trắc nghiệm nhiều phương án lựa chọn",
+        "type": "MCQ",
+        "questions": [
+          {
+            "id": 1,
+            "order": 1,
+            "content": "Mệnh đề toán học nào sau đây là mệnh đề sai?",
+            "isCorrect": true,
+            "earnedPoints": 0.25,
+            "maxPoints": 0.25,
+            "options": [
+              { "key": "A", "text": "Số 2 là số nguyên." },
+              { "key": "B", "text": "Số 2 là số hữu tỉ." },
+              { "key": "C", "text": "Số 2 là số hữu tỉ dương." },
+              { "key": "D", "text": "Số 2 không là số nguyên tố." }
+            ],
+            "correctKey": "D",
+            "selected": "D"
+          }
+        ]
+      },
+      {
+        "key": "II",
+        "label": "Phần II. Câu trắc nghiệm đúng sai",
+        "type": "TRUE_FALSE",
+        "questions": [
+          {
+            "id": 13,
+            "order": 1,
+            "content": "Một cuộc thi bắn cung có 20 người tham gia...",
+            "isCorrect": true,
+            "earnedPoints": 1,
+            "maxPoints": 1,
+            "statements": [
+              { "key": "a", "text": "Số người bắn trượt mục tiêu trong lần đầu tiên là 2." },
+              { "key": "b", "text": "Số người bắn trượt mục tiêu trong lần bắn thứ hai là 6." },
+              { "key": "c", "text": "Số người bắn trượt mục tiêu trong lần bắn thứ nhất và thứ hai nhiều nhất là 8." },
+              { "key": "d", "text": "Số người bắn trúng mục tiêu trong cả ba lần bắn ít nhất là 3." }
+            ],
+            "correct": { "a": true, "b": false, "c": false, "d": true },
+            "selected": { "a": true, "b": false, "c": false, "d": true },
+            "correctCount": 4
+          }
+        ]
+      },
+      {
+        "key": "III",
+        "label": "Phần III. Câu trắc nghiệm trả lời ngắn",
+        "type": "SHORT_ANSWER",
+        "questions": [
+          {
+            "id": 17,
+            "order": 1,
+            "content": "Cho hình chữ nhật ABCD có AB = 4, AD = 6. Độ dài của vectơ u = vectơ AB + vectơ AC bằng bao nhiêu?",
+            "isCorrect": true,
+            "earnedPoints": 0.5,
+            "maxPoints": 0.5,
+            "correctAnswer": "10",
+            "selected": "10"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **403** | Truy cập kết quả làm bài của học sinh khác | `"Bạn không có quyền xem kết quả bài làm này"` |
+| **404** | Lượt thi không tồn tại | `"Không tìm thấy kết quả bài làm"` |
+
+---
+
+### 8.4. API Lịch sử Làm bài Cá nhân
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_PRACTICE_04` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/attempts/me` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `subject`: Lọc theo mã môn học (ví dụ: `TOAN`). Tùy chọn.
+- `page`: Số trang, bắt đầu từ `0` (mặc định: `0`).
+- `size`: Số bản ghi mỗi trang (mặc định: `10`).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "attemptId": 1,
+        "examId": 1,
+        "examTitle": "Đề thi thử lớp 11 môn Toán - Đề số 01",
+        "subjectCode": "TOAN",
+        "subjectName": "Toán",
+        "examType": "THPT",
+        "grade": 11,
+        "score": 2,
+        "totalScore": 10,
+        "correctCount": 4,
+        "totalQuestions": 22,
+        "durationSeconds": 1200,
+        "submittedAt": "2026-10-12T15:40:02.000Z"
+      }
+    ],
+    "page": 0,
+    "size": 10,
+    "totalItems": 1,
+    "totalPages": 1
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+
+---
+
+### 8.5. API Thống kê Luyện tập Tổng quan
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_PRACTICE_05` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/attempts/me/stats` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+*Không có Body.*
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "totalAttempts": 1,
+    "avgPercent": 20,
+    "bestPercent": 20,
+    "bySubject": [
+      {
+        "subjectCode": "TOAN",
+        "subjectName": "Toán",
+        "count": 1
+      }
+    ]
+  }
+}
+```
+*(Nếu thí sinh chưa thực hiện bài thi nào, hệ thống trả về: `totalAttempts: 0, avgPercent: 0, bestPercent: 0, bySubject: []`)*
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+

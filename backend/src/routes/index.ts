@@ -5,6 +5,9 @@ import { success } from '../utils/response';
 import authRoutes from './auth.routes';
 import userRoutes from './user.routes';
 import mailRoutes from './mail.routes';
+import subjectRoutes from './subject.routes';
+import examRoutes from './exam.routes';
+import attemptRoutes from './attempt.routes';
 
 const router = Router();
 
@@ -19,7 +22,8 @@ router.get(
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/mail', mailRoutes);
-
-// Các phase sau: subjects, questions, exams, practice, analytics, learning-paths, ai ...
+router.use('/subjects', subjectRoutes);
+router.use('/exams', examRoutes);
+router.use('/attempts', attemptRoutes);
 
 export default router;
