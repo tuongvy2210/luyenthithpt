@@ -3,6 +3,9 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
+import AdminRoute from './components/AdminRoute'
+import AdminLayout from './layouts/AdminLayout'
+import { useAuth } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -15,15 +18,26 @@ import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
 import ExamResultPage from './pages/ExamResultPage'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
+import AdminExamsPage from './pages/admin/AdminExamsPage'
 
 export default function App() {
   const location = useLocation()
-  // Man hinh lam bai an header/footer cua site de tap trung, giong cac nen tang thi thu that
+  const { isAdmin } = useAuth()
+  // Man hinh lam bai va khu vuc quan tri an header/footer cua site cong khai
   const isTakingExam = location.pathname.endsWith('/lam-bai')
+  const isAdminArea = location.pathname.startsWith('/quan-tri')
+  const hideSiteChrome = isTakingExam || isAdminArea
+
+  // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh
+  if (isAdmin && !isAdminArea) {
+    return <Navigate to="/quan-tri" replace />
+  }
 
   return (
     <div className="app">
-      {!isTakingExam && <Header />}
+      {!hideSiteChrome && <Header />}
       <main className="main">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -42,10 +56,17 @@ export default function App() {
             <Route path="/de-thi/:id/lam-bai" element={<ExamTakingPage />} />
             <Route path="/de-thi/:id/ket-qua/:attemptId" element={<ExamResultPage />} />
           </Route>
+          <Route element={<AdminRoute />}>
+            <Route path="/quan-tri" element={<AdminLayout />}>
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="nguoi-dung" element={<AdminUsersPage />} />
+              <Route path="de-thi" element={<AdminExamsPage />} />
+            </Route>
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {!isTakingExam && <Footer />}
+      {!hideSiteChrome && <Footer />}
     </div>
   )
 }

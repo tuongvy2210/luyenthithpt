@@ -433,6 +433,67 @@ const mock = {
 
     return { totalAttempts, avgPercent, bestPercent, bySubject }
   },
+
+  // --- Quan tri de thi: hoan toan mock (BE chua co API quan ly de thi/cau hoi) ---
+  async adminStats() {
+    await delay(150)
+    return {
+      totalExams: EXAMS.length,
+      totalAttempts: EXAMS.reduce((sum, e) => sum + e.attemptCount, 0),
+      bySubject: SUBJECTS.map((s) => ({
+        code: s.code,
+        name: s.name,
+        count: EXAMS.filter((e) => e.subjectCode === s.code).length,
+      })),
+    }
+  },
+
+  async createExam(data) {
+    await delay(300)
+    const id = EXAMS.reduce((max, e) => Math.max(max, e.id), 0) + 1
+    const subjectName = SUBJECTS.find((s) => s.code === data.subjectCode)?.name || data.subjectCode
+    const exam = {
+      id,
+      title: data.title.trim(),
+      subjectCode: data.subjectCode,
+      subjectName,
+      grade: Number(data.grade),
+      examType: data.examType,
+      questionCount: 22,
+      durationMinutes: Number(data.durationMinutes) || 90,
+      attemptCount: 0,
+      createdAt: new Date().toISOString(),
+      description: data.description?.trim() || '',
+      totalScore: 10,
+    }
+    EXAMS.unshift(exam)
+    return exam
+  },
+
+  async updateExam(id, data) {
+    await delay(300)
+    const exam = EXAMS.find((e) => e.id === Number(id))
+    if (!exam) throw notFound('Không tìm thấy đề thi')
+    if (data.title !== undefined) exam.title = data.title.trim()
+    if (data.subjectCode !== undefined) {
+      exam.subjectCode = data.subjectCode
+      exam.subjectName = SUBJECTS.find((s) => s.code === data.subjectCode)?.name || data.subjectCode
+      QUESTION_BANK.delete(exam.id) // doi mon thi phai build lai ngan hang cau hoi
+    }
+    if (data.grade !== undefined) exam.grade = Number(data.grade)
+    if (data.examType !== undefined) exam.examType = data.examType
+    if (data.durationMinutes !== undefined) exam.durationMinutes = Number(data.durationMinutes)
+    if (data.description !== undefined) exam.description = data.description.trim()
+    return exam
+  },
+
+  async deleteExam(id) {
+    await delay(300)
+    const idx = EXAMS.findIndex((e) => e.id === Number(id))
+    if (idx === -1) throw notFound('Không tìm thấy đề thi')
+    EXAMS.splice(idx, 1)
+    QUESTION_BANK.delete(Number(id))
+  },
 }
 
 const real = {
@@ -445,6 +506,12 @@ const real = {
   attempt: (attemptId) => client.get(`/api/attempts/${attemptId}`).then((r) => r.data),
   myAttempts: (params) => client.get('/api/attempts/me', { params }).then((r) => r.data),
   practiceStats: () => client.get('/api/attempts/me/stats').then((r) => r.data),
+
+  // --- Quan tri de thi (chua co BE, dat theo quy uoc REST cho khi BE lam) ---
+  adminStats: () => client.get('/api/admin/stats').then((r) => r.data),
+  createExam: (data) => client.post('/api/exams', data).then((r) => r.data),
+  updateExam: (id, data) => client.put(`/api/exams/${id}`, data).then((r) => r.data),
+  deleteExam: (id) => client.delete(`/api/exams/${id}`).then((r) => r.data),
 }
 
 export const examApi = USE_MOCK ? mock : real

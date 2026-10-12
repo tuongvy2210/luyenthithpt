@@ -6,10 +6,11 @@ import { useAuth } from '../context/AuthContext'
  * hoac trang chu. Nho vay sau khi login/register thanh cong se tu dong dieu huong.
  */
 export default function GuestRoute() {
-  const { isAuthenticated, initializing } = useAuth()
+  const { isAuthenticated, isAdmin, initializing } = useAuth()
   const location = useLocation()
 
   if (initializing) return <div className="page-loading">Đang tải...</div>
-  if (isAuthenticated) return <Navigate to={location.state?.from || '/'} replace />
+  // Admin dang nhap xong vao thang trang quan tri, bo qua "from" (khong can thay giao dien nguoi dung)
+  if (isAuthenticated) return <Navigate to={isAdmin ? '/quan-tri' : (location.state?.from || '/')} replace />
   return <Outlet />
 }

@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import Avatar from './Avatar'
 
 export default function Header() {
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, isAuthenticated, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -71,6 +71,11 @@ export default function Header() {
                 <Link to="/ho-so" className="user-menu__item" onClick={() => setMenuOpen(false)}>
                   Hồ sơ cá nhân
                 </Link>
+                {isAdmin && (
+                  <Link to="/quan-tri" className="user-menu__item" onClick={() => setMenuOpen(false)}>
+                    Trang quản trị
+                  </Link>
+                )}
                 <button className="user-menu__item user-menu__item--danger" onClick={handleLogout}>
                   Đăng xuất
                 </button>

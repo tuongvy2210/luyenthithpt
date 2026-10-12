@@ -27,4 +27,8 @@ export const userApi = {
   },
   // Bi danh: doi mat khau that ra nam o /api/auth/change-password (xem authApi.changePassword)
   changePassword: (data) => authApi.changePassword(data),
+
+  // --- Quan tri (chi role ADMIN duoc BE cho phep goi, da co san o BE that) ---
+  list: (params) => client.get('/api/users', { params }).then((r) => r.data),
+  create: (data) => client.post('/api/users', data).then((r) => r.data),
 }

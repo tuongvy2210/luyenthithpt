@@ -467,6 +467,54 @@ Response **200**:
 }
 ```
 
+# Quản trị đề thi (đề xuất từ FE – ưu tiên thấp, FE đang chạy mock)
+
+Trang "Quản lý đề thi" trong khu vực `/quan-tri` (chỉ role `ADMIN` vào được, dùng lại `authorize('ADMIN')`
+đã có sẵn). Toàn bộ phần này **hiện tại hoàn toàn mock phía FE** vì BE chưa có bảng lưu đề thi/câu hỏi —
+không khẩn cấp, làm sau khi rảnh. Quản lý người dùng (danh sách + tạo tài khoản) thì đã dùng thẳng
+`GET /api/users` và `POST /api/users` có sẵn, không cần thêm gì.
+
+## GET `/api/admin/stats` – Số liệu tổng quan cho Dashboard admin
+
+Response **200**:
+```json
+{
+  "totalExams": 96,
+  "totalAttempts": 125000,
+  "bySubject": [
+    { "code": "TOAN", "name": "Toán", "count": 12 },
+    { "code": "ANH", "name": "Anh văn", "count": 12 }
+  ]
+}
+```
+
+## POST `/api/exams` – Tạo đề thi mới (ADMIN)
+
+Request:
+```json
+{
+  "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13",
+  "subjectCode": "LY",
+  "grade": 12,
+  "examType": "THPT",
+  "durationMinutes": 90,
+  "description": "Mô tả ngắn về đề thi"
+}
+```
+Response **201**: trả về `ExamSummary` (xem định nghĩa ở phần "Kho đề thi") của đề vừa tạo.
+
+## PUT `/api/exams/{id}` – Sửa thông tin đề thi (ADMIN)
+
+Request: giống `POST /api/exams`, các field đều optional (chỉ gửi field muốn đổi).
+Response **200**: `ExamSummary` sau khi cập nhật.
+
+## DELETE `/api/exams/{id}` – Xoá đề thi (ADMIN)
+
+Response **200**: `{ "message": "Đã xoá đề thi" }`. Lỗi **404** nếu `id` không tồn tại.
+
+Lưu ý: 3 API tạo/sửa/xoá ở trên chỉ đổi **thông tin đề** (tiêu đề, môn, lớp, loại đề, thời lượng, mô tả),
+chưa bao gồm soạn/sửa nội dung từng câu hỏi bên trong đề — phần đó để sau nếu cần, hiện FE chưa có giao diện.
+
 - `avgPercent`/`bestPercent`: phần trăm điểm (`score/totalScore`) trung bình và cao nhất, làm tròn số nguyên.
 - `bySubject`: sắp xếp giảm dần theo `count`, FE lấy phần tử đầu làm "Môn luyện nhiều nhất".
 - Chưa làm bài nào thì trả về `{ "totalAttempts": 0, "avgPercent": 0, "bestPercent": 0, "bySubject": [] }`.

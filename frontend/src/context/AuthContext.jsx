@@ -65,7 +65,7 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, setUser, initializing, isAuthenticated: !!user,
+      user, setUser, initializing, isAuthenticated: !!user, isAdmin: user?.role === 'ADMIN',
       register, verifyRegister, resendCode, login, logout, forgotPassword, resetPassword,
     }),
     [user, initializing, register, verifyRegister, resendCode, login, logout, forgotPassword, resetPassword],

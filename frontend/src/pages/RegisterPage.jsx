@@ -11,10 +11,28 @@ const initialForm = {
   fullName: '',
   email: '',
   phone: '',
-  grade: '12',
   password: '',
   confirmPassword: '',
   agree: false,
+}
+
+function EyeIcon({ off }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {off ? (
+        <>
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </>
+      ) : (
+        <>
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      )}
+    </svg>
+  )
 }
 
 export default function RegisterPage() {
@@ -25,6 +43,8 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const onChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -56,7 +76,6 @@ export default function RegisterPage() {
         fullName: form.fullName.trim(),
         email,
         phone: form.phone.trim() || null,
-        grade: form.grade ? Number(form.grade) : null,
         password: form.password,
       })
       // Chua dang nhap ngay - phai nhap ma OTP gui qua email moi hoan tat dang ky
@@ -68,9 +87,9 @@ export default function RegisterPage() {
     }
   }
 
-  const field = (name, label, props = {}) => (
+  const field = (name, label, props = {}, required = false) => (
     <div className="form-group">
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name}>{label}{required && <span className="required-mark"> *</span>}</label>
       <input
         id={name}
         name={name}
@@ -79,6 +98,29 @@ export default function RegisterPage() {
         onChange={onChange}
         {...props}
       />
+      {errors[name] && <span className="field-error">{errors[name]}</span>}
+    </div>
+  )
+
+  const passwordField = (name, label, placeholder, show, setShow) => (
+    <div className="form-group">
+      <label htmlFor={name}>{label}<span className="required-mark"> *</span></label>
+      <div className="input-password">
+        <input
+          id={name}
+          name={name}
+          type={show ? 'text' : 'password'}
+          className={`input ${errors[name] ? 'input--error' : ''}`}
+          placeholder={placeholder}
+          value={form[name]}
+          onChange={onChange}
+          autoComplete="new-password"
+        />
+        <button type="button" className="input-password__toggle" onClick={() => setShow((s) => !s)}
+          aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+          <EyeIcon off={show} />
+        </button>
+      </div>
       {errors[name] && <span className="field-error">{errors[name]}</span>}
     </div>
   )
@@ -94,23 +136,13 @@ export default function RegisterPage() {
           {error && <div className="alert alert--error">{error}</div>}
 
           <form onSubmit={onSubmit} noValidate>
-            {field('fullName', 'Họ và tên *', { placeholder: 'Nguyễn Văn A', autoFocus: true })}
-            {field('email', 'Email *', { type: 'email', placeholder: 'example@gmail.com', autoComplete: 'email' })}
+            {field('fullName', 'Họ và tên', { placeholder: 'Nguyễn Văn A', autoFocus: true }, true)}
+            {field('email', 'Email', { type: 'email', placeholder: 'example@gmail.com', autoComplete: 'email' }, true)}
 
-            <div className="form-row">
-              {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' })}
-              <div className="form-group">
-                <label htmlFor="grade">Lớp</label>
-                <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
-                  <option value="10">Lớp 10</option>
-                  <option value="11">Lớp 11</option>
-                  <option value="12">Lớp 12</option>
-                </select>
-              </div>
-            </div>
+            {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' })}
 
-            {field('password', 'Mật khẩu *', { type: 'password', placeholder: 'Tối thiểu 6 ký tự', autoComplete: 'new-password' })}
-            {field('confirmPassword', 'Xác nhận mật khẩu *', { type: 'password', placeholder: 'Nhập lại mật khẩu', autoComplete: 'new-password' })}
+            {passwordField('password', 'Mật khẩu', 'Tối thiểu 6 ký tự', showPassword, setShowPassword)}
+            {passwordField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', showConfirmPassword, setShowConfirmPassword)}
 
             <div className="form-group">
               <label className="checkbox">
