@@ -23,7 +23,18 @@ export default function AdminDashboardPage() {
         setRecentUsers(res.items)
       })
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
-    examApi.adminStats().then((res) => !cancelled && setExamStats(res)).catch(() => {})
+    // Khong co san API tong hop rieng, nen tu tinh tu du lieu that: subjects() da co examCount san,
+    // exams({size:100}) du lay het toan bo de thi hien co de cong don attemptCount.
+    Promise.all([examApi.subjects(), examApi.exams({ size: 100 })])
+      .then(([subjects, examsRes]) => {
+        if (cancelled) return
+        setExamStats({
+          totalExams: examsRes.totalItems,
+          totalAttempts: examsRes.items.reduce((sum, e) => sum + e.attemptCount, 0),
+          bySubject: subjects.map((s) => ({ code: s.code, name: s.name, count: s.examCount })),
+        })
+      })
+      .catch(() => {})
     return () => { cancelled = true }
   }, [])
 

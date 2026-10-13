@@ -1,8 +1,5 @@
 import client from './client'
 
-// Dat false khi backend da co day du API /api/subjects, /api/exams, /api/exams/:id/questions...
-const USE_MOCK = true
-
 const SUBJECTS = [
   { code: 'TOAN', name: 'Toán', hot: true },
   { code: 'ANH', name: 'Anh văn', hot: true },
@@ -552,9 +549,6 @@ const mock = {
 
 const real = {
   subjects: () => client.get('/api/subjects').then((r) => r.data),
-  createSubject: (data) => client.post('/api/subjects', data).then((r) => r.data),
-  updateSubject: (code, data) => client.put(`/api/subjects/${code}`, data).then((r) => r.data),
-  deleteSubject: (code) => client.delete(`/api/subjects/${code}`).then((r) => r.data),
   exams: (params) => client.get('/api/exams', { params }).then((r) => r.data),
   exam: (id) => client.get(`/api/exams/${id}`).then((r) => r.data),
   questions: (examId) => client.get(`/api/exams/${examId}/questions`).then((r) => r.data),
@@ -563,16 +557,33 @@ const real = {
   attempt: (attemptId) => client.get(`/api/attempts/${attemptId}`).then((r) => r.data),
   myAttempts: (params) => client.get('/api/attempts/me', { params }).then((r) => r.data),
   practiceStats: () => client.get('/api/attempts/me/stats').then((r) => r.data),
-
-  // --- Quan tri de thi (chua co BE, dat theo quy uoc REST cho khi BE lam) ---
-  adminStats: () => client.get('/api/admin/stats').then((r) => r.data),
-  createExam: (data) => client.post('/api/exams', data).then((r) => r.data),
-  updateExam: (id, data) => client.put(`/api/exams/${id}`, data).then((r) => r.data),
-  deleteExam: (id) => client.delete(`/api/exams/${id}`).then((r) => r.data),
-  importQuestions: (examId, source) => client.post(`/api/exams/${examId}/questions/import`, source).then((r) => r.data),
 }
 
-export const examApi = USE_MOCK ? mock : real
+// Dung cho giao dien hoc sinh (Kho de thi, Lam bai, Ket qua, Quan ly luyen tap):
+// BE da trien khai day du cac API nay tren du lieu that, dung thang real, khong qua mock nua.
+export const examApi = real
+
+/**
+ * Rieng cho khu vuc quan tri (Quan ly de thi / Quan ly mon hoc): BE moi chi co API doc cong khai
+ * (subjects/exams/questions) + API lam bai cua hoc sinh, CHUA co API tao/sua/xoa de thi hay mon hoc.
+ * Vi vay khu vuc admin van tam dung du lieu mau rieng (mock) de demo giao dien, KHONG dong bo voi
+ * du lieu that hoc sinh dang thay - tranh truong hop sua/xoa "thanh cong" tren mock nhung thuc ra
+ * khong anh huong gi den de thi that. Chuyen sang real ngay khi BE bo sung cac API con thieu
+ * (xem phan "Quan tri de thi" trong API_CONTRACT.md).
+ */
+export const examAdminApi = {
+  subjects: mock.subjects,
+  exams: mock.exams,
+  adminStats: mock.adminStats,
+  createExam: mock.createExam,
+  updateExam: mock.updateExam,
+  deleteExam: mock.deleteExam,
+  importQuestions: mock.importQuestions,
+  createSubject: mock.createSubject,
+  updateSubject: mock.updateSubject,
+  deleteSubject: mock.deleteSubject,
+}
+
 export const EXAM_TYPE_LABELS = EXAM_TYPES
 export const OPTION_LETTERS = OPTION_KEYS
 export const STATEMENT_LETTERS = STATEMENT_KEYS

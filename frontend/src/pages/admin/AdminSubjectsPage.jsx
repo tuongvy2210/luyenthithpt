@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { examApi } from '../../api/examApi'
+import { examAdminApi } from '../../api/examApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
@@ -18,7 +18,7 @@ export default function AdminSubjectsPage() {
     let cancelled = false
     setLoading(true)
     setError('')
-    examApi.subjects()
+    examAdminApi.subjects()
       .then((res) => !cancelled && setSubjects(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
@@ -34,7 +34,7 @@ export default function AdminSubjectsPage() {
     setDeletingCode(confirmDeleteSubject.code)
     setDeleteError('')
     try {
-      await examApi.deleteSubject(confirmDeleteSubject.code)
+      await examAdminApi.deleteSubject(confirmDeleteSubject.code)
       setConfirmDeleteSubject(null)
       setReloadTick((t) => t + 1)
     } catch (err) {
@@ -52,6 +52,11 @@ export default function AdminSubjectsPage() {
           <p className="page-subtitle">Danh sách môn học dùng để phân loại đề thi trong kho đề.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setEditingSubject({})}>+ Thêm môn học</button>
+      </div>
+
+      <div className="alert alert--info">
+        Backend hiện chưa có API tạo/sửa/xoá môn học, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
+        các thay đổi ở đây <strong>không ảnh hưởng</strong> đến môn học thật đang hiển thị cho học sinh.
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
@@ -138,8 +143,8 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
 
     setSaving(true)
     try {
-      if (isEdit) await examApi.updateSubject(subject.code, { name: form.name, hot: form.hot })
-      else await examApi.createSubject(form)
+      if (isEdit) await examAdminApi.updateSubject(subject.code, { name: form.name, hot: form.hot })
+      else await examAdminApi.createSubject(form)
       onSaved()
     } catch (err) {
       setErrors(getFieldErrors(err))

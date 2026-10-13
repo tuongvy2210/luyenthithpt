@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { examApi, EXAM_TYPE_LABELS } from '../../api/examApi'
+import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
 import Modal from '../../components/Modal'
@@ -28,14 +28,14 @@ export default function AdminExamsPage() {
   const [importingExam, setImportingExam] = useState(null) // null = dong, object = de dang nhap cau hoi
 
   useEffect(() => {
-    examApi.subjects().then(setSubjects).catch(() => {})
+    examAdminApi.subjects().then(setSubjects).catch(() => {})
   }, [])
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError('')
-    examApi.exams({ subject, keyword, page, size: PAGE_SIZE })
+    examAdminApi.exams({ subject, keyword, page, size: PAGE_SIZE })
       .then((res) => !cancelled && setData(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
@@ -63,7 +63,7 @@ export default function AdminExamsPage() {
     setDeletingId(confirmDeleteExam.id)
     setDeleteError('')
     try {
-      await examApi.deleteExam(confirmDeleteExam.id)
+      await examAdminApi.deleteExam(confirmDeleteExam.id)
       setConfirmDeleteExam(null)
       setReloadTick((t) => t + 1)
     } catch (err) {
@@ -81,6 +81,11 @@ export default function AdminExamsPage() {
           <p className="page-subtitle">Tạo, chỉnh sửa và nhập câu hỏi cho các đề thi trong kho đề.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setEditingExam({})}>+ Thêm đề thi mới</button>
+      </div>
+
+      <div className="alert alert--info">
+        Backend hiện chưa có API tạo/sửa/xoá đề thi, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
+        các thay đổi ở đây <strong>không ảnh hưởng</strong> đến đề thi thật mà học sinh đang thấy ở Kho đề thi.
       </div>
 
       <form className="search-bar" onSubmit={onSearch}>
@@ -289,10 +294,10 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
     setSaving(true)
     try {
       if (isEdit) {
-        await examApi.updateExam(exam.id, form)
+        await examAdminApi.updateExam(exam.id, form)
       } else {
-        const created = await examApi.createExam(form)
-        if (questionSource) await examApi.importQuestions(created.id, questionSource)
+        const created = await examAdminApi.createExam(form)
+        if (questionSource) await examAdminApi.importQuestions(created.id, questionSource)
       }
       onSaved()
     } catch (err) {
@@ -385,7 +390,7 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
     setSaving(true)
     setSaveError('')
     try {
-      await examApi.importQuestions(exam.id, source)
+      await examAdminApi.importQuestions(exam.id, source)
       onImported()
     } catch (err) {
       setSaveError(getErrorMessage(err))
