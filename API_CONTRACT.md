@@ -198,7 +198,9 @@ Cả 3 API này **công khai** (không cần token) để khách chưa đăng nh
 { "code": "TOAN", "name": "Toán", "examCount": 320, "hot": true }
 ```
 
-`code` là mã dùng để lọc: `TOAN`, `ANH`, `LY`, `HOA`, `SINH`, `VAN`, `SU`, `DIA`.
+`code` là mã dùng để lọc, ví dụ: `TOAN`, `ANH`, `LY`, `HOA`, `SINH`, `VAN`, `SU`, `DIA`. Đây không phải danh sách cố định —
+admin có thể thêm/sửa/xoá môn học trong trang quản trị (xem 3 API bên dưới), nên FE luôn load danh sách môn qua `GET /api/subjects`
+thay vì hardcode.
 
 ## Đối tượng `ExamSummary` (một đề trong danh sách)
 
@@ -225,6 +227,26 @@ Cả 3 API này **công khai** (không cần token) để khách chưa đăng nh
 ## GET `/api/subjects` – Danh sách môn
 
 Response **200**: mảng `Subject`.
+
+## POST `/api/subjects` – Tạo môn học mới (ADMIN)
+
+Request:
+```json
+{ "code": "GDCD", "name": "Giáo dục kinh tế & pháp luật", "hot": false }
+```
+`code`: chữ in hoa + số, 2-10 ký tự, không trùng môn đã có → lỗi **400** nếu sai định dạng hoặc trùng.
+Response **201**: `Subject` vừa tạo (`examCount: 0`).
+
+## PUT `/api/subjects/{code}` – Sửa môn học (ADMIN)
+
+Request: `{ "name": "...", "hot": true }` (đều optional, không cho sửa `code`).
+Response **200**: `Subject` sau khi cập nhật. Đổi `name` thì nên cập nhật luôn `subjectName` ở tất cả đề thi thuộc môn đó.
+
+## DELETE `/api/subjects/{code}` – Xoá môn học (ADMIN)
+
+Response **200**: `{ "message": "Đã xoá môn học" }`.
+Lỗi **400** nếu môn vẫn còn đề thi (`"Không thể xoá: còn N đề thi thuộc môn này"`) — phải xoá hết đề thuộc môn đó trước.
+Lỗi **404** nếu `code` không tồn tại.
 
 ## GET `/api/exams` – Danh sách đề (có lọc, tìm kiếm, phân trang)
 

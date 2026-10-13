@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { examApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
+import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
 import Modal from '../../components/Modal'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
 
 const PAGE_SIZE = 10
@@ -21,6 +23,9 @@ export default function AdminExamsPage() {
   const [reloadTick, setReloadTick] = useState(0)
   const [editingExam, setEditingExam] = useState(null) // null = dong, {} = tao moi, object = sua
   const [deletingId, setDeletingId] = useState(null)
+  const [confirmDeleteExam, setConfirmDeleteExam] = useState(null) // null = dong, object = de dang cho xac nhan xoa
+  const [deleteError, setDeleteError] = useState('')
+  const [importingExam, setImportingExam] = useState(null) // null = dong, object = de dang nhap cau hoi
 
   useEffect(() => {
     examApi.subjects().then(setSubjects).catch(() => {})
@@ -54,14 +59,15 @@ export default function AdminExamsPage() {
     setReloadTick((t) => t + 1)
   }
 
-  const onDelete = async (exam) => {
-    if (!window.confirm(`Xoá đề thi "${exam.title}"? Hành động này không thể hoàn tác.`)) return
-    setDeletingId(exam.id)
+  const onConfirmDelete = async () => {
+    setDeletingId(confirmDeleteExam.id)
+    setDeleteError('')
     try {
-      await examApi.deleteExam(exam.id)
+      await examApi.deleteExam(confirmDeleteExam.id)
+      setConfirmDeleteExam(null)
       setReloadTick((t) => t + 1)
     } catch (err) {
-      alert(getErrorMessage(err))
+      setDeleteError(getErrorMessage(err))
     } finally {
       setDeletingId(null)
     }
@@ -70,7 +76,10 @@ export default function AdminExamsPage() {
   return (
     <div className="admin-page">
       <div className="admin-page__head">
-        <h1 className="page-title">Quản lý đề thi</h1>
+        <div>
+          <h1 className="page-title">Quản lý đề thi</h1>
+          <p className="page-subtitle">Tạo, chỉnh sửa và nhập câu hỏi cho các đề thi trong kho đề.</p>
+        </div>
         <button className="btn btn--primary" onClick={() => setEditingExam({})}>+ Thêm đề thi mới</button>
       </div>
 
@@ -93,7 +102,16 @@ export default function AdminExamsPage() {
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="card admin-panel">
-        <table className="table">
+        <table className="table table--fixed">
+          <colgroup>
+            <col style={{ width: '26%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '23%' }} />
+          </colgroup>
           <thead>
             <tr>
               <th>Tên đề thi</th>
@@ -114,16 +132,17 @@ export default function AdminExamsPage() {
               data?.items.map((e) => (
                 <tr key={e.id}>
                   <td className="table__title-cell">{e.title}</td>
-                  <td>{e.subjectName}</td>
-                  <td>{e.grade}</td>
+                  <td><span className="tag tag--primary">{e.subjectName}</span></td>
+                  <td>Lớp {e.grade}</td>
                   <td>{EXAM_TYPE_LABELS[e.examType]}</td>
                   <td>{e.durationMinutes} phút</td>
                   <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
                   <td className="table__actions">
-                    <button className="link-btn" onClick={() => setEditingExam(e)}>Sửa</button>
-                    <button className="link-btn link-btn--danger" disabled={deletingId === e.id}
-                      onClick={() => onDelete(e)}>
-                      {deletingId === e.id ? 'Đang xoá...' : 'Xoá'}
+                    <button className="table-action-btn" onClick={() => setImportingExam(e)}>Nhập câu hỏi</button>
+                    <button className="table-action-btn" onClick={() => setEditingExam(e)}>Sửa</button>
+                    <button className="table-action-btn table-action-btn--danger"
+                      onClick={() => { setConfirmDeleteExam(e); setDeleteError('') }}>
+                      Xoá
                     </button>
                   </td>
                 </tr>
@@ -139,6 +158,93 @@ export default function AdminExamsPage() {
 
       {editingExam && (
         <ExamFormModal exam={editingExam} subjects={subjects} onClose={() => setEditingExam(null)} onSaved={onSaved} />
+      )}
+
+      {importingExam && (
+        <ImportQuestionsModal exam={importingExam} onClose={() => setImportingExam(null)}
+          onImported={() => setImportingExam(null)} />
+      )}
+
+      {confirmDeleteExam && (
+        <ConfirmDialog
+          title="Xoá đề thi"
+          message={`Xoá đề thi "${confirmDeleteExam.title}"? Hành động này không thể hoàn tác.`}
+          confirmLabel="Xoá đề thi"
+          loading={deletingId === confirmDeleteExam.id}
+          error={deleteError}
+          onConfirm={onConfirmDelete}
+          onCancel={() => { setConfirmDeleteExam(null); setDeleteError('') }}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Chon + doc + validate file Excel, dung chung cho luc tao de va luc nhap lai cau hoi cho de co san.
+ * Bao source=null ra ngoai khi chua co file/dang doc/file loi; chi bao source khac null khi file hop le. */
+function ExcelQuestionPicker({ source, onChange, onPendingChange }) {
+  const [fileName, setFileName] = useState('')
+  const [parseErrors, setParseErrors] = useState([])
+  const [reading, setReading] = useState(false)
+
+  const onFileChange = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setFileName(file.name)
+    setParseErrors([])
+    onChange(null)
+    onPendingChange?.(true)
+    setReading(true)
+    try {
+      const workbook = await readWorkbookFile(file)
+      const result = await parseExamWorkbook(workbook)
+      if (result.errors.length) {
+        setParseErrors(result.errors)
+        onPendingChange?.(true)
+      } else {
+        onChange(result.source)
+        onPendingChange?.(false)
+      }
+    } catch {
+      setParseErrors(['Không đọc được file. Hãy chắc chắn đây là file Excel (.xlsx) đúng định dạng mẫu.'])
+      onPendingChange?.(true)
+    } finally {
+      setReading(false)
+    }
+  }
+
+  return (
+    <div className="excel-picker">
+      <div className="excel-picker__template">
+        <div className="excel-picker__template-text">
+          <strong>Chưa có file mẫu?</strong>
+          <span>Tải mẫu Excel đúng cấu trúc 3 phần để điền câu hỏi</span>
+        </div>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={downloadTemplate}>⬇ Tải mẫu</button>
+      </div>
+
+      <div className="form-group" style={{ marginBottom: 0 }}>
+        <label htmlFor="importFile">Chọn file Excel đã điền (.xlsx)</label>
+        <input id="importFile" type="file" accept=".xlsx,.xls" className="input" onChange={onFileChange} />
+        {fileName && <span className="import-filename">📄 {fileName}</span>}
+      </div>
+
+      {reading && <div className="alert alert--info">Đang đọc file...</div>}
+
+      {parseErrors.length > 0 && (
+        <div className="alert alert--error">
+          <strong>File chưa hợp lệ:</strong>
+          <ul className="import-error-list">
+            {parseErrors.map((e, i) => <li key={i}>{e}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {source && (
+        <div className="alert alert--success">
+          File hợp lệ: {source.I.length} câu Phần I, {source.II.length} câu Phần II, {source.III.length} câu Phần III.
+        </div>
       )}
     </div>
   )
@@ -159,6 +265,8 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [questionSource, setQuestionSource] = useState(null)
+  const [filePending, setFilePending] = useState(false) // da chon file nhung chua doc xong / con loi
 
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -173,11 +281,19 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
     if (!form.subjectCode) errs.subjectCode = 'Vui lòng chọn môn học'
     setErrors(errs)
     if (Object.keys(errs).length) return
+    if (!isEdit && filePending) {
+      setError('File câu hỏi Excel chưa hợp lệ hoặc chưa đọc xong, vui lòng kiểm tra lại (hoặc bỏ chọn file để tạo đề với nội dung mặc định).')
+      return
+    }
 
     setSaving(true)
     try {
-      if (isEdit) await examApi.updateExam(exam.id, form)
-      else await examApi.createExam(form)
+      if (isEdit) {
+        await examApi.updateExam(exam.id, form)
+      } else {
+        const created = await examApi.createExam(form)
+        if (questionSource) await examApi.importQuestions(created.id, questionSource)
+      }
       onSaved()
     } catch (err) {
       setErrors(getFieldErrors(err))
@@ -238,6 +354,17 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
             value={form.description} onChange={onChange} />
         </div>
 
+        {!isEdit && (
+          <div className="form-group">
+            <label>Nội dung câu hỏi (tuỳ chọn)</label>
+            <p className="import-hint">
+              Có thể nhập sẵn 22 câu hỏi (12 Phần I, 4 Phần II, 6 Phần III) từ Excel ngay khi tạo đề.
+              Bỏ qua bước này thì đề sẽ được tạo với nội dung mặc định, nhập sau cũng được.
+            </p>
+            <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} />
+          </div>
+        )}
+
         <div className="form-actions">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Hủy</button>
           <button type="submit" className="btn btn--primary" disabled={saving}>
@@ -245,6 +372,44 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
           </button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+function ImportQuestionsModal({ exam, onClose, onImported }) {
+  const [source, setSource] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+
+  const onConfirm = async () => {
+    setSaving(true)
+    setSaveError('')
+    try {
+      await examApi.importQuestions(exam.id, source)
+      onImported()
+    } catch (err) {
+      setSaveError(getErrorMessage(err))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title={`Nhập câu hỏi cho "${exam.title}"`} onClose={onClose}>
+      <p className="import-hint">
+        Tải file mẫu, điền đủ 12 câu Phần I, 4 câu Phần II và 6 câu Phần III theo đúng cấu trúc,
+        sau đó tải file lên để thay thế toàn bộ nội dung câu hỏi của đề này.
+      </p>
+
+      <ExcelQuestionPicker source={source} onChange={setSource} />
+
+      {saveError && <div className="alert alert--error">{saveError}</div>}
+
+      <div className="form-actions">
+        <button type="button" className="btn btn--ghost" onClick={onClose}>Đóng</button>
+        <button type="button" className="btn btn--primary" disabled={!source || saving} onClick={onConfirm}>
+          {saving ? 'Đang lưu...' : 'Xác nhận nhập'}
+        </button>
+      </div>
     </Modal>
   )
 }

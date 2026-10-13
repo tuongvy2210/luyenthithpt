@@ -93,6 +93,12 @@ function notFound(message) {
   return err
 }
 
+function validationError(field, message) {
+  const err = new Error(message)
+  err.response = { status: 400, data: { status: 400, message, errors: field ? { [field]: message } : {} } }
+  return err
+}
+
 /**
  * Noi dung cau hoi mon TOAN la de minh hoa THAT cua Bo GD&DT (lop 10) - dung lam demo
  * cho that, dung chung cho moi "de" mon Toan. Cac mon khac dung placeholder vi chua co
@@ -192,8 +198,7 @@ function genericQuestionSource(exam) {
   return src
 }
 
-function buildQuestionBank(exam) {
-  const src = exam.subjectCode === 'TOAN' ? toanQuestionSource() : genericQuestionSource(exam)
+function buildQuestionBank(exam, src) {
   let seq = 1
 
   const partI = {
@@ -238,6 +243,7 @@ function buildQuestionBank(exam) {
 }
 
 const QUESTION_BANK = new Map() // examId -> [parts] (ca dap an dung, chi dung noi bo)
+const CUSTOM_SOURCES = new Map() // examId -> source da nhap tu Excel o trang quan tri, de len tren noi dung mac dinh
 const ATTEMPTS = new Map() // attemptId -> ket qua bai lam, de ResultPage doc lai khi F5
 const HISTORY = [] // tom tat cac lan nop bai, moi nhat o dau, dung cho trang Quan ly luyen tap
 let nextAttemptId = 1
@@ -246,7 +252,8 @@ function partsOf(examId) {
   if (!QUESTION_BANK.has(examId)) {
     const exam = EXAMS.find((e) => e.id === examId)
     if (!exam) return null
-    QUESTION_BANK.set(examId, buildQuestionBank(exam))
+    const src = CUSTOM_SOURCES.get(examId) || (exam.subjectCode === 'TOAN' ? toanQuestionSource() : genericQuestionSource(exam))
+    QUESTION_BANK.set(examId, buildQuestionBank(exam, src))
   }
   return QUESTION_BANK.get(examId)
 }
@@ -448,6 +455,43 @@ const mock = {
     }
   },
 
+  async createSubject(data) {
+    await delay(300)
+    const code = data.code.trim().toUpperCase()
+    if (!/^[A-Z0-9_]{2,10}$/.test(code)) {
+      throw validationError('code', 'Mã môn chỉ gồm chữ in hoa/số, 2-10 ký tự')
+    }
+    if (SUBJECTS.some((s) => s.code === code)) {
+      throw validationError('code', 'Mã môn này đã tồn tại')
+    }
+    const subject = { code, name: data.name.trim(), hot: !!data.hot }
+    SUBJECTS.push(subject)
+    return subject
+  },
+
+  async updateSubject(code, data) {
+    await delay(300)
+    const subject = SUBJECTS.find((s) => s.code === code)
+    if (!subject) throw notFound('Không tìm thấy môn học')
+    if (data.name !== undefined) {
+      subject.name = data.name.trim()
+      EXAMS.forEach((e) => { if (e.subjectCode === code) e.subjectName = subject.name })
+    }
+    if (data.hot !== undefined) subject.hot = !!data.hot
+    return subject
+  },
+
+  async deleteSubject(code) {
+    await delay(300)
+    const idx = SUBJECTS.findIndex((s) => s.code === code)
+    if (idx === -1) throw notFound('Không tìm thấy môn học')
+    const examCount = EXAMS.filter((e) => e.subjectCode === code).length
+    if (examCount > 0) {
+      throw validationError(null, `Không thể xoá: còn ${examCount} đề thi thuộc môn này`)
+    }
+    SUBJECTS.splice(idx, 1)
+  },
+
   async createExam(data) {
     await delay(300)
     const id = EXAMS.reduce((max, e) => Math.max(max, e.id), 0) + 1
@@ -494,10 +538,23 @@ const mock = {
     EXAMS.splice(idx, 1)
     QUESTION_BANK.delete(Number(id))
   },
+
+  /** Nap noi dung cau hoi (3 phan) da parse tu file Excel, de len tren noi dung mac dinh cua de */
+  async importQuestions(examId, source) {
+    await delay(400)
+    const exam = EXAMS.find((e) => e.id === Number(examId))
+    if (!exam) throw notFound('Không tìm thấy đề thi')
+    CUSTOM_SOURCES.set(exam.id, source)
+    QUESTION_BANK.delete(exam.id) // build lai ngan hang cau hoi voi noi dung moi o lan doc tiep theo
+    return { imported: true, questionCount: source.I.length + source.II.length + source.III.length }
+  },
 }
 
 const real = {
   subjects: () => client.get('/api/subjects').then((r) => r.data),
+  createSubject: (data) => client.post('/api/subjects', data).then((r) => r.data),
+  updateSubject: (code, data) => client.put(`/api/subjects/${code}`, data).then((r) => r.data),
+  deleteSubject: (code) => client.delete(`/api/subjects/${code}`).then((r) => r.data),
   exams: (params) => client.get('/api/exams', { params }).then((r) => r.data),
   exam: (id) => client.get(`/api/exams/${id}`).then((r) => r.data),
   questions: (examId) => client.get(`/api/exams/${examId}/questions`).then((r) => r.data),
@@ -512,6 +569,7 @@ const real = {
   createExam: (data) => client.post('/api/exams', data).then((r) => r.data),
   updateExam: (id, data) => client.put(`/api/exams/${id}`, data).then((r) => r.data),
   deleteExam: (id) => client.delete(`/api/exams/${id}`).then((r) => r.data),
+  importQuestions: (examId, source) => client.post(`/api/exams/${examId}/questions/import`, source).then((r) => r.data),
 }
 
 export const examApi = USE_MOCK ? mock : real

@@ -52,7 +52,7 @@ export default function HomePage() {
           {subjects.map((s) => (
             <Link key={s.code} to={`/kho-de-thi?subject=${s.code}`} className="subject-card">
               {s.hot && <span className="subject-card__hot">HOT</span>}
-              <span className="subject-card__icon">{ICONS[s.code]}</span>
+              <span className="subject-card__icon">{ICONS[s.code] || '📚'}</span>
               <strong>{s.name}</strong>
               <span className="subject-card__count">{s.examCount} đề thi</span>
             </Link>

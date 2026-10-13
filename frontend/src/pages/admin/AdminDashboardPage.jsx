@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { userApi } from '../../api/authApi'
 import { examApi } from '../../api/examApi'
 import { getErrorMessage } from '../../api/client'
+import Avatar from '../../components/Avatar'
+import { Sparkline } from '../../components/AdminIcons'
 
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
 
@@ -28,21 +30,31 @@ export default function AdminDashboardPage() {
   return (
     <div className="admin-page">
       <h1 className="page-title">Tổng quan</h1>
+      <p className="page-subtitle">Số liệu nhanh về người dùng và đề thi trong hệ thống.</p>
 
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="admin-stats">
         <div className="admin-stat-card">
-          <strong>{totalUsers ?? '—'}</strong>
-          <span>Tổng người dùng</span>
+          <Sparkline shape="rising" color="var(--info)" />
+          <div className="admin-stat-card__body">
+            <strong>{totalUsers ?? '—'}</strong>
+            <span>Tổng người dùng</span>
+          </div>
         </div>
         <div className="admin-stat-card">
-          <strong>{examStats ? examStats.totalExams : '—'}</strong>
-          <span>Tổng đề thi</span>
+          <Sparkline shape="steady" color="var(--primary)" />
+          <div className="admin-stat-card__body">
+            <strong>{examStats ? examStats.totalExams : '—'}</strong>
+            <span>Tổng đề thi</span>
+          </div>
         </div>
         <div className="admin-stat-card">
-          <strong>{examStats ? examStats.totalAttempts.toLocaleString('vi-VN') : '—'}</strong>
-          <span>Tổng lượt làm bài</span>
+          <Sparkline shape="wave" color="var(--success)" />
+          <div className="admin-stat-card__body">
+            <strong>{examStats ? examStats.totalAttempts.toLocaleString('vi-VN') : '—'}</strong>
+            <span>Tổng lượt làm bài</span>
+          </div>
         </div>
       </div>
 
@@ -63,7 +75,12 @@ export default function AdminDashboardPage() {
           <tbody>
             {recentUsers.map((u) => (
               <tr key={u.id}>
-                <td>{u.fullName}</td>
+                <td>
+                  <div className="table-user-cell">
+                    <Avatar user={u} size={32} />
+                    <span>{u.fullName}</span>
+                  </div>
+                </td>
                 <td>{u.email}</td>
                 <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
                 <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
@@ -76,22 +93,23 @@ export default function AdminDashboardPage() {
         </table>
       </div>
 
-      {examStats && (
+      {examStats && examStats.bySubject.length > 0 && (
         <div className="admin-panel card">
           <h2 className="section-title">Đề thi theo môn</h2>
-          <table className="table">
-            <thead>
-              <tr><th>Môn học</th><th>Số đề thi</th></tr>
-            </thead>
-            <tbody>
-              {examStats.bySubject.map((s) => (
-                <tr key={s.code}>
-                  <td>{s.name}</td>
-                  <td>{s.count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="bar-chart">
+            {examStats.bySubject.map((s) => {
+              const max = Math.max(...examStats.bySubject.map((x) => x.count), 1)
+              return (
+                <div key={s.code} className="bar-chart__row">
+                  <span className="bar-chart__label">{s.name}</span>
+                  <div className="bar-chart__track">
+                    <div className="bar-chart__fill" style={{ width: `${(s.count / max) * 100}%` }} />
+                  </div>
+                  <span className="bar-chart__value">{s.count}</span>
+                </div>
+              )
+            })}
+          </div>
         </div>
       )}
     </div>

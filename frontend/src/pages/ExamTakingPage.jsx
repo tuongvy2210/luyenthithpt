@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 function formatTime(totalSeconds) {
   const s = Math.max(0, totalSeconds)
@@ -35,6 +36,7 @@ export default function ExamTakingPage() {
   const [secondsLeft, setSecondsLeft] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
 
   const startedAtRef = useRef(null)
   const submittedRef = useRef(false)
@@ -109,13 +111,7 @@ export default function ExamTakingPage() {
     })
   }
 
-  const onSubmitClick = () => {
-    const remaining = total - answeredCount
-    const msg = remaining > 0
-      ? `Bạn còn ${remaining} câu chưa trả lời đầy đủ. Vẫn nộp bài?`
-      : 'Nộp bài làm của bạn?'
-    if (window.confirm(msg)) doSubmit()
-  }
+  const onSubmitClick = () => setShowSubmitConfirm(true)
 
   const statusOf = useCallback((q) => answerStatus(q, answers[q.id]), [answers])
 
@@ -257,6 +253,19 @@ export default function ExamTakingPage() {
           ))}
         </aside>
       </div>
+
+      {showSubmitConfirm && (
+        <ConfirmDialog
+          title="Nộp bài"
+          message={total - answeredCount > 0
+            ? `Bạn còn ${total - answeredCount} câu chưa trả lời đầy đủ. Vẫn nộp bài?`
+            : 'Nộp bài làm của bạn?'}
+          confirmLabel="Nộp bài"
+          loading={submitting}
+          onConfirm={doSubmit}
+          onCancel={() => setShowSubmitConfirm(false)}
+        />
+      )}
     </div>
   )
 }

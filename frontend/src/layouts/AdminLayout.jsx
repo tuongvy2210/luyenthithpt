@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
+import { IconDashboard, IconUsers, IconExam, IconSubject, IconLogout } from '../components/AdminIcons'
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
@@ -13,37 +14,42 @@ export default function AdminLayout() {
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/quan-tri" className="logo logo--light admin-sidebar__logo">
+      <header className="admin-navbar">
+        <Link to="/quan-tri" className="logo admin-navbar__logo">
           <span className="logo__mark">BEST</span>
           <span className="logo__text">THPT</span>
         </Link>
-
-        <nav className="admin-nav">
-          <NavLink to="/quan-tri" end className="admin-nav__link">
-            <span className="admin-nav__icon">📊</span> Tổng quan
-          </NavLink>
-          <NavLink to="/quan-tri/nguoi-dung" className="admin-nav__link">
-            <span className="admin-nav__icon">👥</span> Người dùng
-          </NavLink>
-          <NavLink to="/quan-tri/de-thi" className="admin-nav__link">
-            <span className="admin-nav__icon">📝</span> Đề thi
-          </NavLink>
-        </nav>
-
-        <button type="button" className="admin-sidebar__back" onClick={handleLogout}>
-          Đăng xuất
-        </button>
-      </aside>
-
-      <div className="admin-main">
-        <header className="admin-topbar">
-          <span className="admin-topbar__title">Trang quản trị</span>
-          <div className="admin-topbar__user">
-            <Avatar user={user} size={32} />
+        <span className="admin-navbar__title">Trang quản trị</span>
+        <div className="admin-navbar__right">
+          <div className="admin-navbar__user">
+            <Avatar user={user} size={34} />
             <span>{user.fullName}</span>
           </div>
-        </header>
+          <button type="button" className="admin-navbar__logout" onClick={handleLogout} aria-label="Đăng xuất">
+            <IconLogout />
+          </button>
+        </div>
+      </header>
+
+      <div className="admin-body">
+        <aside className="admin-sidebar">
+          <span className="admin-nav__label">Quản trị</span>
+          <nav className="admin-nav">
+            <NavLink to="/quan-tri" end className="admin-nav__link">
+              <span className="admin-nav__icon"><IconDashboard /></span> Tổng quan
+            </NavLink>
+            <NavLink to="/quan-tri/nguoi-dung" className="admin-nav__link">
+              <span className="admin-nav__icon"><IconUsers /></span> Người dùng
+            </NavLink>
+            <NavLink to="/quan-tri/de-thi" className="admin-nav__link">
+              <span className="admin-nav__icon"><IconExam /></span> Đề thi
+            </NavLink>
+            <NavLink to="/quan-tri/mon-hoc" className="admin-nav__link">
+              <span className="admin-nav__icon"><IconSubject /></span> Môn học
+            </NavLink>
+          </nav>
+        </aside>
+
         <main className="admin-content">
           <Outlet />
         </main>

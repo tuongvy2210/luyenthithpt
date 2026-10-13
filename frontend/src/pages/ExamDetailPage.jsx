@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { examApi, EXAM_TYPE_LABELS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 export default function ExamDetailPage() {
   const { id } = useParams()
@@ -11,6 +12,7 @@ export default function ExamDetailPage() {
   const [exam, setExam] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [showStartConfirm, setShowStartConfirm] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -30,10 +32,7 @@ export default function ExamDetailPage() {
       navigate('/dang-nhap', { state: { from: `/de-thi/${id}` } })
       return
     }
-    const ok = window.confirm(
-      `Bạn sẽ có ${exam.durationMinutes} phút để hoàn thành ${exam.questionCount} câu. Bắt đầu làm bài?`,
-    )
-    if (ok) navigate(`/de-thi/${id}/lam-bai`)
+    setShowStartConfirm(true)
   }
 
   if (loading) return <div className="page-loading">Đang tải...</div>
@@ -71,6 +70,16 @@ export default function ExamDetailPage() {
           {isAuthenticated ? 'Bắt đầu làm bài' : 'Đăng nhập để làm bài'}
         </button>
       </div>
+
+      {showStartConfirm && (
+        <ConfirmDialog
+          title="Bắt đầu làm bài"
+          message={`Bạn sẽ có ${exam.durationMinutes} phút để hoàn thành ${exam.questionCount} câu. Bắt đầu làm bài?`}
+          confirmLabel="Bắt đầu"
+          onConfirm={() => navigate(`/de-thi/${id}/lam-bai`)}
+          onCancel={() => setShowStartConfirm(false)}
+        />
+      )}
     </div>
   )
 }

@@ -21,6 +21,7 @@ import ExamResultPage from './pages/ExamResultPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
+import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
 
 export default function App() {
   const location = useLocation()
@@ -61,6 +62,7 @@ export default function App() {
               <Route index element={<AdminDashboardPage />} />
               <Route path="nguoi-dung" element={<AdminUsersPage />} />
               <Route path="de-thi" element={<AdminExamsPage />} />
+              <Route path="mon-hoc" element={<AdminSubjectsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

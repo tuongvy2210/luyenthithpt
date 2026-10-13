@@ -4,6 +4,7 @@ import { userApi } from '../../api/authApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import Modal from '../../components/Modal'
 import Pagination from '../../components/Pagination'
+import Avatar from '../../components/Avatar'
 
 const PAGE_SIZE = 10
 const ROLES = [
@@ -50,7 +51,10 @@ export default function AdminUsersPage() {
   return (
     <div className="admin-page">
       <div className="admin-page__head">
-        <h1 className="page-title">Quản lý người dùng</h1>
+        <div>
+          <h1 className="page-title">Quản lý người dùng</h1>
+          <p className="page-subtitle">Danh sách tài khoản học sinh và quản trị trong hệ thống.</p>
+        </div>
         <button className="btn btn--primary" onClick={() => setShowCreate(true)}>+ Tạo tài khoản</button>
       </div>
 
@@ -85,7 +89,12 @@ export default function AdminUsersPage() {
             ) : (
               data?.items.map((u) => (
                 <tr key={u.id}>
-                  <td>{u.fullName}</td>
+                  <td>
+                    <div className="table-user-cell">
+                      <Avatar user={u} size={32} />
+                      <span>{u.fullName}</span>
+                    </div>
+                  </td>
                   <td>{u.email}</td>
                   <td>{u.phone || '—'}</td>
                   <td>{u.grade || '—'}</td>
