@@ -127,6 +127,9 @@ async function main(): Promise<void> {
       );
       console.log(`✔ Đã tạo admin: ${env.admin.email} / ${env.admin.password}  (hãy đổi mật khẩu sau)`);
     }
+
+    const { seedExams } = await import('./seed-exams');
+    await seedExams();
   } finally {
     await conn.end();
   }
