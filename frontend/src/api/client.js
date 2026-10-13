@@ -22,7 +22,10 @@ client.interceptors.request.use((config) => {
 // vi nhieu API data la null nhung van can hien thi message cho nguoi dung.
 client.interceptors.response.use((res) => {
   if (res.data && typeof res.data === 'object' && 'success' in res.data) {
-    res.data = { ...(res.data.data || {}), message: res.data.message }
+    const inner = res.data.data
+    // Neu data la mang (vd GET /api/subjects) thi giu nguyen mang, khong spread vao {}
+    // (spread mang vao object se bien no thanh { 0: ..., 1: ... } lam .map() loi).
+    res.data = Array.isArray(inner) ? inner : { ...(inner || {}), message: res.data.message }
   }
   return res
 })

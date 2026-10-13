@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -25,16 +26,19 @@ import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
 
 export default function App() {
   const location = useLocation()
+  const navigate = useNavigate()
   const { isAdmin } = useAuth()
   // Man hinh lam bai va khu vuc quan tri an header/footer cua site cong khai
   const isTakingExam = location.pathname.endsWith('/lam-bai')
   const isAdminArea = location.pathname.startsWith('/quan-tri')
   const hideSiteChrome = isTakingExam || isAdminArea
 
-  // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh
-  if (isAdmin && !isAdminArea) {
-    return <Navigate to="/quan-tri" replace />
-  }
+  // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh.
+  // Dieu huong bang effect (khong return som o day) de khong lam mat trang (header/nen) khi chuyen huong,
+  // tranh hien tuong "chop trang" luc tai lai trang hoac dang nhap xong.
+  useEffect(() => {
+    if (isAdmin && !isAdminArea) navigate('/quan-tri', { replace: true })
+  }, [isAdmin, isAdminArea, navigate])
 
   return (
     <div className="app">

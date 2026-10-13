@@ -73,7 +73,7 @@ export default function ExamResultPage() {
             <div key={part.key}>
               <h2 className="exam-review__part-title">{part.label}</h2>
               {part.questions.map((q) => (
-                <ReviewQuestion key={q.id} q={q} />
+                <ReviewQuestion key={q.id} q={q} type={q.type || part.type} />
               ))}
             </div>
           ))}
@@ -83,8 +83,8 @@ export default function ExamResultPage() {
   )
 }
 
-function ReviewQuestion({ q }) {
-  if (q.type === 'MCQ') {
+function ReviewQuestion({ q, type }) {
+  if (type === 'MCQ') {
     return (
       <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
         <ReviewHead order={q.order} ok={q.isCorrect} points={`${q.earnedPoints}/${q.maxPoints}đ`} />
@@ -107,7 +107,7 @@ function ReviewQuestion({ q }) {
     )
   }
 
-  if (q.type === 'TRUE_FALSE') {
+  if (type === 'TRUE_FALSE') {
     const fullyCorrect = q.correctCount === 4
     return (
       <div className={`card exam-review__item ${fullyCorrect ? 'is-correct' : q.correctCount > 0 ? 'is-partial' : 'is-wrong'}`}>
