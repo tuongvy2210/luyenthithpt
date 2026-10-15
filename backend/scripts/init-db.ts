@@ -55,6 +55,7 @@ async function main(): Promise<void> {
       { name: 'school', type: 'VARCHAR(150) NULL' },
       { name: 'province', type: 'VARCHAR(100) NULL' },
       { name: 'target_exam', type: "ENUM('THPT', 'DGNL_HCM', 'DGNL_HN', 'DGTD_BK') NULL" },
+      { name: 'google_id', type: 'VARCHAR(128) NULL COMMENT "Google OAuth sub ID"' },
     ];
 
     for (const col of addColumns) {

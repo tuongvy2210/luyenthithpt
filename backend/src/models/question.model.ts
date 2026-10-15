@@ -174,3 +174,158 @@ export async function findInternalQuestionsByExamId(examId: number): Promise<Que
     explanation: r.explanation,
   }));
 }
+
+export interface QuestionImportSource {
+  I?: Array<{
+    content: string;
+    options: string[] | Array<{ key: string; text: string }>;
+    correct?: number;
+    correctKey?: string;
+    points?: number;
+    explanation?: string;
+  }>;
+  II?: Array<{
+    content: string;
+    statements: Array<{ text: string; correct?: boolean; key?: string }>;
+    correct?: Record<string, boolean>;
+    points?: number;
+    explanation?: string;
+  }>;
+  III?: Array<{
+    content: string;
+    answer?: string;
+    correctAnswer?: string;
+    points?: number;
+    explanation?: string;
+  }>;
+}
+
+const OPTION_KEYS = ['A', 'B', 'C', 'D'];
+const STATEMENT_KEYS = ['a', 'b', 'c', 'd'];
+
+export async function replaceExamQuestions(
+  examId: number,
+  source: QuestionImportSource
+): Promise<{ count: number }> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    await conn.query('DELETE FROM questions WHERE exam_id = ?', [examId]);
+
+    const valuesToInsert: any[][] = [];
+    let totalQuestions = 0;
+
+    // Part I: MCQ
+    if (source.I && Array.isArray(source.I)) {
+      source.I.forEach((item, idx) => {
+        const orderIndex = idx + 1;
+        let optionsFormatted: Array<{ key: string; text: string }> = [];
+        if (Array.isArray(item.options)) {
+          optionsFormatted = item.options.map((opt: any, optIdx: number) => {
+            if (typeof opt === 'string') {
+              return { key: OPTION_KEYS[optIdx] || String(optIdx + 1), text: opt };
+            }
+            return { key: opt.key || OPTION_KEYS[optIdx], text: opt.text || '' };
+          });
+        }
+
+        let correctKey = item.correctKey;
+        if (!correctKey && item.correct !== undefined && typeof item.correct === 'number') {
+          correctKey = OPTION_KEYS[item.correct] || 'A';
+        }
+        if (!correctKey) correctKey = 'A';
+
+        valuesToInsert.push([
+          examId,
+          'I',
+          orderIndex,
+          'MCQ',
+          item.content || '',
+          JSON.stringify(optionsFormatted),
+          null,
+          JSON.stringify(correctKey),
+          item.points ?? 0.25,
+          item.explanation || null,
+        ]);
+        totalQuestions++;
+      });
+    }
+
+    // Part II: TRUE_FALSE
+    if (source.II && Array.isArray(source.II)) {
+      source.II.forEach((item, idx) => {
+        const orderIndex = idx + 1;
+        let statementsFormatted: Array<{ key: string; text: string }> = [];
+        const correctMap: Record<string, boolean> = {};
+
+        if (Array.isArray(item.statements)) {
+          item.statements.forEach((stmt: any, sIdx: number) => {
+            const key = stmt.key || STATEMENT_KEYS[sIdx] || String.fromCharCode(97 + sIdx);
+            statementsFormatted.push({ key, text: stmt.text || '' });
+            if (item.correct && key in item.correct) {
+              correctMap[key] = Boolean(item.correct[key]);
+            } else {
+              correctMap[key] = Boolean(stmt.correct);
+            }
+          });
+        }
+
+        valuesToInsert.push([
+          examId,
+          'II',
+          orderIndex,
+          'TRUE_FALSE',
+          item.content || '',
+          null,
+          JSON.stringify(statementsFormatted),
+          JSON.stringify(correctMap),
+          item.points ?? 1.00,
+          item.explanation || null,
+        ]);
+        totalQuestions++;
+      });
+    }
+
+    // Part III: SHORT_ANSWER
+    if (source.III && Array.isArray(source.III)) {
+      source.III.forEach((item, idx) => {
+        const orderIndex = idx + 1;
+        const answer = item.correctAnswer !== undefined ? String(item.correctAnswer) : String(item.answer ?? '');
+
+        valuesToInsert.push([
+          examId,
+          'III',
+          orderIndex,
+          'SHORT_ANSWER',
+          item.content || '',
+          null,
+          null,
+          JSON.stringify(answer),
+          item.points ?? 0.50,
+          item.explanation || null,
+        ]);
+        totalQuestions++;
+      });
+    }
+
+    if (valuesToInsert.length > 0) {
+      await conn.query(
+        `INSERT INTO questions
+         (exam_id, part, order_index, type, content, options_json, statements_json, correct_answer_json, points, explanation)
+         VALUES ?`,
+        [valuesToInsert]
+      );
+    }
+
+    await conn.query('UPDATE exams SET question_count = ? WHERE id = ?', [totalQuestions, examId]);
+
+    await conn.commit();
+    return { count: totalQuestions };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}

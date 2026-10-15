@@ -13,6 +13,7 @@ export interface PublicUser {
   province: string | null;
   targetExam: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK' | null;
   role: 'STUDENT' | 'ADMIN';
+  isActive?: boolean;
   createdAt: string;
 }
 

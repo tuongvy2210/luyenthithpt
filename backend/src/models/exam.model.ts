@@ -156,3 +156,141 @@ export async function incrementAttemptCount(id: number): Promise<void> {
     [id]
   );
 }
+
+export interface CreateExamParams {
+  title: string;
+  subjectCode: string;
+  grade: number;
+  examType?: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
+  durationMinutes?: number;
+  description?: string;
+  totalScore?: number;
+  questionCount?: number;
+}
+
+export interface UpdateExamParams {
+  title?: string;
+  subjectCode?: string;
+  grade?: number;
+  examType?: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
+  durationMinutes?: number;
+  description?: string;
+  totalScore?: number;
+}
+
+export async function create(data: CreateExamParams): Promise<ExamSummary> {
+  const [result] = await pool.query<any>(
+    `INSERT INTO exams (title, subject_code, grade, exam_type, duration_minutes, description, total_score, question_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.title.trim(),
+      data.subjectCode.trim().toUpperCase(),
+      Number(data.grade),
+      data.examType || 'THPT',
+      data.durationMinutes ? Number(data.durationMinutes) : 90,
+      data.description ? data.description.trim() : '',
+      data.totalScore ? Number(data.totalScore) : 10.00,
+      data.questionCount ? Number(data.questionCount) : 22,
+    ]
+  );
+
+  const createdId = result.insertId;
+  const exam = await findById(createdId);
+  return exam!;
+}
+
+export async function update(id: number, data: UpdateExamParams): Promise<ExamSummary | null> {
+  const sets: string[] = [];
+  const values: unknown[] = [];
+
+  if (data.title !== undefined) {
+    sets.push('title = ?');
+    values.push(data.title.trim());
+  }
+
+  if (data.subjectCode !== undefined) {
+    sets.push('subject_code = ?');
+    values.push(data.subjectCode.trim().toUpperCase());
+  }
+
+  if (data.grade !== undefined) {
+    sets.push('grade = ?');
+    values.push(Number(data.grade));
+  }
+
+  if (data.examType !== undefined) {
+    sets.push('exam_type = ?');
+    values.push(data.examType);
+  }
+
+  if (data.durationMinutes !== undefined) {
+    sets.push('duration_minutes = ?');
+    values.push(Number(data.durationMinutes));
+  }
+
+  if (data.description !== undefined) {
+    sets.push('description = ?');
+    values.push(data.description.trim());
+  }
+
+  if (data.totalScore !== undefined) {
+    sets.push('total_score = ?');
+    values.push(Number(data.totalScore));
+  }
+
+  if (sets.length > 0) {
+    values.push(id);
+    await pool.query(`UPDATE exams SET ${sets.join(', ')} WHERE id = ?`, values);
+  }
+
+  return findById(id);
+}
+
+export async function deleteExam(id: number): Promise<boolean> {
+  const [result] = await pool.query<any>(
+    'DELETE FROM exams WHERE id = ?',
+    [id]
+  );
+  return result.affectedRows > 0;
+}
+
+export async function updateQuestionCount(id: number, count: number): Promise<void> {
+  await pool.query(
+    'UPDATE exams SET question_count = ? WHERE id = ?',
+    [count, id]
+  );
+}
+
+export interface AdminStats {
+  totalExams: number;
+  totalAttempts: number;
+  bySubject: Array<{ code: string; name: string; count: number }>;
+}
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const [[examsCount]] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS total FROM exams'
+  );
+
+  const [[attemptsCount]] = await pool.query<RowDataPacket[]>(
+    'SELECT COALESCE(SUM(attempt_count), 0) AS total FROM exams'
+  );
+
+  const [bySubjectRows] = await pool.query<RowDataPacket[]>(
+    `SELECT s.code, s.name, COUNT(e.id) AS count
+     FROM subjects s
+     LEFT JOIN exams e ON e.subject_code = s.code
+     GROUP BY s.code, s.name
+     ORDER BY count DESC, s.order_index ASC`
+  );
+
+  return {
+    totalExams: Number(examsCount?.total) || 0,
+    totalAttempts: Number(attemptsCount?.total) || 0,
+    bySubject: bySubjectRows.map((r) => ({
+      code: r.code,
+      name: r.name,
+      count: Number(r.count) || 0,
+    })),
+  };
+}

@@ -75,3 +75,23 @@ export const handleAvatarUpload = (req: Request, res: Response, next: NextFuncti
     next();
   });
 };
+
+const excelUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+    files: 1,
+  },
+}).single('file');
+
+export const handleOptionalExcelUpload = (req: Request, res: Response, next: NextFunction): void => {
+  excelUpload(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        return next(new ApiError(413, 'File Excel tối đa 10MB'));
+      }
+      return next(new ApiError(400, `Lỗi tải file: ${err.message}`));
+    }
+    next();
+  });
+};

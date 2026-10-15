@@ -8,6 +8,7 @@ export interface UserRow extends RowDataPacket {
   phone: string | null;
   full_name: string;
   password_hash: string;
+  google_id: string | null;
   avatar_url: string | null;
   birth_date: string | null;
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
@@ -46,6 +47,8 @@ export interface ListParams {
   page: number;
   limit: number;
   role?: string;
+  keyword?: string;
+  isActive?: boolean;
 }
 
 export interface ListResult {
@@ -86,6 +89,7 @@ export const toPublic = (row: UserRow): PublicUser => ({
   province: row.province ?? null,
   targetExam: row.target_exam ?? null,
   role: (row.role ? row.role.toUpperCase() : 'STUDENT') as 'STUDENT' | 'ADMIN',
+  isActive: row.is_active !== undefined ? Boolean(row.is_active) : true,
   createdAt: formatIso(row.created_at),
 });
 
@@ -137,10 +141,28 @@ export async function updateProfile(id: number | string, data: UpdateProfileData
   await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
 }
 
-export async function list({ page, limit, role }: ListParams): Promise<ListResult> {
-  const upperRole = role ? role.toUpperCase() : undefined;
-  const where = upperRole ? 'WHERE role = ?' : '';
-  const params: unknown[] = upperRole ? [upperRole] : [];
+export async function list({ page, limit, role, keyword, isActive }: ListParams): Promise<ListResult> {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (role) {
+    conditions.push('role = ?');
+    params.push(role.toUpperCase());
+  }
+
+  if (isActive !== undefined) {
+    conditions.push('is_active = ?');
+    params.push(isActive ? 1 : 0);
+  }
+
+  if (keyword && keyword.trim()) {
+    conditions.push('(full_name LIKE ? OR email LIKE ? OR phone LIKE ?)');
+    const kw = `%${keyword.trim()}%`;
+    params.push(kw, kw, kw);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
   const [[{ total }]] = await pool.query<(RowDataPacket & { total: number })[]>(
     `SELECT COUNT(*) AS total FROM users ${where}`,
     params
@@ -150,4 +172,59 @@ export async function list({ page, limit, role }: ListParams): Promise<ListResul
     [...params, limit, (page - 1) * limit]
   );
   return { rows, total };
+}
+
+export interface AdminUpdateUserData extends UpdateProfileData {
+  role?: 'STUDENT' | 'ADMIN';
+  isActive?: boolean;
+}
+
+export async function adminUpdate(id: number | string, data: AdminUpdateUserData): Promise<void> {
+  const sets: string[] = [];
+  const values: unknown[] = [];
+  for (const [key, column] of Object.entries(PROFILE_COLUMNS)) {
+    if (data[key as keyof UpdateProfileData] !== undefined) {
+      sets.push(`${column} = ?`);
+      values.push(data[key as keyof UpdateProfileData]);
+    }
+  }
+  if (data.role !== undefined) {
+    sets.push('role = ?');
+    values.push(data.role.toUpperCase());
+  }
+  if (data.isActive !== undefined) {
+    sets.push('is_active = ?');
+    values.push(data.isActive ? 1 : 0);
+  }
+  if (!sets.length) return;
+  await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
+}
+
+export async function setStatus(id: number | string, isActive: boolean): Promise<boolean> {
+  const [result] = await pool.query<any>(
+    'UPDATE users SET is_active = ? WHERE id = ?',
+    [isActive ? 1 : 0, id]
+  );
+  return result.affectedRows > 0;
+}
+
+export async function deleteUser(id: number | string): Promise<boolean> {
+  const [result] = await pool.query<any>(
+    'DELETE FROM users WHERE id = ?',
+    [id]
+  );
+  return result.affectedRows > 0;
+}
+
+export async function findByGoogleId(googleId: string): Promise<UserRow | null> {
+  const [rows] = await pool.query<UserRow[]>('SELECT * FROM users WHERE google_id = ? LIMIT 1', [googleId]);
+  return rows[0] || null;
+}
+
+export async function linkGoogleId(userId: number | string, googleId: string, avatarUrl?: string | null): Promise<void> {
+  if (avatarUrl !== undefined) {
+    await pool.query('UPDATE users SET google_id = ?, avatar_url = COALESCE(avatar_url, ?) WHERE id = ?', [googleId, avatarUrl, userId]);
+  } else {
+    await pool.query('UPDATE users SET google_id = ? WHERE id = ?', [googleId, userId]);
+  }
 }

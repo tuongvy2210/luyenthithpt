@@ -56,3 +56,59 @@ export async function findByCode(code: string): Promise<SubjectResponse | null> 
     hot: Boolean(r.is_hot),
   };
 }
+
+export async function countExamsBySubject(code: string): Promise<number> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS total FROM exams WHERE subject_code = ?',
+    [code.trim().toUpperCase()]
+  );
+  return Number(rows[0]?.total) || 0;
+}
+
+export async function create(data: { code: string; name: string; hot?: boolean }): Promise<SubjectResponse> {
+  const code = data.code.trim().toUpperCase();
+  const name = data.name.trim();
+  const isHot = data.hot ? 1 : 0;
+
+  await pool.query(
+    'INSERT INTO subjects (code, name, is_hot) VALUES (?, ?, ?)',
+    [code, name, isHot]
+  );
+
+  return {
+    code,
+    name,
+    examCount: 0,
+    hot: Boolean(isHot),
+  };
+}
+
+export async function update(code: string, data: { name?: string; hot?: boolean }): Promise<SubjectResponse | null> {
+  const sets: string[] = [];
+  const values: unknown[] = [];
+
+  if (data.name !== undefined) {
+    sets.push('name = ?');
+    values.push(data.name.trim());
+  }
+
+  if (data.hot !== undefined) {
+    sets.push('is_hot = ?');
+    values.push(data.hot ? 1 : 0);
+  }
+
+  if (sets.length > 0) {
+    values.push(code.trim().toUpperCase());
+    await pool.query(`UPDATE subjects SET ${sets.join(', ')} WHERE code = ?`, values);
+  }
+
+  return findByCode(code);
+}
+
+export async function deleteSubject(code: string): Promise<boolean> {
+  const [result] = await pool.query<any>(
+    'DELETE FROM subjects WHERE code = ?',
+    [code.trim().toUpperCase()]
+  );
+  return result.affectedRows > 0;
+}

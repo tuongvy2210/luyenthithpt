@@ -18,6 +18,8 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
    - [API_AUTH_07: POST /api/auth/refresh](#37-api-làm-mới-access-token-refresh-token)
    - [API_AUTH_08: POST /api/auth/logout](#38-api-đăng-xuất)
    - [API_AUTH_09: PUT /api/auth/change-password](#39-api-đổi-mật-khẩu)
+   - [API_AUTH_10: GET /api/auth/google](#310-api-đăng-nhậpđăng-ký-bằng-google-oauth---lấy-url)
+   - [API_AUTH_11: GET /api/auth/google/callback](#311-api-google-oauth-callback-xử-lý-tự-động)
 4. [Nhóm API Hồ sơ Người dùng (User Profile & Avatar)](#4-nhóm-api-hồ-sơ-người-dùng)
    - [API_USER_01: GET /api/users/me](#41-api-xem-hồ-sơ-cá-nhân)
    - [API_USER_02: PUT /api/users/me](#42-api-cập-nhật-hồ-sơ-cá-nhân)
@@ -25,12 +27,24 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 5. [Nhóm API Quản trị viên (Admin Management)](#5-nhóm-api-quản-trị-viên)
    - [API_ADMIN_01: GET /api/users](#51-api-lấy-danh-sách-người-dùng)
    - [API_ADMIN_02: POST /api/users](#52-api-admin-tạo-tài-khoản-trực-tiếp)
+   - [API_ADMIN_03: GET /api/users/{id}](#53-api-admin-xem-chi-tiết-người-dùng)
+   - [API_ADMIN_04: PUT /api/users/{id}](#54-api-admin-cập-nhật-thông-tin-người-dùng)
+   - [API_ADMIN_05: PATCH /api/users/{id}/status](#55-api-admin-khóamở-khóa-tài-khoản)
+   - [API_ADMIN_06: DELETE /api/users/{id}](#56-api-admin-xóa-người-dùng)
+   - [API_ADMIN_07: GET /api/admin/stats](#57-api-thống-kê-tổng-quan-dashboard-admin)
 6. [Nhóm API Email (Utility / Test)](#6-nhóm-api-email)
    - [API_MAIL_01: POST /api/mail/test](#61-api-thử-nghiệm-gửi-email-smtp)
 7. [Nhóm API Kho Đề thi (Exams & Subjects)](#7-nhóm-api-kho-đề-thi)
    - [API_EXAM_01: GET /api/subjects](#71-api-danh-sách-môn-học)
    - [API_EXAM_02: GET /api/exams](#72-api-danh-sách-đề-thi-có-lọc--phân-trang)
    - [API_EXAM_03: GET /api/exams/{id}](#73-api-chi-tiết-một-đề-thi)
+   - [API_EXAM_04: POST /api/subjects](#74-api-admin-tạo-môn-học-mới)
+   - [API_EXAM_05: PUT /api/subjects/{code}](#75-api-admin-cập-nhật-môn-học)
+   - [API_EXAM_06: DELETE /api/subjects/{code}](#76-api-admin-xóa-môn-học)
+   - [API_EXAM_07: POST /api/exams](#77-api-admin-tạo-đề-thi-mới)
+   - [API_EXAM_08: PUT /api/exams/{id}](#78-api-admin-cập-nhật-đề-thi)
+   - [API_EXAM_09: DELETE /api/exams/{id}](#79-api-admin-xóa-đề-thi)
+   - [API_EXAM_10: POST /api/exams/{id}/questions/import](#710-api-admin-nhập-câu-hỏi-từ-excel)
 8. [Nhóm API Làm bài & Luyện tập (Practice & Attempts)](#8-nhóm-api-làm-bài--luyện-tập)
    - [API_PRACTICE_01: GET /api/exams/{id}/questions](#81-api-lấy-đề-bài-để-làm-ẩn-đáp-án)
    - [API_PRACTICE_02: POST /api/exams/{id}/submit](#82-api-nộp-bài-thi-chấm-điểm-tự-động)
@@ -773,6 +787,162 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 
 ---
 
+### 5.3. API Admin Xem Chi tiết Người dùng
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ADMIN_03` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/users/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "user": {
+      "id": 1,
+      "email": "nguyenvana@gmail.com",
+      "phone": "0912345678",
+      "fullName": "Nguyễn Văn A",
+      "avatarUrl": null,
+      "birthDate": "2008-05-20",
+      "gender": "MALE",
+      "grade": 12,
+      "school": "THPT Lê Quý Đôn",
+      "province": "TP. Hồ Chí Minh",
+      "targetExam": "THPT",
+      "role": "STUDENT",
+      "isActive": true,
+      "createdAt": "2026-10-09T00:51:00.000Z"
+    }
+  }
+}
+```
+
+---
+
+### 5.4. API Admin Cập nhật Thông tin Người dùng
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ADMIN_04` |
+| **Phương thức** | `PUT` |
+| **Endpoint** | `/api/users/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "fullName": "Nguyễn Văn A",
+  "phone": "0912345678",
+  "role": "ADMIN",
+  "grade": 12,
+  "isActive": true
+}
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Cập nhật người dùng thành công",
+  "data": {
+    "user": { ... }
+  }
+}
+```
+
+---
+
+### 5.5. API Admin Khóa/Mở Khóa Tài khoản
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ADMIN_05` |
+| **Phương thức** | `PATCH` |
+| **Endpoint** | `/api/users/:id/status` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "isActive": false
+}
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Cập nhật trạng thái tài khoản thành công",
+  "data": {
+    "isActive": false
+  }
+}
+```
+
+---
+
+### 5.6. API Admin Xóa Người dùng
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ADMIN_06` |
+| **Phương thức** | `DELETE` |
+| **Endpoint** | `/api/users/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Xoá người dùng thành công",
+  "data": null
+}
+```
+
+---
+
+### 5.7. API Thống kê Tổng quan Dashboard Admin
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ADMIN_07` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/admin/stats` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "totalExams": 96,
+    "totalAttempts": 125000,
+    "bySubject": [
+      { "code": "TOAN", "name": "Toán", "count": 12 },
+      { "code": "ANH", "name": "Anh văn", "count": 12 }
+    ]
+  }
+}
+```
+
+---
+
 ## 6. NHÓM API EMAIL
 
 ### 6.1. API Thử nghiệm Gửi Email SMTP
@@ -990,6 +1160,263 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
 |---|---|---|
 | **404** | Đề thi không tồn tại trong hệ thống | `"Không tìm thấy đề thi"` |
+
+---
+
+### 7.4. API Admin Tạo Môn học Mới
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_04` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/subjects` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "code": "GDCD",
+  "name": "Giáo dục kinh tế & pháp luật",
+  "hot": false
+}
+```
+
+#### 📤 Phản hồi thành công (201 Created)
+```json
+{
+  "success": true,
+  "message": "Tạo môn học thành công",
+  "data": {
+    "code": "GDCD",
+    "name": "Giáo dục kinh tế & pháp luật",
+    "examCount": 0,
+    "hot": false
+  }
+}
+```
+
+---
+
+### 7.5. API Admin Cập nhật Môn học
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_05` |
+| **Phương thức** | `PUT` |
+| **Endpoint** | `/api/subjects/:code` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "name": "Giáo dục kinh tế và pháp luật",
+  "hot": true
+}
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Cập nhật môn học thành công",
+  "data": {
+    "code": "GDCD",
+    "name": "Giáo dục kinh tế và pháp luật",
+    "examCount": 0,
+    "hot": true
+  }
+}
+```
+
+---
+
+### 7.6. API Admin Xóa Môn học
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_06` |
+| **Phương thức** | `DELETE` |
+| **Endpoint** | `/api/subjects/:code` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Đã xoá môn học",
+  "data": null
+}
+```
+
+---
+
+### 7.7. API Admin Tạo Đề thi Mới
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_07` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/exams` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13",
+  "subjectCode": "LY",
+  "grade": 12,
+  "examType": "THPT",
+  "durationMinutes": 90,
+  "description": "Mô tả ngắn về đề thi"
+}
+```
+
+#### 📤 Phản hồi thành công (201 Created)
+```json
+{
+  "success": true,
+  "message": "Tạo đề thi thành công",
+  "data": {
+    "id": 13,
+    "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13",
+    "subjectCode": "LY",
+    "subjectName": "Vật lý",
+    "grade": 12,
+    "examType": "THPT",
+    "questionCount": 22,
+    "durationMinutes": 90,
+    "attemptCount": 0,
+    "createdAt": "2026-10-14T16:00:00.000Z"
+  }
+}
+```
+
+---
+
+### 7.8. API Admin Cập nhật Đề thi
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_08` |
+| **Phương thức** | `PUT` |
+| **Endpoint** | `/api/exams/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13 (Cập nhật)",
+  "durationMinutes": 60
+}
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Cập nhật đề thi thành công",
+  "data": { ... }
+}
+```
+
+---
+
+### 7.9. API Admin Xóa Đề thi
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_09` |
+| **Phương thức** | `DELETE` |
+| **Endpoint** | `/api/exams/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Đã xoá đề thi",
+  "data": null
+}
+```
+
+---
+
+### 7.10. API Admin Nhập Câu hỏi từ Excel
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_10` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/exams/:id/questions/import` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📥 Dữ liệu đầu vào (Hỗ trợ 2 cách)
+
+##### Cách 1: Upload trực tiếp file Excel (`multipart/form-data`) - Tiện dụng nhất trên Postman
+- Chọn tab **Body** -> chọn **form-data**
+- Thêm field:
+  - Key: `file` (chọn kiểu **File** ở dropdown bên phải của key)
+  - Value: Chọn file `.xlsx` trên máy tính (file mẫu gồm 3 sheet: `PhanI_TracNghiem`, `PhanII_DungSai`, `PhanIII_TraLoiNgan`).
+
+##### Cách 2: Gửi cấu trúc JSON (`application/json`)
+- Header: `Content-Type: application/json`
+- Body (raw JSON):
+```json
+{
+  "source": {
+    "I": [
+      {
+        "content": "Mệnh đề nào sau đây đúng?",
+        "options": ["Phương án A", "Phương án B", "Phương án C", "Phương án D"],
+        "correct": 0
+      }
+    ],
+    "II": [
+      {
+        "content": "Nhận định nào sau đây đúng hoặc sai?",
+        "statements": [
+          { "text": "Ý a đúng", "correct": true },
+          { "text": "Ý b sai", "correct": false },
+          { "text": "Ý c sai", "correct": false },
+          { "text": "Ý d đúng", "correct": true }
+        ]
+      }
+    ],
+    "III": [
+      {
+        "content": "Tính giá trị biểu thức...",
+        "answer": "10"
+      }
+    ]
+  }
+}
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Nhập câu hỏi thành công",
+  "data": {
+    "imported": true,
+    "questionCount": 22
+  }
+}
+```
 
 ---
 
@@ -1370,4 +1797,184 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
 |---|---|---|
 | **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+
+---
+
+## 🔑 GOOGLE OAUTH — HƯỚNG DẪN TEST TRÊN POSTMAN
+
+> **Lưu ý quan trọng:** Google OAuth là flow **Browser Redirect** (Authorization Code Flow). Postman không thể hoàn toàn tự động hóa bước người dùng đăng nhập Google. Hãy dùng trình duyệt kết hợp Postman theo hướng dẫn dưới đây.
+
+### 3.10. API Đăng nhập/Đăng ký bằng Google OAuth — Lấy URL
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_AUTH_10` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/auth/google` |
+| **Quyền truy cập** | Public (Không cần Token) |
+| **Headers** | Không có |
+
+#### 📥 Dữ liệu đầu vào
+*Không có Body. Không có Query Parameters.*
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "URL xác thực Google",
+  "data": {
+    "url": "https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile%20...&prompt=select_account&response_type=code&client_id=245145336949-...&redirect_uri=http%3A%2F%2Flocalhost%3A8080%2Fapi%2Fauth%2Fgoogle%2Fcallback"
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **500** | Thiếu biến môi trường `GOOGLE_CLIENT_ID` | `"Internal server error"` |
+
+---
+
+### 3.11. API Google OAuth Callback (Xử lý tự động)
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_AUTH_11` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/auth/google/callback` |
+| **Quyền truy cập** | Public — Do **Google** gọi tự động sau khi user đồng ý |
+| **Headers** | Không có (Google tự gắn) |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters — do Google gắn tự động)
+| Tham số | Ý nghĩa |
+|---|---|
+| `code` | Authorization code do Google cấp (dùng 1 lần, hết hạn sau ~10 phút) |
+| `state` | (tùy chọn) Chuỗi random để chống CSRF |
+| `error` | Nếu user từ chối: `access_denied` |
+
+#### 📤 Hành vi thành công — Redirect 302
+Backend **không trả JSON**, mà redirect trình duyệt về:
+```
+http://localhost:5173/auth/google/callback?accessToken=eyJ...&refreshToken=eyJ...&tokenType=Bearer&expiresIn=900
+```
+Frontend cần đọc query params này, lưu token vào `localStorage`, rồi redirect vào trang chính.
+
+#### ❌ Khi user từ chối — Redirect 302 về trang lỗi
+```
+http://localhost:5173/login?error=google_denied
+```
+
+#### 🔄 Logic xử lý tài khoản (Backend tự động)
+| Tình huống | Hành động |
+|---|---|
+| `google_id` đã tồn tại trong DB | Đăng nhập trực tiếp, cập nhật avatar nếu đổi |
+| Email đã tồn tại nhưng chưa liên kết Google | Tự động liên kết `google_id`, đăng nhập |
+| Tài khoản hoàn toàn mới | Tạo tài khoản mới (`password_hash = ''`), đăng nhập |
+| Tài khoản bị khóa (`is_active = 0`) | Báo lỗi 403, redirect `/login?error=google_denied` |
+
+---
+
+## 🧪 HƯỚNG DẪN TEST GOOGLE OAUTH TRÊN POSTMAN
+
+### Bước 1 — Lấy URL xác thực Google
+
+1. Mở **Postman**, tạo request mới:
+   - **Method:** `GET`
+   - **URL:** `http://localhost:8080/api/auth/google`
+2. Nhấn **Send**.
+3. Copy giá trị `data.url` từ response JSON.
+
+```json
+{
+  "success": true,
+  "data": {
+    "url": "https://accounts.google.com/o/oauth2/v2/auth?..."
+  }
+}
+```
+
+---
+
+### Bước 2 — Dùng trình duyệt để đăng nhập Google
+
+1. Mở **trình duyệt** (Chrome/Firefox) và **dán URL** vừa copy vào thanh địa chỉ.
+2. Đăng nhập bằng tài khoản Google của bạn và nhấn **Cho phép (Allow)**.
+3. Google sẽ redirect về:
+   ```
+   http://localhost:5173/auth/google/callback?accessToken=eyJ...&refreshToken=eyJ...&tokenType=Bearer&expiresIn=900
+   ```
+   *(Nếu frontend chưa chạy, trình duyệt sẽ báo lỗi kết nối — điều đó là bình thường)*
+4. **Copy toàn bộ URL** trên thanh địa chỉ của trình duyệt.
+
+---
+
+### Bước 3 — Trích xuất Token từ URL
+
+Từ URL redirect, trích ra các tham số:
+
+| Tham số | Ví dụ giá trị |
+|---|---|
+| `accessToken` | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` |
+| `refreshToken` | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` |
+| `tokenType` | `Bearer` |
+| `expiresIn` | `900` |
+
+> **Mẹo nhanh:** Dán URL vào ô tìm kiếm của trình duyệt hoặc dùng công cụ online như [urlencoder.org](https://www.urlencoder.org/) để decode và đọc rõ từng param.
+
+---
+
+### Bước 4 — Dùng Token để gọi API được bảo vệ
+
+1. Trong Postman, tạo request mới:
+   - **Method:** `GET`
+   - **URL:** `http://localhost:8080/api/auth/me`
+2. Tab **Headers**, thêm:
+   - `Authorization`: `Bearer <accessToken_vừa_lấy>`
+3. Nhấn **Send** → Nhận thông tin profile người dùng.
+
+**Response mẫu:**
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "user": {
+      "id": 42,
+      "email": "user@gmail.com",
+      "fullName": "Nguyễn Văn A",
+      "avatarUrl": "https://lh3.googleusercontent.com/a/...",
+      "phone": null,
+      "role": "STUDENT",
+      "createdAt": "2026-10-14T09:55:00.000Z"
+    }
+  }
+}
+```
+
+---
+
+### Bước 5 — Lưu Token vào Postman Environment (Nâng cao)
+
+Để tiện hơn, bạn có thể lưu token vào **Postman Environment Variable**:
+
+1. Vào **Environments** → Tạo env `THPT_AI_LOCAL`.
+2. Thêm biến:
+   - `BASE_URL` = `http://localhost:8080`
+   - `ACCESS_TOKEN` = *(để trống, điền sau)*
+3. Sau Bước 3, điền `accessToken` vào biến `ACCESS_TOKEN`.
+4. Dùng `{{ACCESS_TOKEN}}` trong header Authorization của mọi request.
+
+---
+
+### ⚠️ Những điều cần lưu ý khi test Google OAuth
+
+| Vấn đề | Giải thích & Cách xử lý |
+|---|---|
+| URL callback báo lỗi kết nối | Bình thường nếu frontend chưa chạy. Copy URL và đọc token thủ công. |
+| `code` trong URL đã hết hạn | Google code chỉ dùng được **1 lần** trong ~10 phút. Phải lấy URL mới. |
+| `redirect_uri_mismatch` từ Google | Đảm bảo `GOOGLE_CALLBACK_URL` trong `.env` khớp với Authorized redirect URI trong Google Cloud Console. |
+| Tài khoản mới không có `phone` | Bình thường — tài khoản Google không bắt buộc phone, user tự cập nhật sau. |
+| `password_hash` là chuỗi rỗng | Tài khoản OAuth không có mật khẩu. Dùng `forgot-password` để đặt mật khẩu nếu muốn. |
 

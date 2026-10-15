@@ -158,3 +158,113 @@ export async function updateAvatar(userId: number, filename: string) {
   await userModel.updateProfile(userId, { avatarUrl });
   return userModel.findById(userId);
 }
+
+export async function getUserById(id: number) {
+  const user = await userModel.findById(id);
+  if (!user) {
+    throw new ApiError(404, 'Không tìm thấy người dùng');
+  }
+  return user;
+}
+
+export async function adminUpdateUser(targetId: number, data: userModel.AdminUpdateUserData) {
+  const user = await userModel.findById(targetId);
+  if (!user) {
+    throw new ApiError(404, 'Không tìm thấy người dùng');
+  }
+
+  const sanitized: userModel.AdminUpdateUserData = {};
+
+  if (data.fullName !== undefined) sanitized.fullName = data.fullName.trim();
+
+  if (data.phone !== undefined) {
+    sanitized.phone = normalizePhone(data.phone);
+    if (sanitized.phone) {
+      const existingPhoneUser = await userModel.findByPhone(sanitized.phone);
+      if (existingPhoneUser && existingPhoneUser.id !== targetId) {
+        throw new ApiError(409, 'Số điện thoại đã được sử dụng');
+      }
+    }
+  }
+
+  if (data.birthDate !== undefined) {
+    const rawBirthDate = typeof data.birthDate === 'string' ? data.birthDate.trim() : null;
+    sanitized.birthDate = rawBirthDate === '' ? null : rawBirthDate;
+    if (sanitized.birthDate) {
+      const bDate = new Date(sanitized.birthDate);
+      if (isNaN(bDate.getTime()) || bDate >= new Date()) {
+        throw new ApiError(400, 'Ngày sinh không hợp lệ hoặc phải là ngày trong quá khứ', { birthDate: 'Ngày sinh phải là ngày trong quá khứ' });
+      }
+    }
+  }
+
+  if (data.gender !== undefined) {
+    const rawGender = (data.gender as unknown as string) ?? '';
+    sanitized.gender = rawGender === '' ? null : (data.gender as userModel.UpdateProfileData['gender']);
+  }
+
+  if (data.grade !== undefined) {
+    const rawGrade = (data.grade as unknown as string) ?? '';
+    sanitized.grade = (rawGrade === '' || data.grade === null) ? null : Number(data.grade);
+  }
+
+  if (data.school !== undefined) {
+    const rawSchool = typeof data.school === 'string' ? data.school.trim() : null;
+    sanitized.school = rawSchool === '' ? null : rawSchool;
+  }
+
+  if (data.province !== undefined) {
+    const rawProvince = typeof data.province === 'string' ? data.province.trim() : null;
+    sanitized.province = rawProvince === '' ? null : rawProvince;
+  }
+
+  if (data.targetExam !== undefined) {
+    const rawTargetExam = (data.targetExam as unknown as string) ?? '';
+    sanitized.targetExam = rawTargetExam === '' ? null : (data.targetExam as userModel.UpdateProfileData['targetExam']);
+  }
+
+  if (data.role !== undefined) {
+    sanitized.role = data.role.toUpperCase() as 'STUDENT' | 'ADMIN';
+  }
+
+  if (data.isActive !== undefined) {
+    sanitized.isActive = Boolean(data.isActive);
+  }
+
+  try {
+    await userModel.adminUpdate(targetId, sanitized);
+  } catch (err: any) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      throw new ApiError(409, 'Số điện thoại đã được sử dụng');
+    }
+    throw err;
+  }
+
+  return userModel.findById(targetId);
+}
+
+export async function setStatus(targetId: number, currentAdminId: number, isActive: boolean) {
+  if (targetId === currentAdminId && !isActive) {
+    throw new ApiError(400, 'Không thể tự khóa tài khoản của chính mình');
+  }
+
+  const user = await userModel.findById(targetId);
+  if (!user) {
+    throw new ApiError(404, 'Không tìm thấy người dùng');
+  }
+
+  await userModel.setStatus(targetId, isActive);
+}
+
+export async function deleteUser(targetId: number, currentAdminId: number) {
+  if (targetId === currentAdminId) {
+    throw new ApiError(400, 'Không thể tự xóa tài khoản của chính mình');
+  }
+
+  const user = await userModel.findById(targetId);
+  if (!user) {
+    throw new ApiError(404, 'Không tìm thấy người dùng');
+  }
+
+  await userModel.deleteUser(targetId);
+}

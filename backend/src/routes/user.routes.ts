@@ -17,5 +17,9 @@ router.post('/me/avatar', authenticate, handleAvatarUpload, ctrl.uploadAvatar);
 // Admin management endpoints
 router.get('/', authenticate, authorize('ADMIN'), v.listUsers, validate, ctrl.list);
 router.post('/', authenticate, authorize('ADMIN'), v.createUser, validate, ctrl.create);
+router.get('/:id', authenticate, authorize('ADMIN'), v.getUserById, validate, ctrl.getById);
+router.put('/:id', authenticate, authorize('ADMIN'), v.adminUpdateUser, validate, ctrl.adminUpdate);
+router.patch('/:id/status', authenticate, authorize('ADMIN'), v.updateStatus, validate, ctrl.updateStatus);
+router.delete('/:id', authenticate, authorize('ADMIN'), v.deleteUser, validate, ctrl.remove);
 
 export default router;

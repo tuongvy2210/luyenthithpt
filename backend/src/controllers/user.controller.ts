@@ -5,21 +5,57 @@ import ApiError from '../utils/ApiError';
 import * as userService from '../services/user.service';
 import * as userModel from '../models/user.model';
 
-// GET /api/users?page=1&limit=20&role=student   (admin)
+// GET /api/users?page=1&limit=20&role=STUDENT&keyword=...&isActive=true (admin)
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const page = Number(req.query.page) || 1;
   const limit = Number(req.query.limit) || 20;
-  const { rows, total } = await userModel.list({ page, limit, role: req.query.role as string | undefined });
+  const role = req.query.role as string | undefined;
+  const keyword = req.query.keyword as string | undefined;
+  let isActive: boolean | undefined = undefined;
+  if (req.query.isActive !== undefined) {
+    isActive = req.query.isActive === 'true' || req.query.isActive === '1';
+  }
+
+  const { rows, total } = await userModel.list({ page, limit, role, keyword, isActive });
   success(res, {
     items: rows.map(userModel.toPublic),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   });
 });
 
-// POST /api/users   (admin tạo tài khoản giáo viên/quản trị)
+// POST /api/users   (admin tạo tài khoản)
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const row = await userService.createAccount(req.body);
   success(res, { user: row ? userModel.toPublic(row) : null }, 'Account created successfully', 201);
+});
+
+// GET /api/users/:id (admin xem chi tiết 1 user)
+export const getById = asyncHandler(async (req: Request, res: Response) => {
+  const user = await userService.getUserById(Number(req.params.id));
+  success(res, { user: userModel.toPublic(user) });
+});
+
+// PUT /api/users/:id (admin cập nhật thông tin user)
+export const adminUpdate = asyncHandler(async (req: Request, res: Response) => {
+  const row = await userService.adminUpdateUser(Number(req.params.id), req.body);
+  success(res, { user: row ? userModel.toPublic(row) : null }, 'Cập nhật người dùng thành công');
+});
+
+// PATCH /api/users/:id/status (admin khóa/kích hoạt user)
+export const updateStatus = asyncHandler(async (req: Request, res: Response) => {
+  const targetId = Number(req.params.id);
+  const currentAdminId = req.user!.id;
+  const isActive = Boolean(req.body.isActive);
+  await userService.setStatus(targetId, currentAdminId, isActive);
+  success(res, { isActive }, 'Cập nhật trạng thái tài khoản thành công');
+});
+
+// DELETE /api/users/:id (admin xóa user)
+export const remove = asyncHandler(async (req: Request, res: Response) => {
+  const targetId = Number(req.params.id);
+  const currentAdminId = req.user!.id;
+  await userService.deleteUser(targetId, currentAdminId);
+  success(res, null, 'Xoá người dùng thành công');
 });
 
 // GET /api/users/me (cần token)

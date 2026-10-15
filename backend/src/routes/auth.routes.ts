@@ -25,4 +25,10 @@ router.get('/me', authenticate, ctrl.me);
 router.put('/me', authenticate, uv.updateProfile, validate, ctrl.updateMe);
 router.put('/change-password', authenticate, uv.changePassword, validate, ctrl.changePassword);
 
+// --- Google OAuth ---
+// GET /api/auth/google         → Trả về { url } để frontend redirect người dùng đến Google
+// GET /api/auth/google/callback → Google redirect về đây sau khi user đồng ý, backend xử lý rồi redirect frontend
+router.get('/google', ctrl.googleRedirect);
+router.get('/google/callback', ctrl.googleCallback);
+
 export default router;

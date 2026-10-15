@@ -19,8 +19,8 @@ export const register = [
 
   body('password')
     .isString()
-    .isLength({ min: 6, max: 64 })
-    .withMessage('Mật khẩu phải từ 6 đến 64 ký tự'),
+    .isLength({ min: 8, max: 64 })
+    .withMessage('Mật khẩu phải từ 8 đến 64 ký tự'),
 
   body('grade')
     .optional({ nullable: true, checkFalsy: true })

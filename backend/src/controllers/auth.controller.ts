@@ -4,6 +4,7 @@ import { success } from '../utils/response';
 import * as authService from '../services/auth';
 import * as userService from '../services/user.service';
 import * as userModel from '../models/user.model';
+import env from '../config/env';
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const data = await authService.register(req.body);
@@ -77,4 +78,42 @@ export const changePassword = asyncHandler(async (req: Request, res: Response) =
   const { currentPassword, newPassword } = req.body;
   await userService.changePassword(req.user!.id, { currentPassword, newPassword });
   success(res, null, 'Đổi mật khẩu thành công');
+});
+
+/**
+ * GET /api/auth/google
+ * Trả về URL để frontend redirect người dùng đến trang đăng nhập Google.
+ */
+export const googleRedirect = asyncHandler(async (_req: Request, res: Response) => {
+  const url = authService.getGoogleAuthUrl();
+  success(res, { url }, 'URL xác thực Google');
+});
+
+/**
+ * GET /api/auth/google/callback
+ * Google redirect về đây với ?code=... sau khi người dùng đồng ý.
+ * Backend đổi code lấy thông tin user, tạo/cập nhật tài khoản rồi redirect về frontend kèm token.
+ */
+export const googleCallback = asyncHandler(async (req: Request, res: Response) => {
+  const code = req.query.code as string | undefined;
+  const error = req.query.error as string | undefined;
+
+  // Người dùng từ chối cấp quyền
+  if (error || !code) {
+    const frontendUrl = (env.corsOrigins[0] || 'http://localhost:5173');
+    return res.redirect(`${frontendUrl}/login?error=google_denied`);
+  }
+
+  const googleUser = await authService.getGoogleUserFromCode(code);
+  const authResult = await authService.loginOrRegisterWithGoogle(googleUser);
+
+  // Redirect về frontend kèm token trong query string (frontend đọc và lưu vào localStorage)
+  const frontendUrl = (env.corsOrigins[0] || 'http://localhost:5173');
+  const params = new URLSearchParams({
+    accessToken: authResult.accessToken,
+    refreshToken: authResult.refreshToken,
+    tokenType: authResult.tokenType,
+    expiresIn: String(authResult.expiresIn),
+  });
+  return res.redirect(`${frontendUrl}/auth/google/callback?${params.toString()}`);
 });
