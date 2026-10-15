@@ -68,7 +68,7 @@ export default function ExamTakingPage() {
     const durationSeconds = Math.round((Date.now() - startedAtRef.current) / 1000)
     try {
       const result = await examApi.submit(id, answers, durationSeconds)
-      navigate(`/de-thi/${id}/ket-qua/${result.attemptId}`, { replace: true })
+      navigate(`/exams/${id}/results/${result.attemptId}`, { replace: true })
     } catch (err) {
       submittedRef.current = false
       setSubmitting(false)

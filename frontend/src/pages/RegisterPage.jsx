@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
+import GoogleButton from '../components/GoogleButton'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^0[35789][0-9]{8}$/
@@ -79,7 +80,7 @@ export default function RegisterPage() {
         password: form.password,
       })
       // Chua dang nhap ngay - phai nhap ma OTP gui qua email moi hoan tat dang ky
-      navigate('/xac-thuc-otp', { state: { email, from: location.state?.from } })
+      navigate('/verify-otp', { state: { email, from: location.state?.from } })
     } catch (err) {
       setErrors(getFieldErrors(err))
       setError(getErrorMessage(err))
@@ -157,8 +158,11 @@ export default function RegisterPage() {
             </button>
           </form>
 
+          <div className="auth-divider">hoặc</div>
+          <GoogleButton label="Đăng ký với Google" onError={setError} />
+
           <p className="auth-switch">
-            Đã có tài khoản? <Link to="/dang-nhap" state={location.state}>Đăng nhập</Link>
+            Đã có tài khoản? <Link to="/login" state={location.state}>Đăng nhập</Link>
           </p>
         </div>
       </div>

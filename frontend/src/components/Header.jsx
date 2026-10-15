@@ -39,8 +39,8 @@ export default function Header() {
         </Link>
 
         <nav className={`nav ${navOpen ? 'is-open' : ''}`}>
-          <NavLink to="/kho-de-thi" className="nav__link">Kho đề thi</NavLink>
-          <NavLink to="/luyen-tap" className="nav__link">Quản lý luyện tập</NavLink>
+          <NavLink to="/exams" className="nav__link">Kho đề thi</NavLink>
+          <NavLink to="/practice" className="nav__link">Quản lý luyện tập</NavLink>
         </nav>
 
         <button
@@ -68,11 +68,11 @@ export default function Header() {
                   <strong>{user.fullName}</strong>
                   <span>{user.email}</span>
                 </div>
-                <Link to="/ho-so" className="user-menu__item" onClick={() => setMenuOpen(false)}>
+                <Link to="/profile" className="user-menu__item" onClick={() => setMenuOpen(false)}>
                   Hồ sơ cá nhân
                 </Link>
                 {isAdmin && (
-                  <Link to="/quan-tri" className="user-menu__item" onClick={() => setMenuOpen(false)}>
+                  <Link to="/admin" className="user-menu__item" onClick={() => setMenuOpen(false)}>
                     Trang quản trị
                   </Link>
                 )}
@@ -84,8 +84,8 @@ export default function Header() {
           </div>
         ) : (
           <div className="header__actions">
-            <Link to="/dang-ky" className="btn btn--ghost">Đăng ký</Link>
-            <Link to="/dang-nhap" className="btn btn--primary">Đăng nhập</Link>
+            <Link to="/register" className="btn btn--ghost">Đăng ký</Link>
+            <Link to="/login" className="btn btn--primary">Đăng nhập</Link>
           </div>
         )}
       </div>

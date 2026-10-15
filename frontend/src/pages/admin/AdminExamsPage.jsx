@@ -83,11 +83,6 @@ export default function AdminExamsPage() {
         <button className="btn btn--primary" onClick={() => setEditingExam({})}>+ Thêm đề thi mới</button>
       </div>
 
-      <div className="alert alert--info">
-        Backend hiện chưa có API tạo/sửa/xoá đề thi, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
-        các thay đổi ở đây <strong>không ảnh hưởng</strong> đến đề thi thật mà học sinh đang thấy ở Kho đề thi.
-      </div>
-
       <form className="search-bar" onSubmit={onSearch}>
         <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
           onChange={(e) => setSearch(e.target.value)} />

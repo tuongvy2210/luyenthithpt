@@ -29,9 +29,9 @@ export default function HomePage() {
               Kho đề thi phong phú, thi thử đúng format, chấm điểm tức thì và lộ trình học cá nhân hóa.
             </p>
             <div className="hero__actions">
-              <Link to="/kho-de-thi" className="btn btn--primary btn--lg">Vào kho đề thi</Link>
+              <Link to="/exams" className="btn btn--primary btn--lg">Vào kho đề thi</Link>
               {!isAuthenticated && (
-                <Link to="/dang-ky" className="btn btn--ghost btn--lg">Đăng ký miễn phí</Link>
+                <Link to="/register" className="btn btn--ghost btn--lg">Đăng ký miễn phí</Link>
               )}
             </div>
           </div>
@@ -46,11 +46,11 @@ export default function HomePage() {
       <section className="container section">
         <div className="section-head">
           <h2 className="section-title">Kho đề thi THPT</h2>
-          <Link to="/kho-de-thi" className="link-btn">Xem tất cả →</Link>
+          <Link to="/exams" className="link-btn">Xem tất cả →</Link>
         </div>
         <div className="subject-grid">
           {subjects.map((s) => (
-            <Link key={s.code} to={`/kho-de-thi?subject=${s.code}`} className="subject-card">
+            <Link key={s.code} to={`/exams?subject=${s.code}`} className="subject-card">
               {s.hot && <span className="subject-card__hot">HOT</span>}
               <span className="subject-card__icon">{ICONS[s.code] || '📚'}</span>
               <strong>{s.name}</strong>

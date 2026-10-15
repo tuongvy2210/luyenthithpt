@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { userApi } from '../../api/authApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
+import { useAuth } from '../../context/AuthContext'
 import Modal from '../../components/Modal'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
 import Avatar from '../../components/Avatar'
 
@@ -15,6 +17,7 @@ const ROLES = [
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth()
   const [params, setParams] = useSearchParams()
   const role = params.get('role') || ''
   const page = Math.max(0, Number(params.get('page')) || 0) // 0-based o URL, API dung 1-based
@@ -24,6 +27,11 @@ export default function AdminUsersPage() {
   const [error, setError] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [reloadTick, setReloadTick] = useState(0)
+  const [statusTogglingId, setStatusTogglingId] = useState(null)
+  const [statusError, setStatusError] = useState('')
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null) // null = dong, object = user dang cho xac nhan xoa
+  const [deletingId, setDeletingId] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +56,33 @@ export default function AdminUsersPage() {
     setReloadTick((t) => t + 1)
   }
 
+  const onToggleStatus = async (u) => {
+    setStatusTogglingId(u.id)
+    setStatusError('')
+    try {
+      await userApi.updateStatus(u.id, !u.isActive)
+      setReloadTick((t) => t + 1)
+    } catch (err) {
+      setStatusError(getErrorMessage(err))
+    } finally {
+      setStatusTogglingId(null)
+    }
+  }
+
+  const onConfirmDeleteUser = async () => {
+    setDeletingId(confirmDeleteUser.id)
+    setDeleteError('')
+    try {
+      await userApi.remove(confirmDeleteUser.id)
+      setConfirmDeleteUser(null)
+      setReloadTick((t) => t + 1)
+    } catch (err) {
+      setDeleteError(getErrorMessage(err))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -68,6 +103,7 @@ export default function AdminUsersPage() {
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
+      {statusError && <div className="alert alert--error">{statusError}</div>}
 
       <div className="card admin-panel">
         <table className="table">
@@ -78,30 +114,46 @@ export default function AdminUsersPage() {
               <th>SĐT</th>
               <th>Lớp</th>
               <th>Vai trò</th>
+              <th>Trạng thái</th>
               <th>Ngày tham gia</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {loading && !data ? (
-              <tr><td colSpan={6} className="table__empty">Đang tải...</td></tr>
+              <tr><td colSpan={8} className="table__empty">Đang tải...</td></tr>
             ) : data?.items.length === 0 ? (
-              <tr><td colSpan={6} className="table__empty">Không có người dùng nào</td></tr>
+              <tr><td colSpan={8} className="table__empty">Không có người dùng nào</td></tr>
             ) : (
-              data?.items.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <div className="table-user-cell">
-                      <Avatar user={u} size={32} />
-                      <span>{u.fullName}</span>
-                    </div>
-                  </td>
-                  <td>{u.email}</td>
-                  <td>{u.phone || '—'}</td>
-                  <td>{u.grade || '—'}</td>
-                  <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
-                  <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
-                </tr>
-              ))
+              data?.items.map((u) => {
+                const isSelf = u.id === currentUser?.id
+                return (
+                  <tr key={u.id}>
+                    <td>
+                      <div className="table-user-cell">
+                        <Avatar user={u} size={32} />
+                        <span>{u.fullName}</span>
+                      </div>
+                    </td>
+                    <td>{u.email}</td>
+                    <td>{u.phone || '—'}</td>
+                    <td>{u.grade || '—'}</td>
+                    <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                    <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
+                    <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                    <td className="table__actions">
+                      <button className="table-action-btn" disabled={isSelf || statusTogglingId === u.id}
+                        onClick={() => onToggleStatus(u)}>
+                        {statusTogglingId === u.id ? 'Đang lưu...' : u.isActive ? 'Khoá' : 'Mở khoá'}
+                      </button>
+                      <button className="table-action-btn table-action-btn--danger" disabled={isSelf}
+                        onClick={() => { setConfirmDeleteUser(u); setDeleteError('') }}>
+                        Xoá
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
@@ -113,6 +165,18 @@ export default function AdminUsersPage() {
       )}
 
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={onCreated} />}
+
+      {confirmDeleteUser && (
+        <ConfirmDialog
+          title="Xoá người dùng"
+          message={`Xoá tài khoản "${confirmDeleteUser.fullName}" (${confirmDeleteUser.email})? Hành động này không thể hoàn tác.`}
+          confirmLabel="Xoá người dùng"
+          loading={deletingId === confirmDeleteUser.id}
+          error={deleteError}
+          onConfirm={onConfirmDeleteUser}
+          onCancel={() => { setConfirmDeleteUser(null); setDeleteError('') }}
+        />
+      )}
     </div>
   )
 }

@@ -54,6 +54,8 @@ button { font: inherit; cursor: pointer; }
 .btn--ghost:hover { background: var(--primary-light); }
 .btn--lg { padding: 12px 24px; font-size: 15px; }
 .btn--block { width: 100%; }
+.btn--google { background: #fff; color: #1f2937; border-color: var(--border); gap: 10px; }
+.btn--google:hover:not(:disabled) { background: #f9fafb; }
 
 /* ===== Header ===== */
 .header { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
@@ -190,6 +192,8 @@ button { font: inherit; cursor: pointer; }
 .auth-subtitle { color: var(--text-muted); margin: 4px 0 24px; }
 .auth-switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-muted); }
 .auth-switch a { font-weight: 600; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--text-muted); font-size: 13px; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
 /* ===== Profile ===== */
 .profile-page { display: grid; grid-template-columns: 300px 1fr; gap: 24px; padding-top: 32px; align-items: start; }

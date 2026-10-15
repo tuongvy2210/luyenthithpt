@@ -15,7 +15,7 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (!email) return <Navigate to="/quen-mat-khau" replace />
+  if (!email) return <Navigate to="/forgot-password" replace />
 
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -35,7 +35,7 @@ export default function ResetPasswordPage() {
     setLoading(true)
     try {
       await resetPassword(email, form.code.trim(), form.newPassword)
-      navigate('/dang-nhap', { state: { notice: 'Đặt lại mật khẩu thành công, vui lòng đăng nhập' } })
+      navigate('/login', { state: { notice: 'Đặt lại mật khẩu thành công, vui lòng đăng nhập' } })
     } catch (err) {
       setErrors(getFieldErrors(err))
       setError(getErrorMessage(err))

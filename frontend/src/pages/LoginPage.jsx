@@ -1,15 +1,19 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
+import GoogleButton from '../components/GoogleButton'
 
 export default function LoginPage() {
   const { login } = useAuth()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState('')
+  const [error, setError] = useState(
+    searchParams.get('error') === 'google_denied' ? 'Bạn đã huỷ đăng nhập bằng Google.' : ''
+  )
   const [loading, setLoading] = useState(false)
 
   const onChange = (e) => {
@@ -91,7 +95,7 @@ export default function LoginPage() {
                 </button>
               </div>
               {errors.password && <span className="field-error">{errors.password}</span>}
-              <Link to="/quen-mat-khau" className="forgot-link">Quên mật khẩu?</Link>
+              <Link to="/forgot-password" className="forgot-link">Quên mật khẩu?</Link>
             </div>
 
             <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={loading}>
@@ -99,9 +103,12 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <div className="auth-divider">hoặc</div>
+          <GoogleButton onError={setError} />
+
           <p className="auth-switch">
             Chưa có tài khoản?{' '}
-            <Link to="/dang-ky" state={location.state}>Đăng ký ngay</Link>
+            <Link to="/register" state={location.state}>Đăng ký ngay</Link>
           </p>
         </div>
       </div>

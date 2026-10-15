@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { userApi } from '../../api/authApi'
-import { examApi } from '../../api/examApi'
+import { examAdminApi } from '../../api/examApi'
 import { getErrorMessage } from '../../api/client'
 import Avatar from '../../components/Avatar'
 import { Sparkline } from '../../components/AdminIcons'
@@ -23,17 +23,8 @@ export default function AdminDashboardPage() {
         setRecentUsers(res.items)
       })
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
-    // Khong co san API tong hop rieng, nen tu tinh tu du lieu that: subjects() da co examCount san,
-    // exams({size:100}) du lay het toan bo de thi hien co de cong don attemptCount.
-    Promise.all([examApi.subjects(), examApi.exams({ size: 100 })])
-      .then(([subjects, examsRes]) => {
-        if (cancelled) return
-        setExamStats({
-          totalExams: examsRes.totalItems,
-          totalAttempts: examsRes.items.reduce((sum, e) => sum + e.attemptCount, 0),
-          bySubject: subjects.map((s) => ({ code: s.code, name: s.name, count: s.examCount })),
-        })
-      })
+    examAdminApi.adminStats()
+      .then((res) => !cancelled && setExamStats(res))
       .catch(() => {})
     return () => { cancelled = true }
   }, [])
@@ -72,7 +63,7 @@ export default function AdminDashboardPage() {
       <div className="admin-panel card">
         <div className="admin-panel__head">
           <h2 className="section-title">Người dùng mới nhất</h2>
-          <Link to="/quan-tri/nguoi-dung" className="link-btn">Xem tất cả →</Link>
+          <Link to="/admin/users" className="link-btn">Xem tất cả →</Link>
         </div>
         <table className="table">
           <thead>

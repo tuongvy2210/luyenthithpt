@@ -11,6 +11,6 @@ export default function GuestRoute() {
 
   if (initializing) return <div className="page-loading">Đang tải...</div>
   // Admin dang nhap xong vao thang trang quan tri, bo qua "from" (khong can thay giao dien nguoi dung)
-  if (isAuthenticated) return <Navigate to={isAdmin ? '/quan-tri' : (location.state?.from || '/')} replace />
+  if (isAuthenticated) return <Navigate to={isAdmin ? '/admin' : (location.state?.from || '/')} replace />
   return <Outlet />
 }
