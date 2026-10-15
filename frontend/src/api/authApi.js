@@ -36,6 +36,7 @@ export const userApi = {
   // --- Quan tri (chi role ADMIN duoc BE cho phep goi, da co san o BE that) ---
   list: (params) => client.get('/api/users', { params }).then((r) => r.data),
   create: (data) => client.post('/api/users', data).then((r) => r.data),
+  adminUpdate: (id, data) => client.put(`/api/users/${id}`, data).then((r) => r.data.user),
   updateStatus: (id, isActive) => client.patch(`/api/users/${id}/status`, { isActive }).then((r) => r.data),
   remove: (id) => client.delete(`/api/users/${id}`).then((r) => r.data),
 }

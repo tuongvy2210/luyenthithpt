@@ -585,7 +585,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .admin-stat-card strong { font-size: 24px; font-weight: 800; line-height: 1.2; }
 .admin-stat-card span { color: var(--text-muted); font-size: 13px; }
 
-.admin-panel { padding: 22px; margin-bottom: 20px; border-radius: 16px; box-shadow: var(--admin-shadow); border: 1px solid var(--admin-border); }
+.admin-panel { padding: 22px; margin-bottom: 20px; border-radius: 16px; box-shadow: var(--admin-shadow); border: 1px solid var(--admin-border); overflow-x: auto; }
 .admin-panel__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
 .admin-panel__head .section-title { margin-bottom: 0; }
 
@@ -599,10 +599,10 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th {
-  text-align: left; color: var(--text); font-weight: 700; font-size: 13px;
+  text-align: left; color: var(--text); font-weight: 700; font-size: 13px; white-space: nowrap;
   padding: 10px 14px; border-bottom: 1.5px solid var(--admin-border);
 }
-.table td { padding: 14px; border-bottom: 1px solid var(--admin-border); vertical-align: middle; white-space: nowrap; }
+.table td { padding: 12px 14px; border-bottom: 1px solid var(--admin-border); vertical-align: middle; white-space: nowrap; }
 .table tbody tr:last-child td { border-bottom: none; }
 .table tbody tr:hover { background: var(--admin-bg); }
 .table__empty { text-align: center; color: var(--text-muted); padding: 40px; }
@@ -613,7 +613,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 
 .table-action-btn {
   background: none; border: 1px solid var(--admin-border); color: var(--text); font-weight: 500;
-  font-size: 13px; padding: 6px 12px; border-radius: 8px;
+  font-size: 12.5px; padding: 6px 10px; border-radius: 8px;
 }
 .table-action-btn:hover { background: var(--admin-bg); border-color: #d6d9e4; }
 .table-action-btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -668,5 +668,4 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .admin-stat-card__spark { display: none; }
   .admin-page__head { flex-direction: column; align-items: flex-start; gap: 12px; }
   .bar-chart__row { grid-template-columns: 90px 1fr 32px; gap: 8px; }
-  .table { display: block; overflow-x: auto; white-space: nowrap; }
 }
