@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
-import { IconDashboard, IconUsers, IconExam, IconSubject, IconLogout } from '../components/AdminIcons'
+import { IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconLogout } from '../components/AdminIcons'
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
@@ -46,6 +46,9 @@ export default function AdminLayout() {
             </NavLink>
             <NavLink to="/admin/subjects" className="admin-nav__link">
               <span className="admin-nav__icon"><IconSubject /></span> Môn học
+            </NavLink>
+            <NavLink to="/admin/topics" className="admin-nav__link">
+              <span className="admin-nav__icon"><IconTopic /></span> Chủ đề
             </NavLink>
           </nav>
         </aside>

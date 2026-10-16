@@ -23,6 +23,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
 import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
+import AdminTopicsPage from './pages/admin/AdminTopicsPage'
 import GoogleCallbackPage from './pages/GoogleCallbackPage'
 
 export default function App() {
@@ -69,6 +70,7 @@ export default function App() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="exams" element={<AdminExamsPage />} />
               <Route path="subjects" element={<AdminSubjectsPage />} />
+              <Route path="topics" element={<AdminTopicsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
