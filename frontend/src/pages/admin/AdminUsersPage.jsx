@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { userApi } from '../../api/authApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
+import { useAuth } from '../../context/AuthContext'
 import Modal from '../../components/Modal'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
 import Avatar from '../../components/Avatar'
 
@@ -13,8 +15,22 @@ const ROLES = [
   { value: 'ADMIN', label: 'Quản trị' },
 ]
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
+const GENDERS = [
+  { value: '', label: '-- Chọn --' },
+  { value: 'MALE', label: 'Nam' },
+  { value: 'FEMALE', label: 'Nữ' },
+  { value: 'OTHER', label: 'Khác' },
+]
+const TARGET_EXAMS = [
+  { value: '', label: '-- Chọn --' },
+  { value: 'THPT', label: 'Tốt nghiệp THPT' },
+  { value: 'DGNL_HCM', label: 'ĐGNL ĐHQG TP.HCM' },
+  { value: 'DGNL_HN', label: 'ĐGNL ĐHQG Hà Nội' },
+  { value: 'DGTD_BK', label: 'ĐGTD ĐH Bách khoa Hà Nội' },
+]
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth()
   const [params, setParams] = useSearchParams()
   const role = params.get('role') || ''
   const page = Math.max(0, Number(params.get('page')) || 0) // 0-based o URL, API dung 1-based
@@ -23,7 +39,13 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showCreate, setShowCreate] = useState(false)
+  const [editingUser, setEditingUser] = useState(null) // null = dong, object = user dang sua
   const [reloadTick, setReloadTick] = useState(0)
+  const [statusTogglingId, setStatusTogglingId] = useState(null)
+  const [statusError, setStatusError] = useState('')
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null) // null = dong, object = user dang cho xac nhan xoa
+  const [deletingId, setDeletingId] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +70,38 @@ export default function AdminUsersPage() {
     setReloadTick((t) => t + 1)
   }
 
+  const onEdited = () => {
+    setEditingUser(null)
+    setReloadTick((t) => t + 1)
+  }
+
+  const onToggleStatus = async (u) => {
+    setStatusTogglingId(u.id)
+    setStatusError('')
+    try {
+      await userApi.updateStatus(u.id, !u.isActive)
+      setReloadTick((t) => t + 1)
+    } catch (err) {
+      setStatusError(getErrorMessage(err))
+    } finally {
+      setStatusTogglingId(null)
+    }
+  }
+
+  const onConfirmDeleteUser = async () => {
+    setDeletingId(confirmDeleteUser.id)
+    setDeleteError('')
+    try {
+      await userApi.remove(confirmDeleteUser.id)
+      setConfirmDeleteUser(null)
+      setReloadTick((t) => t + 1)
+    } catch (err) {
+      setDeleteError(getErrorMessage(err))
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -68,6 +122,7 @@ export default function AdminUsersPage() {
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
+      {statusError && <div className="alert alert--error">{statusError}</div>}
 
       <div className="card admin-panel">
         <table className="table">
@@ -78,30 +133,49 @@ export default function AdminUsersPage() {
               <th>SĐT</th>
               <th>Lớp</th>
               <th>Vai trò</th>
+              <th>Trạng thái</th>
               <th>Ngày tham gia</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             {loading && !data ? (
-              <tr><td colSpan={6} className="table__empty">Đang tải...</td></tr>
+              <tr><td colSpan={8} className="table__empty">Đang tải...</td></tr>
             ) : data?.items.length === 0 ? (
-              <tr><td colSpan={6} className="table__empty">Không có người dùng nào</td></tr>
+              <tr><td colSpan={8} className="table__empty">Không có người dùng nào</td></tr>
             ) : (
-              data?.items.map((u) => (
-                <tr key={u.id}>
-                  <td>
-                    <div className="table-user-cell">
-                      <Avatar user={u} size={32} />
-                      <span>{u.fullName}</span>
-                    </div>
-                  </td>
-                  <td>{u.email}</td>
-                  <td>{u.phone || '—'}</td>
-                  <td>{u.grade || '—'}</td>
-                  <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
-                  <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
-                </tr>
-              ))
+              data?.items.map((u) => {
+                const isSelf = u.id === currentUser?.id
+                return (
+                  <tr key={u.id}>
+                    <td>
+                      <div className="table-user-cell">
+                        <Avatar user={u} size={32} />
+                        <span>{u.fullName}</span>
+                      </div>
+                    </td>
+                    <td>{u.email}</td>
+                    <td>{u.phone || '—'}</td>
+                    <td>{u.grade || '—'}</td>
+                    <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                    <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
+                    <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                    <td className="table__actions">
+                      <button className="table-action-btn" onClick={() => setEditingUser(u)}>
+                        Sửa
+                      </button>
+                      <button className="table-action-btn" disabled={isSelf || statusTogglingId === u.id}
+                        onClick={() => onToggleStatus(u)}>
+                        {statusTogglingId === u.id ? 'Đang lưu...' : u.isActive ? 'Khoá' : 'Mở khoá'}
+                      </button>
+                      <button className="table-action-btn table-action-btn--danger" disabled={isSelf}
+                        onClick={() => { setConfirmDeleteUser(u); setDeleteError('') }}>
+                        Xoá
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
@@ -113,6 +187,22 @@ export default function AdminUsersPage() {
       )}
 
       {showCreate && <CreateUserModal onClose={() => setShowCreate(false)} onCreated={onCreated} />}
+
+      {editingUser && (
+        <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} onSaved={onEdited} />
+      )}
+
+      {confirmDeleteUser && (
+        <ConfirmDialog
+          title="Xoá người dùng"
+          message={`Xoá tài khoản "${confirmDeleteUser.fullName}" (${confirmDeleteUser.email})? Hành động này không thể hoàn tác.`}
+          confirmLabel="Xoá người dùng"
+          loading={deletingId === confirmDeleteUser.id}
+          error={deleteError}
+          onConfirm={onConfirmDeleteUser}
+          onCancel={() => { setConfirmDeleteUser(null); setDeleteError('') }}
+        />
+      )}
     </div>
   )
 }
@@ -187,6 +277,152 @@ function CreateUserModal({ onClose, onCreated }) {
           <button type="button" className="btn btn--ghost" onClick={onClose}>Hủy</button>
           <button type="submit" className="btn btn--primary" disabled={saving}>
             {saving ? 'Đang tạo...' : 'Tạo tài khoản'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+const toEditForm = (u) => ({
+  fullName: u.fullName || '',
+  phone: u.phone || '',
+  role: u.role || 'STUDENT',
+  birthDate: u.birthDate || '',
+  gender: u.gender || '',
+  grade: u.grade ? String(u.grade) : '',
+  school: u.school || '',
+  province: u.province || '',
+  targetExam: u.targetExam || '',
+})
+
+function EditUserModal({ user, onClose, onSaved }) {
+  const [form, setForm] = useState(() => toEditForm(user))
+  const [errors, setErrors] = useState({})
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value })
+    setErrors({ ...errors, [e.target.name]: undefined })
+  }
+
+  const onSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    const errs = {}
+    if (!form.fullName.trim()) errs.fullName = 'Vui lòng nhập họ tên'
+    setErrors(errs)
+    if (Object.keys(errs).length) return
+
+    setSaving(true)
+    try {
+      await userApi.adminUpdate(user.id, {
+        ...form,
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim() || null,
+        birthDate: form.birthDate || null,
+        gender: form.gender || null,
+        grade: form.grade ? Number(form.grade) : null,
+        school: form.school.trim() || null,
+        province: form.province.trim() || null,
+        targetExam: form.targetExam || null,
+      })
+      onSaved()
+    } catch (err) {
+      setErrors(getFieldErrors(err))
+      setError(getErrorMessage(err))
+      setSaving(false)
+    }
+  }
+
+  const err = (name) => errors[name] && <span className="field-error">{errors[name]}</span>
+  const cls = (name) => `input ${errors[name] ? 'input--error' : ''}`
+
+  return (
+    <Modal title={`Sửa thông tin: ${user.fullName}`} onClose={onClose}>
+      <form onSubmit={onSubmit} noValidate>
+        {error && <div className="alert alert--error">{error}</div>}
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="fullName">Họ và tên *</label>
+            <input id="fullName" name="fullName" className={cls('fullName')} value={form.fullName}
+              onChange={onChange} autoFocus />
+            {err('fullName')}
+          </div>
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input id="email" className="input" value={user.email} disabled />
+          </div>
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="phone">Số điện thoại</label>
+            <input id="phone" name="phone" type="tel" className={cls('phone')} value={form.phone}
+              onChange={onChange} placeholder="0912345678" />
+            {err('phone')}
+          </div>
+          <div className="form-group">
+            <label htmlFor="role">Vai trò</label>
+            <select id="role" name="role" className="input" value={form.role} onChange={onChange}>
+              <option value="STUDENT">Học sinh</option>
+              <option value="ADMIN">Quản trị</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="birthDate">Ngày sinh</label>
+            <input id="birthDate" name="birthDate" type="date" className={cls('birthDate')}
+              value={form.birthDate} onChange={onChange} />
+            {err('birthDate')}
+          </div>
+          <div className="form-group">
+            <label htmlFor="gender">Giới tính</label>
+            <select id="gender" name="gender" className="input" value={form.gender} onChange={onChange}>
+              {GENDERS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="grade">Lớp</label>
+            <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
+              <option value="">-- Chọn --</option>
+              <option value="10">Lớp 10</option>
+              <option value="11">Lớp 11</option>
+              <option value="12">Lớp 12</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="targetExam">Mục tiêu thi</label>
+            <select id="targetExam" name="targetExam" className="input" value={form.targetExam} onChange={onChange}>
+              {TARGET_EXAMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="school">Trường THPT</label>
+            <input id="school" name="school" className={cls('school')} value={form.school}
+              onChange={onChange} placeholder="VD: THPT Nguyễn Thị Minh Khai" />
+            {err('school')}
+          </div>
+          <div className="form-group">
+            <label htmlFor="province">Tỉnh / Thành phố</label>
+            <input id="province" name="province" className="input" value={form.province} onChange={onChange} />
+          </div>
+        </div>
+
+        <div className="form-actions">
+          <button type="button" className="btn btn--ghost" onClick={onClose}>Hủy</button>
+          <button type="submit" className="btn btn--primary" disabled={saving}>
+            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
           </button>
         </div>
       </form>

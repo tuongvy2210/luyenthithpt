@@ -1,0 +1,8 @@
+$kind: http-request
+name: 'Delete Subject (Admin)'
+order: 4000
+method: DELETE
+url: '{{base_url}}/api/subjects/TOAN'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

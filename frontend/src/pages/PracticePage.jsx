@@ -74,7 +74,7 @@ export default function PracticePage() {
         <div className="empty-state">
           <div className="empty-state__icon">📝</div>
           <p>Bạn chưa làm bài nào. Vào kho đề thi để bắt đầu luyện tập nhé.</p>
-          <Link to="/kho-de-thi" className="btn btn--primary">Đến kho đề thi</Link>
+          <Link to="/exams" className="btn btn--primary">Đến kho đề thi</Link>
         </div>
       ) : (
         <>
@@ -129,7 +129,7 @@ function AttemptRow({ attempt: a }) {
     <div className="practice-row">
       <div className="practice-row__main">
         <span className="tag tag--muted">{a.subjectName}</span>
-        <Link to={`/de-thi/${a.examId}`} className="practice-row__title">{a.examTitle}</Link>
+        <Link to={`/exams/${a.examId}`} className="practice-row__title">{a.examTitle}</Link>
         <span className="practice-row__date">
           {submittedAt.toLocaleDateString('vi-VN')} · {submittedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
         </span>
@@ -144,7 +144,7 @@ function AttemptRow({ attempt: a }) {
           <span>{minutes}p{String(seconds).padStart(2, '0')}s</span>
         </div>
       </div>
-      <Link to={`/de-thi/${a.examId}/ket-qua/${a.attemptId}`} className="btn btn--ghost btn--sm">
+      <Link to={`/exams/${a.examId}/results/${a.attemptId}`} className="btn btn--ghost btn--sm">
         Xem lại
       </Link>
     </div>

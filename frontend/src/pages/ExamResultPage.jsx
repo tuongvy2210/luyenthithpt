@@ -21,7 +21,7 @@ export default function ExamResultPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to={`/de-thi/${id}`} className="btn btn--ghost">← Về trang đề thi</Link>
+        <Link to={`/exams/${id}`} className="btn btn--ghost">← Về trang đề thi</Link>
       </div>
     )
   }
@@ -59,8 +59,8 @@ export default function ExamResultPage() {
         </div>
 
         <div className="exam-result__actions">
-          <Link to={`/de-thi/${id}`} className="btn btn--ghost">Làm lại đề này</Link>
-          <Link to="/kho-de-thi" className="btn btn--ghost">Về kho đề thi</Link>
+          <Link to={`/exams/${id}`} className="btn btn--ghost">Làm lại đề này</Link>
+          <Link to="/exams" className="btn btn--ghost">Về kho đề thi</Link>
           <button className="btn btn--primary" onClick={() => setShowReview((s) => !s)}>
             {showReview ? 'Ẩn lời giải chi tiết' : 'Xem lời giải chi tiết'}
           </button>

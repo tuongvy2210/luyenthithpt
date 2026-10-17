@@ -7,22 +7,39 @@ const SHEET_I = 'PhanI_TracNghiem'
 const SHEET_II = 'PhanII_DungSai'
 const SHEET_III = 'PhanIII_TraLoiNgan'
 
-const HEADER_I = ['STT', 'Nội dung câu hỏi', 'Phương án A', 'Phương án B', 'Phương án C', 'Phương án D', 'Đáp án đúng (A/B/C/D)']
-const HEADER_II = ['STT', 'Nội dung câu hỏi (đoạn dẫn)', 'Ý a)', 'Đúng/Sai a', 'Ý b)', 'Đúng/Sai b', 'Ý c)', 'Đúng/Sai c', 'Ý d)', 'Đúng/Sai d']
-const HEADER_III = ['STT', 'Nội dung câu hỏi', 'Đáp án']
+// Cot Chu de + Do kho o cuoi moi sheet: can thiet de sau nay tinh Topic Mastery /
+// Learning Analytics theo tung chu de (xem Dac_ta_yeu_cau_AI...). BE hien chua luu
+// 2 truong nay, nhung FE van gui kem trong source de san sang khi BE bo sung.
+const DIFFICULTY_LABELS = ['Dễ', 'Trung bình', 'Khó']
+const DIFFICULTY_CODES = { 'dễ': 'EASY', de: 'EASY', 'trung bình': 'MEDIUM', 'trung binh': 'MEDIUM', khó: 'HARD', kho: 'HARD' }
 
-const SAMPLE_I = [1, 'Số nào sau đây là số nguyên tố?', '4', '6', '7', '9', 'C']
-const SAMPLE_II = [1, 'Cho hình chữ nhật ABCD có AB = 4, AD = 6.', 'AB = CD', 'Đúng', 'AC = BD', 'Đúng', 'AB song song CD', 'Đúng', 'Chu vi ABCD bằng 24', 'Sai']
-const SAMPLE_III = [1, 'Tính giá trị biểu thức 2 + 3 x 4', '14']
+const TAIL_HEADER = ['Chủ đề', 'Độ khó (Dễ/Trung bình/Khó)']
+
+const HEADER_I = ['STT', 'Nội dung câu hỏi', 'Phương án A', 'Phương án B', 'Phương án C', 'Phương án D', 'Đáp án đúng (A/B/C/D)', ...TAIL_HEADER]
+const HEADER_II = ['STT', 'Nội dung câu hỏi (đoạn dẫn)', 'Ý a)', 'Đúng/Sai a', 'Ý b)', 'Đúng/Sai b', 'Ý c)', 'Đúng/Sai c', 'Ý d)', 'Đúng/Sai d', ...TAIL_HEADER]
+const HEADER_III = ['STT', 'Nội dung câu hỏi', 'Đáp án', ...TAIL_HEADER]
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D']
 
-export async function downloadTemplate() {
+function sampleTopic(topics) {
+  return topics[0] || '(tên chủ đề, xem ở trang Quản lý chủ đề)'
+}
+
+/**
+ * Tai file mau Excel. Neu truyen vao danh sach ten chu de cua mon (topics), dong vi du
+ * se dung dung 1 ten chu de that de nguoi dien de doi chieu, thay vi placeholder chung chung.
+ */
+export async function downloadTemplate(topics = []) {
   const XLSX = await import('xlsx')
+  const t = sampleTopic(topics)
+  const sampleI = [1, 'Số nào sau đây là số nguyên tố?', '4', '6', '7', '9', 'C', t, 'Dễ']
+  const sampleII = [1, 'Cho hình chữ nhật ABCD có AB = 4, AD = 6.', 'AB = CD', 'Đúng', 'AC = BD', 'Đúng', 'AB song song CD', 'Đúng', 'Chu vi ABCD bằng 24', 'Sai', t, 'Trung bình']
+  const sampleIII = [1, 'Tính giá trị biểu thức 2 + 3 x 4', '14', t, 'Khó']
+
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_I, SAMPLE_I]), SHEET_I)
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_II, SAMPLE_II]), SHEET_II)
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_III, SAMPLE_III]), SHEET_III)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_I, sampleI]), SHEET_I)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_II, sampleII]), SHEET_II)
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_III, sampleIII]), SHEET_III)
   XLSX.writeFile(wb, 'mau-nhap-cau-hoi-de-thi.xlsx')
 }
 
@@ -43,6 +60,24 @@ function rowsOf(XLSX, workbook, sheetName) {
   return rows.slice(1).filter((r) => r.some((c) => cell(c) !== ''))
 }
 
+/** Kiem tra cot Chu de/Do kho, tra ve { topicName, difficulty } hoac day loi vao `errors` */
+function parseTail(topicRaw, difficultyRaw, label, topics, errors) {
+  const topicName = cell(topicRaw)
+  if (!topicName) {
+    errors.push(`${label}: thiếu chủ đề`)
+  } else if (topics.length > 0 && !topics.some((t) => t.toLowerCase() === topicName.toLowerCase())) {
+    errors.push(`${label}: chủ đề "${topicName}" chưa có trong danh sách chủ đề của môn này (xem trang Quản lý chủ đề)`)
+  }
+
+  const difficultyLabel = cell(difficultyRaw)
+  const difficulty = DIFFICULTY_CODES[difficultyLabel.toLowerCase()]
+  if (!difficulty) {
+    errors.push(`${label}: cột "Độ khó" phải là một trong: ${DIFFICULTY_LABELS.join(', ')}`)
+  }
+
+  return { topicName, difficulty: difficulty || null }
+}
+
 /**
  * Doc file Excel upload tu input[type=file] -> workbook cua thu vien xlsx.
  */
@@ -55,9 +90,11 @@ export async function readWorkbookFile(file) {
 /**
  * Parse workbook theo dung dinh dang mau (3 sheet co dinh) thanh "source" co cau truc
  * giong het toanQuestionSource() trong examApi.js (de dung chung ham build ngan hang cau hoi).
+ * `topics`: danh sach ten chu de hop le cua mon dang chon (tu topicApi.list), dung de doi chieu
+ * cot "Chủ đề" - truyen mang rong thi bo qua buoc doi chieu nay (chi kiem co dien hay khong).
  * Tra ve { errors: [] } neu hop le, kem "source"; neu co loi thi tra ve { errors: [...] } khong co source.
  */
-export async function parseExamWorkbook(workbook) {
+export async function parseExamWorkbook(workbook, topics = []) {
   const XLSX = await import('xlsx')
   const errors = []
   const rowsI = rowsOf(XLSX, workbook, SHEET_I)
@@ -74,19 +111,21 @@ export async function parseExamWorkbook(workbook) {
   if (rowsIII.length !== 6) errors.push(`Phần III cần đúng 6 câu, file hiện có ${rowsIII.length} câu`)
 
   const I = rowsI.map((r, idx) => {
-    const [, content, a, b, c, d, correctLetter] = r
+    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw] = r
     const correctIdx = OPTION_KEYS.indexOf(cell(correctLetter).toUpperCase())
     if (!cell(content)) errors.push(`Phần I, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     if (correctIdx === -1) errors.push(`Phần I, câu ${idx + 1}: cột "Đáp án đúng" phải là A, B, C hoặc D`)
-    return { content: cell(content), options: [a, b, c, d].map(cell), correct: correctIdx }
+    const tail = parseTail(topicRaw, difficultyRaw, `Phần I, câu ${idx + 1}`, topics, errors)
+    return { content: cell(content), options: [a, b, c, d].map(cell), correct: correctIdx, ...tail }
   })
 
   const II = rowsII.map((r, idx) => {
-    const [, content, ta, ca, tb, cb, tc, cc, td, cd] = r
+    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw] = r
     if (!cell(content)) errors.push(`Phần II, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     ;[ta, tb, tc, td].forEach((t, i) => {
       if (!cell(t)) errors.push(`Phần II, câu ${idx + 1}, ý ${'abcd'[i]}): thiếu nội dung`)
     })
+    const tail = parseTail(topicRaw, difficultyRaw, `Phần II, câu ${idx + 1}`, topics, errors)
     return {
       content: cell(content),
       statements: [
@@ -95,14 +134,16 @@ export async function parseExamWorkbook(workbook) {
         { text: cell(tc), correct: toBool(cc) },
         { text: cell(td), correct: toBool(cd) },
       ],
+      ...tail,
     }
   })
 
   const III = rowsIII.map((r, idx) => {
-    const [, content, answer] = r
+    const [, content, answer, topicRaw, difficultyRaw] = r
     if (!cell(content)) errors.push(`Phần III, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     if (!cell(answer)) errors.push(`Phần III, câu ${idx + 1}: thiếu đáp án`)
-    return { content: cell(content), answer: cell(answer) }
+    const tail = parseTail(topicRaw, difficultyRaw, `Phần III, câu ${idx + 1}`, topics, errors)
+    return { content: cell(content), answer: cell(answer), ...tail }
   })
 
   if (errors.length) return { errors }

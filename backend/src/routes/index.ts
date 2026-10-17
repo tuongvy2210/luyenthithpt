@@ -9,6 +9,8 @@ import subjectRoutes from './subject.routes';
 import examRoutes from './exam.routes';
 import attemptRoutes from './attempt.routes';
 import adminRoutes from './admin.routes';
+import topicRoutes from './topic.routes';
+import learningRoutes from './learning.routes';
 
 const router = Router();
 
@@ -24,8 +26,10 @@ router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/mail', mailRoutes);
 router.use('/subjects', subjectRoutes);
+router.use('/topics', topicRoutes);
 router.use('/exams', examRoutes);
 router.use('/attempts', attemptRoutes);
 router.use('/admin', adminRoutes);
+router.use('/learning', learningRoutes);
 
 export default router;

@@ -19,25 +19,28 @@ import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
 import ExamResultPage from './pages/ExamResultPage'
+import LearningAnalyticsPage from './pages/LearningAnalyticsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
 import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
+import AdminTopicsPage from './pages/admin/AdminTopicsPage'
+import GoogleCallbackPage from './pages/GoogleCallbackPage'
 
 export default function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
   // Man hinh lam bai va khu vuc quan tri an header/footer cua site cong khai
-  const isTakingExam = location.pathname.endsWith('/lam-bai')
-  const isAdminArea = location.pathname.startsWith('/quan-tri')
+  const isTakingExam = location.pathname.endsWith('/take')
+  const isAdminArea = location.pathname.startsWith('/admin')
   const hideSiteChrome = isTakingExam || isAdminArea
 
   // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh.
   // Dieu huong bang effect (khong return som o day) de khong lam mat trang (header/nen) khi chuyen huong,
   // tranh hien tuong "chop trang" luc tai lai trang hoac dang nhap xong.
   useEffect(() => {
-    if (isAdmin && !isAdminArea) navigate('/quan-tri', { replace: true })
+    if (isAdmin && !isAdminArea) navigate('/admin', { replace: true })
   }, [isAdmin, isAdminArea, navigate])
 
   return (
@@ -46,27 +49,30 @@ export default function App() {
       <main className="main">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/kho-de-thi" element={<ExamListPage />} />
-          <Route path="/de-thi/:id" element={<ExamDetailPage />} />
+          <Route path="/exams" element={<ExamListPage />} />
+          <Route path="/exams/:id" element={<ExamDetailPage />} />
+          <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
           <Route element={<GuestRoute />}>
-            <Route path="/dang-nhap" element={<LoginPage />} />
-            <Route path="/dang-ky" element={<RegisterPage />} />
-            <Route path="/xac-thuc-otp" element={<VerifyOtpPage />} />
-            <Route path="/quen-mat-khau" element={<ForgotPasswordPage />} />
-            <Route path="/dat-lai-mat-khau" element={<ResetPasswordPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/verify-otp" element={<VerifyOtpPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/ho-so" element={<ProfilePage />} />
-            <Route path="/luyen-tap" element={<PracticePage />} />
-            <Route path="/de-thi/:id/lam-bai" element={<ExamTakingPage />} />
-            <Route path="/de-thi/:id/ket-qua/:attemptId" element={<ExamResultPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/practice" element={<PracticePage />} />
+            <Route path="/analytics" element={<LearningAnalyticsPage />} />
+            <Route path="/exams/:id/take" element={<ExamTakingPage />} />
+            <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
           </Route>
           <Route element={<AdminRoute />}>
-            <Route path="/quan-tri" element={<AdminLayout />}>
+            <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboardPage />} />
-              <Route path="nguoi-dung" element={<AdminUsersPage />} />
-              <Route path="de-thi" element={<AdminExamsPage />} />
-              <Route path="mon-hoc" element={<AdminSubjectsPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="exams" element={<AdminExamsPage />} />
+              <Route path="subjects" element={<AdminSubjectsPage />} />
+              <Route path="topics" element={<AdminTopicsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

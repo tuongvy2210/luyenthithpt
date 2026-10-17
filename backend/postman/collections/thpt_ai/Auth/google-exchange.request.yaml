@@ -1,0 +1,14 @@
+$kind: http-request
+name: Google Exchange
+order: 13000
+method: POST
+url: '{{base_url}}/api/auth/google/exchange'
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "one_time_code_from_google_callback"
+    }

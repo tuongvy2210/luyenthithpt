@@ -23,7 +23,7 @@ export default function ForgotPasswordPage() {
     setLoading(true)
     try {
       await forgotPassword(email.trim())
-      navigate('/dat-lai-mat-khau', { state: { email: email.trim() } })
+      navigate('/reset-password', { state: { email: email.trim() } })
     } catch (err) {
       setFieldError(getFieldErrors(err).email || '')
       setError(getErrorMessage(err))
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
           </form>
 
           <p className="auth-switch">
-            <Link to="/dang-nhap">← Quay lại đăng nhập</Link>
+            <Link to="/login">← Quay lại đăng nhập</Link>
           </p>
         </div>
       </div>

@@ -1,21 +1,8 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/me"
-method: PUT
+name: Get Me
+order: 9000
+method: GET
+url: '{{base_url}}/api/auth/me'
 headers:
-  Authorization: "{{bearer_token_0v8d}}"
-  Content-Type: application/json
-body:
-  type: json
-  content: "{\r
-
-    \  \"fullName\": \"Nguyễn Văn A (Cập Nhật)\",\r
-
-    \  \"targetScore\": 9.0,\r
-
-    \  \"examDate\": \"2026-06-25\",\r
-
-    \  \"studyHoursPerWeek\": 20\r
-
-    }\r\n"
-order: 4455311061164589
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

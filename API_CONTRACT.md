@@ -471,6 +471,7 @@ Response **200**:
 ```
 
 Mỗi phần tử là bản tóm tắt (không kèm `parts`/đáp án chi tiết) — xem chi tiết từng lượt thì gọi tiếp `GET /api/attempts/{attemptId}`.
+`avgPercent`/`bestPercent` ở API thống kê bên dưới cũng tính từ cùng nguồn dữ liệu này.
 
 ## GET `/api/attempts/me/stats` – Thống kê luyện tập tổng quan
 
@@ -489,12 +490,16 @@ Response **200**:
 }
 ```
 
-# Quản trị đề thi (đề xuất từ FE – ưu tiên thấp, FE đang chạy mock)
+- `avgPercent`/`bestPercent`: phần trăm điểm (`score/totalScore`) trung bình và cao nhất, làm tròn số nguyên.
+- `bySubject`: sắp xếp giảm dần theo `count`, FE lấy phần tử đầu làm "Môn luyện nhiều nhất".
+- Chưa làm bài nào thì trả về `{ "totalAttempts": 0, "avgPercent": 0, "bestPercent": 0, "bySubject": [] }`.
 
-Trang "Quản lý đề thi" trong khu vực `/quan-tri` (chỉ role `ADMIN` vào được, dùng lại `authorize('ADMIN')`
-đã có sẵn). Toàn bộ phần này **hiện tại hoàn toàn mock phía FE** vì BE chưa có bảng lưu đề thi/câu hỏi —
-không khẩn cấp, làm sau khi rảnh. Quản lý người dùng (danh sách + tạo tài khoản) thì đã dùng thẳng
-`GET /api/users` và `POST /api/users` có sẵn, không cần thêm gì.
+# Quản trị đề thi (BE đã làm xong – FE đang dùng API thật)
+
+Trang "Quản lý đề thi" trong khu vực `/admin` (chỉ role `ADMIN` vào được). Các API bên dưới **BE đã
+triển khai và FE đã chuyển sang dùng thật**, không còn mock nữa. Quản lý người dùng (danh sách, tạo,
+sửa, khoá/mở khoá, xoá) cũng đã dùng `GET/POST/PUT /api/users`, `PATCH /api/users/{id}/status`,
+`DELETE /api/users/{id}` có sẵn.
 
 ## GET `/api/admin/stats` – Số liệu tổng quan cho Dashboard admin
 
@@ -534,9 +539,149 @@ Response **200**: `ExamSummary` sau khi cập nhật.
 
 Response **200**: `{ "message": "Đã xoá đề thi" }`. Lỗi **404** nếu `id` không tồn tại.
 
-Lưu ý: 3 API tạo/sửa/xoá ở trên chỉ đổi **thông tin đề** (tiêu đề, môn, lớp, loại đề, thời lượng, mô tả),
-chưa bao gồm soạn/sửa nội dung từng câu hỏi bên trong đề — phần đó để sau nếu cần, hiện FE chưa có giao diện.
+Lưu ý: 3 API tạo/sửa/xoá ở trên chỉ đổi **thông tin đề** (tiêu đề, môn, lớp, loại đề, thời lượng, mô tả).
+Soạn/sửa nội dung từng câu hỏi bên trong đề dùng API riêng bên dưới.
 
-- `avgPercent`/`bestPercent`: phần trăm điểm (`score/totalScore`) trung bình và cao nhất, làm tròn số nguyên.
-- `bySubject`: sắp xếp giảm dần theo `count`, FE lấy phần tử đầu làm "Môn luyện nhiều nhất".
-- Chưa làm bài nào thì trả về `{ "totalAttempts": 0, "avgPercent": 0, "bestPercent": 0, "bySubject": [] }`.
+## POST `/api/exams/{id}/questions/import` – Nhập/thay toàn bộ câu hỏi của 1 đề (ADMIN)
+
+FE cho admin tải lên 1 file Excel (mẫu 3 sheet `PhanI_TracNghiem`/`PhanII_DungSai`/`PhanIII_TraLoiNgan`),
+tự parse ở trình duyệt rồi gửi JSON đã parse sẵn lên — **không gửi file** (không phải `multipart/form-data`).
+
+Request:
+```json
+{
+  "I": [ { "content": "...", "options": ["...", "...", "...", "..."], "correct": 2, "topicName": "Hàm số", "difficulty": "EASY" } ],
+  "II": [ { "content": "...", "statements": [ { "text": "...", "correct": true }, ... ], "topicName": "Mũ - Logarit", "difficulty": "MEDIUM" } ],
+  "III": [ { "content": "...", "answer": "10", "topicName": "Hàm số", "difficulty": "HARD" } ]
+}
+```
+
+- Phần I: `options` mảng 4 chuỗi (ứng với A/B/C/D theo thứ tự), `correct` là **số thứ tự đáp án đúng** (0=A, 1=B, 2=C, 3=D).
+- Phần II: `statements` mảng 4 object `{ text, correct }` ứng với ý a/b/c/d theo thứ tự, `correct` là boolean (Đúng/Sai).
+- Phần III: `answer` là chuỗi đáp án.
+- Gọi lại API này sẽ **thay thế toàn bộ** câu hỏi cũ của đề bằng bộ câu hỏi mới gửi lên (không phải thêm nối tiếp).
+- `topicName`/`difficulty` (`EASY`/`MEDIUM`/`HARD`): **mới thêm, BE hiện chưa lưu 2 trường này** — xem phần "Quản lý chủ đề" bên dưới để biết lý do và việc cần làm.
+
+Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Lỗi **400** nếu thiếu đủ 12/4/6 câu hoặc thiếu nội dung/đáp án ở câu nào đó.
+
+---
+
+# Quản lý chủ đề (đề xuất từ FE – nền tảng bắt buộc cho phần AI, ưu tiên cao)
+
+Theo tài liệu `Dac_ta_yeu_cau_AI_he_thong_ho_tro_hoc_tap_THPT.md` ở gốc repo, toàn bộ phần AI (Topic
+Mastery, phát hiện điểm yếu, Recommendation Engine, Learning Path...) đều cần biết **mỗi câu hỏi thuộc
+chủ đề nào và độ khó bao nhiêu**, không chỉ biết thuộc môn nào. Hiện bảng `questions` chưa có 2 trường
+này, và chưa có khái niệm "chủ đề" trong DB — đây là việc cần làm trước khi bắt đầu bất kỳ phần
+Analytics/AI nào.
+
+FE đã dựng sẵn giao diện "Quản lý chủ đề" (`/admin/topics`) chạy tạm trên dữ liệu mẫu (biến JS trong
+trình duyệt, mất khi tải lại trang) để demo và làm cơ sở thiết kế API. Cần BE làm:
+
+## 1. Bảng `topics` (mới)
+
+Tối thiểu: `id`, `subject_code` (khoá ngoại tới `subjects.code`), `name`, `created_at`. Một môn có nhiều
+chủ đề; tên chủ đề không trùng trong cùng 1 môn.
+
+## 2. Thêm cột vào bảng `questions` (đã có)
+
+- `topic_id` (khoá ngoại tới `topics.id`, có thể `NULL` cho câu hỏi cũ chưa gắn chủ đề).
+- `difficulty` ENUM(`EASY`, `MEDIUM`, `HARD`), có thể `NULL` cho câu hỏi cũ.
+
+## Đối tượng `Topic`
+
+```json
+{ "id": 1, "subjectCode": "TOAN", "name": "Hàm số" }
+```
+
+## GET `/api/topics?subject=TOAN` – Danh sách chủ đề theo môn (công khai)
+
+Query `subject` optional (không truyền thì trả hết chủ đề mọi môn). Response **200**: mảng `Topic`.
+
+## POST `/api/topics` – Tạo chủ đề mới (ADMIN)
+
+Request: `{ "subjectCode": "TOAN", "name": "Mũ - Logarit" }`. Lỗi **400** nếu thiếu `name`/`subjectCode`
+hoặc trùng tên chủ đề trong cùng môn.
+Response **201**: `Topic` vừa tạo.
+
+## PUT `/api/topics/{id}` – Sửa tên chủ đề (ADMIN)
+
+Request: `{ "name": "..." }` (không cho sửa `subjectCode` — xoá tạo lại nếu gắn nhầm môn).
+Response **200**: `Topic` sau khi cập nhật.
+
+## DELETE `/api/topics/{id}` – Xoá chủ đề (ADMIN)
+
+Response **200**: `{ "message": "Đã xoá chủ đề" }`. Nên chặn xoá nếu đang có câu hỏi gắn `topic_id` này
+(giống cách `DELETE /api/subjects/{code}` đang chặn xoá môn còn đề thi), trả lỗi **400** kèm số câu hỏi
+liên quan.
+
+## Cập nhật `POST /api/exams/{id}/questions/import`
+
+Mỗi câu trong `I`/`II`/`III` đã có thêm `topicName` (chuỗi, tên chủ đề) và `difficulty`
+(`EASY`/`MEDIUM`/`HARD`) — xem ví dụ request ở mục import phía trên. BE cần: tra `topicName` ra
+`topic_id` theo đúng `subject_code` của đề (nếu không khớp chủ đề nào → lỗi **400**, không tự tạo chủ đề
+mới), rồi lưu `topic_id` + `difficulty` vào từng dòng `questions`.
+
+## Gợi ý thêm (không gấp, nhưng nên biết trước)
+
+Để tính `Average Response Time` theo chủ đề (mục 6 trong đặc tả AI), bảng `attempt_answers` nên có thêm
+cột thời gian trả lời **theo từng câu**, vì hiện chỉ có `duration_seconds` tổng của cả lượt làm bài
+(bảng `exam_attempts`), không đủ chi tiết để tính theo chủ đề.
+
+---
+
+# Learning Analytics (đề xuất từ FE – làm sau khi xong "Quản lý chủ đề" ở trên)
+
+Đây là 2 API đúng tên gợi ý ở mục 14 của đặc tả AI, thuộc Phase 3 trong lộ trình (mục 17). **Phụ thuộc
+hoàn toàn vào phần "Quản lý chủ đề"** ở trên — chỉ làm được sau khi `questions` đã có `topic_id` và có
+đủ dữ liệu `attempt_answers` gắn với câu hỏi đã phân loại chủ đề.
+
+Công thức tính **không dùng ML**, chỉ là rule-based tầng 1 theo đúng mục 8 của đặc tả:
+
+```
+accuracy(chủ đề) = số câu trả lời đúng thuộc chủ đề / tổng số câu đã làm thuộc chủ đề  × 100
+mastery < 50%        → level = WEAK,        levelLabel = "Ưu tiên cao"
+50% ≤ mastery < 70%  → level = DEVELOPING,  levelLabel = "Cần củng cố"
+mastery ≥ 70%        → level = STRONG,      levelLabel = "Duy trì"
+```
+
+Gợi ý truy vấn: `GROUP BY topic_id` trên bảng `attempt_answers JOIN questions` (lọc theo `user_id` và
+`subject_code` của đề), tính `AVG(is_correct) * 100`.
+
+FE đã dựng sẵn trang "Phân tích học tập" (`/analytics`, cần đăng nhập) chạy trên dữ liệu mẫu để demo
+giao diện trong lúc chờ API thật.
+
+## Đối tượng `TopicMastery`
+
+```json
+{ "topicId": 2, "topicName": "Mũ - Logarit", "accuracy": 37, "level": "WEAK", "levelLabel": "Ưu tiên cao" }
+```
+
+## GET `/api/learning/analytics?subject=TOAN` – Phân tích năng lực theo môn (cần đăng nhập)
+
+Chỉ tính trên dữ liệu làm bài của chính người gọi (giống cách `/api/attempts/me` đang làm). Query
+`subject` bắt buộc.
+
+Response **200**:
+```json
+{
+  "subjectCode": "TOAN",
+  "avgAccuracy": 58,
+  "topicMastery": [ { "...": "mảng TopicMastery, sắp xếp tăng dần theo accuracy" } ],
+  "difficultyPerformance": [
+    { "difficulty": "EASY", "label": "Dễ", "accuracy": 82 },
+    { "difficulty": "MEDIUM", "label": "Trung bình", "accuracy": 55 },
+    { "difficulty": "HARD", "label": "Khó", "accuracy": 30 }
+  ],
+  "weakTopics": [ { "...": "subset của topicMastery, chỉ gồm level=WEAK" } ]
+}
+```
+
+Chủ đề chưa có lượt làm bài nào thì bỏ qua (không trả `accuracy: 0` gây hiểu nhầm là yếu — đơn giản là
+chưa đủ dữ liệu để đánh giá).
+
+## GET `/api/learning/weak-topics?subject=TOAN` – Danh sách chủ đề yếu (cần đăng nhập)
+
+Bản rút gọn của `weakTopics` ở trên, dùng cho widget nhỏ không cần tải cả phân tích đầy đủ.
+
+Response **200**: mảng `TopicMastery` (chỉ `level: "WEAK"`), sắp xếp tăng dần theo `accuracy`
+(yếu nhất lên đầu).

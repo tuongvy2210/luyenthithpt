@@ -1,0 +1,9 @@
+$kind: http-request
+name: Get Topics
+headers:
+  "": ""
+order: 1000
+method: GET
+url: "{{base_url}}/api/topics"
+queryParams:
+  subject: TOAN

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
+import GoogleButton from '../components/GoogleButton'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^0[35789][0-9]{8}$/
@@ -57,7 +58,8 @@ export default function RegisterPage() {
     if (!form.fullName.trim()) errs.fullName = 'Vui lòng nhập họ tên'
     if (!form.email.trim()) errs.email = 'Vui lòng nhập email'
     else if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Email không hợp lệ'
-    if (form.phone && !PHONE_RE.test(form.phone.trim())) errs.phone = 'Số điện thoại không hợp lệ'
+    if (!form.phone.trim()) errs.phone = 'Vui lòng nhập số điện thoại'
+    else if (!PHONE_RE.test(form.phone.trim())) errs.phone = 'Số điện thoại không hợp lệ'
     if (form.password.length < 6) errs.password = 'Mật khẩu phải có ít nhất 6 ký tự'
     if (form.confirmPassword !== form.password) errs.confirmPassword = 'Mật khẩu xác nhận không khớp'
     if (!form.agree) errs.agree = 'Bạn cần đồng ý với điều khoản sử dụng'
@@ -79,7 +81,7 @@ export default function RegisterPage() {
         password: form.password,
       })
       // Chua dang nhap ngay - phai nhap ma OTP gui qua email moi hoan tat dang ky
-      navigate('/xac-thuc-otp', { state: { email, from: location.state?.from } })
+      navigate('/verify-otp', { state: { email, from: location.state?.from } })
     } catch (err) {
       setErrors(getFieldErrors(err))
       setError(getErrorMessage(err))
@@ -139,7 +141,7 @@ export default function RegisterPage() {
             {field('fullName', 'Họ và tên', { placeholder: 'Nguyễn Văn A', autoFocus: true }, true)}
             {field('email', 'Email', { type: 'email', placeholder: 'example@gmail.com', autoComplete: 'email' }, true)}
 
-            {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' })}
+            {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' }, true)}
 
             {passwordField('password', 'Mật khẩu', 'Tối thiểu 6 ký tự', showPassword, setShowPassword)}
             {passwordField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', showConfirmPassword, setShowConfirmPassword)}
@@ -157,8 +159,11 @@ export default function RegisterPage() {
             </button>
           </form>
 
+          <div className="auth-divider">hoặc</div>
+          <GoogleButton label="Đăng ký với Google" onError={setError} />
+
           <p className="auth-switch">
-            Đã có tài khoản? <Link to="/dang-nhap" state={location.state}>Đăng nhập</Link>
+            Đã có tài khoản? <Link to="/login" state={location.state}>Đăng nhập</Link>
           </p>
         </div>
       </div>

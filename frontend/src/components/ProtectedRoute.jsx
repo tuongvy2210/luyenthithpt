@@ -8,7 +8,7 @@ export default function ProtectedRoute() {
 
   if (initializing) return <div className="page-loading">Đang tải...</div>
   if (!isAuthenticated) {
-    return <Navigate to="/dang-nhap" replace state={{ from: location.pathname }} />
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
   return <Outlet />
 }

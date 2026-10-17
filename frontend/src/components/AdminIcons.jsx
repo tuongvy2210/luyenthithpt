@@ -66,6 +66,15 @@ export function IconSubject(props) {
   )
 }
 
+export function IconTopic(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M11.5 3.5 20 12l-8.5 8.5L3 12V5a1.5 1.5 0 0 1 1.5-1.5h7z" />
+      <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 export function IconLogout(props) {
   return (
     <svg {...base} {...props}>

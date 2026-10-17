@@ -27,7 +27,7 @@ export default function VerifyOtpPage() {
   }, [])
 
   // Khong co email (vao thang trang nay khong qua dang ky) -> quay lai dang ky
-  if (!email) return <Navigate to="/dang-ky" replace />
+  if (!email) return <Navigate to="/register" replace />
 
   const onSubmit = async (e) => {
     e.preventDefault()

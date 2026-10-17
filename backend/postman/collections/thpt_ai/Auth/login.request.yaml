@@ -1,14 +1,25 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/login"
+name: Login
+order: 4000
 method: POST
+url: "{{base_url}}/api/auth/login"
+headers:
+  Content-Type: application/json
 body:
   type: json
-  content: "{\r
-
-    \  \"email\": \"thanhlklk909@gmail.com\",\r
-
-    \  \"password\": \"User@123\"\r
-
-    }\r\n"
-order: 3531991209657338
+  content: |-
+    {
+      "identifier": "admin@example.com",
+      "password": "Admin@12345"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const json = pm.response.json();
+      if (json.data && json.data.accessToken) {
+        pm.environment.set('bearer_token', json.data.accessToken);
+      }
+      if (json.data && json.data.refreshToken) {
+        pm.environment.set('refresh_token', json.data.refreshToken);
+      }
+    language: text/javascript

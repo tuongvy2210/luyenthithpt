@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
+import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
 import Modal from '../../components/Modal'
@@ -81,11 +82,6 @@ export default function AdminExamsPage() {
           <p className="page-subtitle">Tạo, chỉnh sửa và nhập câu hỏi cho các đề thi trong kho đề.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setEditingExam({})}>+ Thêm đề thi mới</button>
-      </div>
-
-      <div className="alert alert--info">
-        Backend hiện chưa có API tạo/sửa/xoá đề thi, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
-        các thay đổi ở đây <strong>không ảnh hưởng</strong> đến đề thi thật mà học sinh đang thấy ở Kho đề thi.
       </div>
 
       <form className="search-bar" onSubmit={onSearch}>
@@ -186,8 +182,9 @@ export default function AdminExamsPage() {
 }
 
 /** Chon + doc + validate file Excel, dung chung cho luc tao de va luc nhap lai cau hoi cho de co san.
- * Bao source=null ra ngoai khi chua co file/dang doc/file loi; chi bao source khac null khi file hop le. */
-function ExcelQuestionPicker({ source, onChange, onPendingChange }) {
+ * Bao source=null ra ngoai khi chua co file/dang doc/file loi; chi bao source khac null khi file hop le.
+ * `topics`: danh sach ten chu de hop le cua mon dang chon, dung de doi chieu cot "Chủ đề" trong file. */
+function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] }) {
   const [fileName, setFileName] = useState('')
   const [parseErrors, setParseErrors] = useState([])
   const [reading, setReading] = useState(false)
@@ -203,7 +200,7 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange }) {
     setReading(true)
     try {
       const workbook = await readWorkbookFile(file)
-      const result = await parseExamWorkbook(workbook)
+      const result = await parseExamWorkbook(workbook, topics)
       if (result.errors.length) {
         setParseErrors(result.errors)
         onPendingChange?.(true)
@@ -221,12 +218,23 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange }) {
 
   return (
     <div className="excel-picker">
+      {topics.length > 0 ? (
+        <div className="import-hint">
+          Chủ đề hợp lệ của môn này (gõ đúng tên vào cột "Chủ đề" trong Excel): {topics.join(', ')}.
+        </div>
+      ) : (
+        <div className="alert alert--info">
+          Môn này chưa có chủ đề nào ở trang Quản lý chủ đề, nên cột "Chủ đề" trong file sẽ không được đối chiếu —
+          nên thêm chủ đề trước khi nhập câu hỏi để sau này phân tích năng lực theo chủ đề chính xác hơn.
+        </div>
+      )}
+
       <div className="excel-picker__template">
         <div className="excel-picker__template-text">
           <strong>Chưa có file mẫu?</strong>
           <span>Tải mẫu Excel đúng cấu trúc 3 phần để điền câu hỏi</span>
         </div>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={downloadTemplate}>⬇ Tải mẫu</button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => downloadTemplate(topics)}>⬇ Tải mẫu</button>
       </div>
 
       <div className="form-group" style={{ marginBottom: 0 }}>
@@ -272,6 +280,14 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
   const [saving, setSaving] = useState(false)
   const [questionSource, setQuestionSource] = useState(null)
   const [filePending, setFilePending] = useState(false) // da chon file nhung chua doc xong / con loi
+  const [topics, setTopics] = useState([])
+
+  useEffect(() => {
+    if (!form.subjectCode) { setTopics([]); return }
+    let cancelled = false
+    topicApi.list(form.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => {})
+    return () => { cancelled = true }
+  }, [form.subjectCode])
 
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
@@ -366,7 +382,7 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
               Có thể nhập sẵn 22 câu hỏi (12 Phần I, 4 Phần II, 6 Phần III) từ Excel ngay khi tạo đề.
               Bỏ qua bước này thì đề sẽ được tạo với nội dung mặc định, nhập sau cũng được.
             </p>
-            <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} />
+            <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} topics={topics} />
           </div>
         )}
 
@@ -385,6 +401,13 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
   const [source, setSource] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [topics, setTopics] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    topicApi.list(exam.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => {})
+    return () => { cancelled = true }
+  }, [exam.subjectCode])
 
   const onConfirm = async () => {
     setSaving(true)
@@ -405,7 +428,7 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
         sau đó tải file lên để thay thế toàn bộ nội dung câu hỏi của đề này.
       </p>
 
-      <ExcelQuestionPicker source={source} onChange={setSource} />
+      <ExcelQuestionPicker source={source} onChange={setSource} topics={topics} />
 
       {saveError && <div className="alert alert--error">{saveError}</div>}
 

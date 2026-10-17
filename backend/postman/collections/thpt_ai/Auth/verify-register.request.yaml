@@ -1,14 +1,15 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/verify"
+name: Verify Register
+order: 2000
 method: POST
+url: '{{base_url}}/api/auth/verify'
+headers:
+  - key: Content-Type
+    value: application/json
 body:
   type: json
-  content: "{\r
-
-    \  \"email\": \"thanhlklk909@gmail.com\",\r
-
-    \  \"code\": \"694574\"\r
-
-    }\r\n"
-order: 3883067689635840
+  content: |-
+    {
+      "email": "user@example.com",
+      "otp": "123456"
+    }

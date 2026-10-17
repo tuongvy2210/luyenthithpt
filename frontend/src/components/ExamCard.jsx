@@ -3,7 +3,7 @@ import { EXAM_TYPE_LABELS } from '../api/examApi'
 
 export default function ExamCard({ exam }) {
   return (
-    <Link to={`/de-thi/${exam.id}`} className="exam-card">
+    <Link to={`/exams/${exam.id}`} className="exam-card">
       <div className="exam-card__tags">
         <span className="tag tag--primary">{exam.subjectName}</span>
         <span className="tag">Lớp {exam.grade}</span>

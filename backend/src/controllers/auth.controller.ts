@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import asyncHandler from '../utils/asyncHandler';
 import { success } from '../utils/response';
+import ApiError from '../utils/ApiError';
 import * as authService from '../services/auth';
 import * as userService from '../services/user.service';
 import * as userModel from '../models/user.model';
@@ -92,28 +93,44 @@ export const googleRedirect = asyncHandler(async (_req: Request, res: Response) 
 /**
  * GET /api/auth/google/callback
  * Google redirect về đây với ?code=... sau khi người dùng đồng ý.
- * Backend đổi code lấy thông tin user, tạo/cập nhật tài khoản rồi redirect về frontend kèm token.
+ * Backend đổi code lấy thông tin user, tạo/cập nhật tài khoản, tạo short-lived one-time code rồi redirect về frontend.
+ * Token KHÔNG bao giờ được truyền trực tiếp qua URL query string để tránh rò rỉ qua log/history/Referer.
  */
 export const googleCallback = asyncHandler(async (req: Request, res: Response) => {
   const code = req.query.code as string | undefined;
   const error = req.query.error as string | undefined;
+  const frontendUrl = (env.corsOrigins[0] || 'http://localhost:5173');
 
   // Người dùng từ chối cấp quyền
   if (error || !code) {
-    const frontendUrl = (env.corsOrigins[0] || 'http://localhost:5173');
     return res.redirect(`${frontendUrl}/login?error=google_denied`);
   }
 
-  const googleUser = await authService.getGoogleUserFromCode(code);
-  const authResult = await authService.loginOrRegisterWithGoogle(googleUser);
+  try {
+    const googleUser = await authService.getGoogleUserFromCode(code);
+    const authResult = await authService.loginOrRegisterWithGoogle(googleUser);
 
-  // Redirect về frontend kèm token trong query string (frontend đọc và lưu vào localStorage)
-  const frontendUrl = (env.corsOrigins[0] || 'http://localhost:5173');
-  const params = new URLSearchParams({
-    accessToken: authResult.accessToken,
-    refreshToken: authResult.refreshToken,
-    tokenType: authResult.tokenType,
-    expiresIn: String(authResult.expiresIn),
-  });
-  return res.redirect(`${frontendUrl}/auth/google/callback?${params.toString()}`);
+    // Tạo short-lived one-time exchange code (TTL 60s)
+    const exchangeCode = authService.createOAuthExchangeCode(authResult);
+
+    // Redirect về frontend chỉ kèm mã trao đổi code, hoàn toàn không có JWT token trên URL
+    return res.redirect(`${frontendUrl}/auth/google/callback?code=${encodeURIComponent(exchangeCode)}`);
+  } catch (err: any) {
+    const errorParam = err?.status === 403 ? 'account_locked' : 'google_failed';
+    return res.redirect(`${frontendUrl}/login?error=${errorParam}`);
+  }
+});
+
+/**
+ * POST /api/auth/google/exchange
+ * Frontend gửi one-time code nhận được từ URL redirect để nhận accessToken, refreshToken và thông tin user.
+ * Mã chỉ sử dụng được 1 lần duy nhất và hết hạn sau 60 giây.
+ */
+export const googleExchange = asyncHandler(async (req: Request, res: Response) => {
+  const { code } = req.body;
+  const authResult = authService.exchangeOAuthCode(code);
+  if (!authResult) {
+    throw new ApiError(400, 'Mã xác thực Google không hợp lệ hoặc đã hết hạn');
+  }
+  success(res, authResult, 'Đăng nhập Google thành công');
 });

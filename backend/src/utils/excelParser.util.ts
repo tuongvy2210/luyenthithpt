@@ -7,6 +7,16 @@ const SHEET_III = 'PhanIII_TraLoiNgan';
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
+/** Map nhan hien thi -> gia tri ENUM luu vao DB (khop voi FE: DIFFICULTY_CODES) */
+const DIFFICULTY_MAP: Record<string, 'EASY' | 'MEDIUM' | 'HARD'> = {
+  'dễ': 'EASY',
+  'de': 'EASY',
+  'trung bình': 'MEDIUM',
+  'trung binh': 'MEDIUM',
+  'khó': 'HARD',
+  'kho': 'HARD',
+};
+
 function cell(v: unknown): string {
   return String(v ?? '').trim();
 }
@@ -40,25 +50,39 @@ export function parseExamExcelBuffer(buffer: Buffer) {
   }
 
   const I = rowsI!.map((r, idx) => {
-    const [, content, a, b, c, d, correctLetter] = r;
+    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw] = r;
     const letter = cell(correctLetter).toUpperCase();
     const correctIdx = OPTION_KEYS.indexOf(letter);
     if (!cell(content)) errors.push(`Phần I, câu ${idx + 1}: thiếu nội dung câu hỏi`);
     if (correctIdx === -1) errors.push(`Phần I, câu ${idx + 1}: cột "Đáp án đúng" phải là A, B, C hoặc D`);
+    const topicName = cell(topicRaw) || undefined;
+    const difficultyLabel = cell(difficultyRaw).toLowerCase();
+    const difficulty = DIFFICULTY_MAP[difficultyLabel] ?? undefined;
+    if (difficultyRaw !== undefined && cell(difficultyRaw) && !difficulty) {
+      errors.push(`Phần I, câu ${idx + 1}: cột "Độ khó" phải là Dễ, Trung bình hoặc Khó`);
+    }
     return {
       content: cell(content),
       options: [a, b, c, d].map(cell),
       correct: correctIdx,
       correctKey: letter,
+      topicName,
+      difficulty,
     };
   });
 
   const II = rowsII!.map((r, idx) => {
-    const [, content, ta, ca, tb, cb, tc, cc, td, cd] = r;
+    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw] = r;
     if (!cell(content)) errors.push(`Phần II, câu ${idx + 1}: thiếu nội dung câu hỏi`);
     [ta, tb, tc, td].forEach((t, i) => {
       if (!cell(t)) errors.push(`Phần II, câu ${idx + 1}, ý ${'abcd'[i]}): thiếu nội dung`);
     });
+    const topicName = cell(topicRaw) || undefined;
+    const difficultyLabel = cell(difficultyRaw).toLowerCase();
+    const difficulty = DIFFICULTY_MAP[difficultyLabel] ?? undefined;
+    if (difficultyRaw !== undefined && cell(difficultyRaw) && !difficulty) {
+      errors.push(`Phần II, câu ${idx + 1}: cột "Độ khó" phải là Dễ, Trung bình hoặc Khó`);
+    }
     return {
       content: cell(content),
       statements: [
@@ -73,17 +97,27 @@ export function parseExamExcelBuffer(buffer: Buffer) {
         c: toBool(cc),
         d: toBool(cd),
       },
+      topicName,
+      difficulty,
     };
   });
 
   const III = rowsIII!.map((r, idx) => {
-    const [, content, answer] = r;
+    const [, content, answer, topicRaw, difficultyRaw] = r;
     if (!cell(content)) errors.push(`Phần III, câu ${idx + 1}: thiếu nội dung câu hỏi`);
     if (!cell(answer)) errors.push(`Phần III, câu ${idx + 1}: thiếu đáp án`);
+    const topicName = cell(topicRaw) || undefined;
+    const difficultyLabel = cell(difficultyRaw).toLowerCase();
+    const difficulty = DIFFICULTY_MAP[difficultyLabel] ?? undefined;
+    if (difficultyRaw !== undefined && cell(difficultyRaw) && !difficulty) {
+      errors.push(`Phần III, câu ${idx + 1}: cột "Độ khó" phải là Dễ, Trung bình hoặc Khó`);
+    }
     return {
       content: cell(content),
       answer: cell(answer),
       correctAnswer: cell(answer),
+      topicName,
+      difficulty,
     };
   });
 

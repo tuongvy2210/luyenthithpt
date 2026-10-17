@@ -1,0 +1,25 @@
+$kind: http-request
+name: 'Import Questions (Admin)'
+order: 8000
+method: POST
+url: '{{base_url}}/api/exams/1/questions/import'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "I": [
+        {
+          "content": "Câu hỏi 1",
+          "options": { "A": "Đáp án A", "B": "Đáp án B", "C": "Đáp án C", "D": "Đáp án D" },
+          "answer": "A",
+          "topicId": 1
+        }
+      ],
+      "II": [],
+      "III": []
+    }

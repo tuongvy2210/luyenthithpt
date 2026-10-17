@@ -6,7 +6,7 @@ export default function AdminRoute() {
   const { isAuthenticated, isAdmin, initializing } = useAuth()
 
   if (initializing) return <div className="page-loading">Đang tải...</div>
-  if (!isAuthenticated) return <Navigate to="/dang-nhap" replace state={{ from: '/quan-tri' }} />
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: '/admin' }} />
   if (!isAdmin) return <Navigate to="/" replace />
   return <Outlet />
 }

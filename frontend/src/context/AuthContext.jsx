@@ -47,6 +47,22 @@ export function AuthProvider({ children }) {
   const login = useCallback((identifier, password) =>
     authApi.login({ identifier, password }).then(saveSession), [saveSession])
 
+  // Dang nhap qua Google: GoogleCallbackPage nhan one-time exchange code tu URL,
+  // gui len BE de doi lay tokens va thong tin user.
+  const loginWithGoogleCode = useCallback(async (code) => {
+    const res = await authApi.exchangeGoogleCode(code)
+    return saveSession(res)
+  }, [saveSession])
+
+  // Fallback neu token duoc truyen truc tiep
+  const loginWithTokens = useCallback(async (accessToken, refreshToken) => {
+    localStorage.setItem(TOKEN_KEY, accessToken)
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
+    const me = await authApi.me()
+    setUser(me)
+    return me
+  }, [])
+
   const forgotPassword = useCallback((email) => authApi.forgotPassword(email), [])
   const resetPassword = useCallback((email, code, newPassword) =>
     authApi.resetPassword(email, code, newPassword), [])
@@ -66,9 +82,9 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user, setUser, initializing, isAuthenticated: !!user, isAdmin: user?.role === 'ADMIN',
-      register, verifyRegister, resendCode, login, logout, forgotPassword, resetPassword,
+      register, verifyRegister, resendCode, login, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword,
     }),
-    [user, initializing, register, verifyRegister, resendCode, login, logout, forgotPassword, resetPassword],
+    [user, initializing, register, verifyRegister, resendCode, login, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/Avatar'
-import { IconDashboard, IconUsers, IconExam, IconSubject, IconLogout } from '../components/AdminIcons'
+import { IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconLogout } from '../components/AdminIcons'
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
@@ -9,13 +9,13 @@ export default function AdminLayout() {
 
   const handleLogout = async () => {
     await logout()
-    navigate('/dang-nhap')
+    navigate('/login')
   }
 
   return (
     <div className="admin-shell">
       <header className="admin-navbar">
-        <Link to="/quan-tri" className="logo admin-navbar__logo">
+        <Link to="/admin" className="logo admin-navbar__logo">
           <span className="logo__mark">BEST</span>
           <span className="logo__text">THPT</span>
         </Link>
@@ -35,17 +35,20 @@ export default function AdminLayout() {
         <aside className="admin-sidebar">
           <span className="admin-nav__label">Quản trị</span>
           <nav className="admin-nav">
-            <NavLink to="/quan-tri" end className="admin-nav__link">
+            <NavLink to="/admin" end className="admin-nav__link">
               <span className="admin-nav__icon"><IconDashboard /></span> Tổng quan
             </NavLink>
-            <NavLink to="/quan-tri/nguoi-dung" className="admin-nav__link">
+            <NavLink to="/admin/users" className="admin-nav__link">
               <span className="admin-nav__icon"><IconUsers /></span> Người dùng
             </NavLink>
-            <NavLink to="/quan-tri/de-thi" className="admin-nav__link">
+            <NavLink to="/admin/exams" className="admin-nav__link">
               <span className="admin-nav__icon"><IconExam /></span> Đề thi
             </NavLink>
-            <NavLink to="/quan-tri/mon-hoc" className="admin-nav__link">
+            <NavLink to="/admin/subjects" className="admin-nav__link">
               <span className="admin-nav__icon"><IconSubject /></span> Môn học
+            </NavLink>
+            <NavLink to="/admin/topics" className="admin-nav__link">
+              <span className="admin-nav__icon"><IconTopic /></span> Chủ đề
             </NavLink>
           </nav>
         </aside>

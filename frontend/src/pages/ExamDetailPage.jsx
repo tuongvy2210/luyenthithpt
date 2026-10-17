@@ -29,7 +29,7 @@ export default function ExamDetailPage() {
   const onStart = () => {
     if (!isAuthenticated) {
       // Dang nhap xong se quay lai dung de nay
-      navigate('/dang-nhap', { state: { from: `/de-thi/${id}` } })
+      navigate('/login', { state: { from: `/exams/${id}` } })
       return
     }
     setShowStartConfirm(true)
@@ -41,14 +41,14 @@ export default function ExamDetailPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to="/kho-de-thi" className="btn btn--ghost">← Về kho đề thi</Link>
+        <Link to="/exams" className="btn btn--ghost">← Về kho đề thi</Link>
       </div>
     )
   }
 
   return (
     <div className="container exam-detail">
-      <Link to="/kho-de-thi" className="back-link">← Kho đề thi</Link>
+      <Link to="/exams" className="back-link">← Kho đề thi</Link>
 
       <div className="card exam-detail__card">
         <div className="exam-card__tags">
@@ -76,7 +76,7 @@ export default function ExamDetailPage() {
           title="Bắt đầu làm bài"
           message={`Bạn sẽ có ${exam.durationMinutes} phút để hoàn thành ${exam.questionCount} câu. Bắt đầu làm bài?`}
           confirmLabel="Bắt đầu"
-          onConfirm={() => navigate(`/de-thi/${id}/lam-bai`)}
+          onConfirm={() => navigate(`/exams/${id}/take`)}
           onCancel={() => setShowStartConfirm(false)}
         />
       )}

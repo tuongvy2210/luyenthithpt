@@ -1,0 +1,22 @@
+$kind: http-request
+name: 'List Users (Admin)'
+order: 4000
+method: GET
+url: '{{base_url}}/api/users'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+queryParams:
+  - key: page
+    value: '1'
+  - key: limit
+    value: '20'
+  - key: role
+    value: STUDENT
+    disabled: true
+  - key: keyword
+    value: ''
+    disabled: true
+  - key: isActive
+    value: 'true'
+    disabled: true

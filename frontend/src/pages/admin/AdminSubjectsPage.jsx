@@ -54,11 +54,6 @@ export default function AdminSubjectsPage() {
         <button className="btn btn--primary" onClick={() => setEditingSubject({})}>+ Thêm môn học</button>
       </div>
 
-      <div className="alert alert--info">
-        Backend hiện chưa có API tạo/sửa/xoá môn học, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
-        các thay đổi ở đây <strong>không ảnh hưởng</strong> đến môn học thật đang hiển thị cho học sinh.
-      </div>
-
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="card admin-panel">

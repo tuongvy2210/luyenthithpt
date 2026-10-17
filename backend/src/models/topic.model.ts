@@ -1,0 +1,84 @@
+import { pool } from '../config/db';
+import { RowDataPacket, ResultSetHeader } from 'mysql2';
+
+export interface TopicRow extends RowDataPacket {
+  id: number;
+  subject_code: string;
+  name: string;
+  created_at: Date;
+}
+
+export interface Topic {
+  id: number;
+  subjectCode: string;
+  name: string;
+}
+
+function toTopic(r: TopicRow): Topic {
+  return { id: r.id, subjectCode: r.subject_code, name: r.name };
+}
+
+/** GET /api/topics?subject=TOAN – Danh sach chu de, loc theo mon neu co */
+export async function findAll(subjectCode?: string): Promise<Topic[]> {
+  let sql = 'SELECT id, subject_code, name, created_at FROM topics';
+  const params: string[] = [];
+  if (subjectCode) {
+    sql += ' WHERE subject_code = ?';
+    params.push(subjectCode.trim().toUpperCase());
+  }
+  sql += ' ORDER BY subject_code ASC, name ASC';
+  const [rows] = await pool.query<TopicRow[]>(sql, params);
+  return rows.map(toTopic);
+}
+
+export async function findById(id: number): Promise<Topic | null> {
+  const [rows] = await pool.query<TopicRow[]>(
+    'SELECT id, subject_code, name FROM topics WHERE id = ? LIMIT 1',
+    [id]
+  );
+  return rows[0] ? toTopic(rows[0]) : null;
+}
+
+/** Kiem tra ten chu de co bi trung trong cung 1 mon khong (bo qua currentId khi update) */
+export async function isDuplicateName(
+  subjectCode: string,
+  name: string,
+  excludeId?: number
+): Promise<boolean> {
+  let sql = 'SELECT id FROM topics WHERE subject_code = ? AND name = ?';
+  const params: (string | number)[] = [subjectCode.trim().toUpperCase(), name.trim()];
+  if (excludeId !== undefined) {
+    sql += ' AND id <> ?';
+    params.push(excludeId);
+  }
+  sql += ' LIMIT 1';
+  const [rows] = await pool.query<RowDataPacket[]>(sql, params);
+  return rows.length > 0;
+}
+
+export async function create(data: { subjectCode: string; name: string }): Promise<Topic> {
+  const [result] = await pool.query<ResultSetHeader>(
+    'INSERT INTO topics (subject_code, name) VALUES (?, ?)',
+    [data.subjectCode.trim().toUpperCase(), data.name.trim()]
+  );
+  const topic = await findById(result.insertId);
+  return topic!;
+}
+
+export async function update(id: number, name: string): Promise<Topic | null> {
+  await pool.query('UPDATE topics SET name = ? WHERE id = ?', [name.trim(), id]);
+  return findById(id);
+}
+
+/** So cau hoi dang gan vao chu de nay */
+export async function countQuestions(topicId: number): Promise<number> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS cnt FROM questions WHERE topic_id = ?',
+    [topicId]
+  );
+  return Number(rows[0]?.cnt ?? 0);
+}
+
+export async function deleteTopic(id: number): Promise<void> {
+  await pool.query('DELETE FROM topics WHERE id = ?', [id]);
+}

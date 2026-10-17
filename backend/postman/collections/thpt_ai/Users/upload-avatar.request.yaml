@@ -1,0 +1,14 @@
+$kind: http-request
+name: Upload Avatar
+order: 3000
+method: POST
+url: '{{base_url}}/api/users/me/avatar'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: formdata
+  content:
+    - key: file
+      type: text
+      value: ''
