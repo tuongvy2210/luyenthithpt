@@ -1099,3 +1099,30 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .an-section { padding: 20px 16px; }
   .an-gauge { flex-direction: column; text-align: center; }
 }
+
+/* Hieu ung hover cho menu quan tri */
+.admin-nav__link { position: relative; overflow: hidden; }
+.admin-nav__link::before {
+  content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 0; border-radius: 0 4px 4px 0;
+  background: var(--primary); transform: translateY(-50%); transition: height .2s ease;
+}
+.admin-nav__icon { border-radius: 9px; transition: background .2s, color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.admin-nav__badge { transition: background .2s, color .2s, transform .2s; }
+.admin-nav__link:hover::before, .admin-nav__link.active::before { height: 60%; }
+.admin-nav__link:hover .admin-nav__icon { background: var(--primary); color: #fff; transform: scale(1.18) rotate(-8deg); }
+.admin-nav__link:hover .admin-nav__badge { background: var(--primary); color: #fff; transform: scale(1.1); }
+.admin-nav__link:active { transform: scale(.97); }
+.admin-side__toggle { transition: all .2s; }
+.admin-side__toggle:hover { background: var(--primary); color: #fff; transform: scale(1.1); }
+.admin-side__logout { transition: all .2s; }
+.admin-side__logout:hover { background: var(--primary); color: #fff; border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(212,43,43,.3); }
+.admin-side__art svg { transition: transform .4s ease; }
+.admin-side__art:hover svg { transform: scale(1.05) translateY(-3px); }
+@media (min-width: 861px) {
+  .admin-nav__link { transition: transform .2s ease, background .2s, box-shadow .2s, color .2s; }
+  .admin-nav__link:hover { transform: translateX(6px); background: #fff; color: var(--primary-dark); box-shadow: 0 6px 16px rgba(212,43,43,.14); }
+  .is-collapsed .admin-nav__link:hover { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-nav__link, .admin-nav__icon, .admin-side__logout { transition: none; transform: none !important; }
+}
