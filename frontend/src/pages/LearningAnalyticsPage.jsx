@@ -88,7 +88,7 @@ export default function LearningAnalyticsPage() {
             <div className="admin-panel card">
               <h2 className="section-title">Chủ đề cần ưu tiên ôn tập</h2>
               <p className="import-hint">Mastery dưới 50% — theo quy tắc rule-based tầng 1 (xem đặc tả AI mục 8).</p>
-              <div className="bar-chart">
+              <div className="bar-chart bar-chart--wide">
                 {data.weakTopics.map((t) => (
                   <div key={t.topicId} className="bar-chart__row">
                     <span className="bar-chart__label">{t.topicName}</span>
@@ -104,15 +104,16 @@ export default function LearningAnalyticsPage() {
 
           <div className="admin-panel card">
             <h2 className="section-title">Mức độ thành thạo theo chủ đề</h2>
-            <div className="bar-chart">
+            <div className="bar-chart bar-chart--wide">
               {data.topicMastery.map((t) => (
                 <div key={t.topicId} className="bar-chart__row">
                   <span className="bar-chart__label">{t.topicName}</span>
                   <div className="bar-chart__track">
                     <div className="bar-chart__fill" style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR[t.level] }} />
                   </div>
-                  <span className="bar-chart__value">
-                    {t.accuracy}% <span className={`tag ${LEVEL_TAG[t.level]}`} style={{ marginLeft: 6 }}>{t.levelLabel}</span>
+                  <span className="bar-chart__value bar-chart__value--stacked">
+                    <strong>{t.accuracy}%</strong>
+                    <span className={`tag ${LEVEL_TAG[t.level]}`}>{t.levelLabel}</span>
                   </span>
                 </div>
               ))}

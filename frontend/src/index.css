@@ -597,6 +597,12 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .bar-chart__fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width .4s ease; }
 .bar-chart__value { text-align: right; font-size: 13px; font-weight: 700; color: var(--text-muted); }
 
+/* Bien the cho chart ten chu de dai + co kem nhan muc do (vd "Ưu tiên cao") canh so % -
+   can cot nhan va cot gia tri rong hon ban mac dinh de khong bi tran/cat chu. */
+.bar-chart--wide .bar-chart__row { grid-template-columns: 200px 1fr 100px; }
+.bar-chart__label { overflow-wrap: break-word; }
+.bar-chart__value--stacked { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table th {
   text-align: left; color: var(--text); font-weight: 700; font-size: 13px; white-space: nowrap;
@@ -668,4 +674,5 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .admin-stat-card__spark { display: none; }
   .admin-page__head { flex-direction: column; align-items: flex-start; gap: 12px; }
   .bar-chart__row { grid-template-columns: 90px 1fr 32px; gap: 8px; }
+  .bar-chart--wide .bar-chart__row { grid-template-columns: 110px 1fr 80px; }
 }
