@@ -1,0 +1,16 @@
+$kind: http-request
+name: 'Update Subject (Admin)'
+order: 3000
+method: PUT
+url: '{{base_url}}/api/subjects/TOAN'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "name": "Toán học (cập nhật)"
+    }

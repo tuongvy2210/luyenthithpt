@@ -65,6 +65,14 @@ export async function countExamsBySubject(code: string): Promise<number> {
   return Number(rows[0]?.total) || 0;
 }
 
+export async function countTopicsBySubject(code: string): Promise<number> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT COUNT(*) AS total FROM topics WHERE subject_code = ?',
+    [code.trim().toUpperCase()]
+  );
+  return Number(rows[0]?.total) || 0;
+}
+
 export async function create(data: { code: string; name: string; hot?: boolean }): Promise<SubjectResponse> {
   const code = data.code.trim().toUpperCase();
   const name = data.name.trim();

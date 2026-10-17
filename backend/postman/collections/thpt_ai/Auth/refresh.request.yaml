@@ -1,12 +1,22 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/refresh"
+name: Refresh Token
+order: 7000
 method: POST
+url: '{{base_url}}/api/auth/refresh'
+headers:
+  - key: Content-Type
+    value: application/json
 body:
   type: json
-  content: "{\r
-
-    \  \"refreshToken\": \"{{json_web_token_17n2}}\"\r
-
-    }\r\n"
-order: 4337692418248405
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const json = pm.response.json();
+      if (json.data && json.data.accessToken) {
+        pm.environment.set('bearer_token', json.data.accessToken);
+      }

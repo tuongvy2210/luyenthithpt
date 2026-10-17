@@ -1,0 +1,17 @@
+$kind: http-request
+name: 'Update Exam (Admin)'
+order: 6000
+method: PUT
+url: '{{base_url}}/api/exams/1'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "title": "Đề thi thử THPTQG Toán 2024 (cập nhật)",
+      "duration": 120
+    }

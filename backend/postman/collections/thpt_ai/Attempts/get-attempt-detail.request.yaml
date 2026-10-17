@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Attempt Detail
+order: 3000
+method: GET
+url: '{{base_url}}/api/attempts/1'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

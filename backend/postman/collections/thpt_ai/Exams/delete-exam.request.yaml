@@ -1,0 +1,8 @@
+$kind: http-request
+name: 'Delete Exam (Admin)'
+order: 7000
+method: DELETE
+url: '{{base_url}}/api/exams/1'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

@@ -150,6 +150,21 @@ export async function findById(id: number): Promise<ExamDetail | null> {
   return toExamDetail(rows[0]);
 }
 
+/** Tim de thi bat ke trang thai is_published (dung cho cac thao tac admin: import, sua, xoa) */
+export async function findByIdAny(id: number): Promise<ExamDetail | null> {
+  const [rows] = await pool.query<ExamRow[]>(
+    `SELECT e.*, s.name AS subject_name
+     FROM exams e
+     LEFT JOIN subjects s ON s.code = e.subject_code
+     WHERE e.id = ?
+     LIMIT 1`,
+    [id]
+  );
+
+  if (!rows[0]) return null;
+  return toExamDetail(rows[0]);
+}
+
 export async function incrementAttemptCount(id: number): Promise<void> {
   await pool.query(
     'UPDATE exams SET attempt_count = attempt_count + 1 WHERE id = ?',

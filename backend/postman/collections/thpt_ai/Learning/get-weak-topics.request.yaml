@@ -1,0 +1,11 @@
+$kind: http-request
+name: Get Weak Topics
+order: 2000
+method: GET
+url: '{{base_url}}/api/learning/weak-topics'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+queryParams:
+  - key: subject
+    value: TOAN

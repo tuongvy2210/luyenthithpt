@@ -1,6 +1,8 @@
 import { pool } from '../config/db';
 import { RowDataPacket } from 'mysql2';
 
+export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
+
 export interface QuestionRow extends RowDataPacket {
   id: number;
   exam_id: number;
@@ -183,6 +185,8 @@ export interface QuestionImportSource {
     correctKey?: string;
     points?: number;
     explanation?: string;
+    topicName?: string;
+    difficulty?: Difficulty;
   }>;
   II?: Array<{
     content: string;
@@ -190,6 +194,8 @@ export interface QuestionImportSource {
     correct?: Record<string, boolean>;
     points?: number;
     explanation?: string;
+    topicName?: string;
+    difficulty?: Difficulty;
   }>;
   III?: Array<{
     content: string;
@@ -197,6 +203,8 @@ export interface QuestionImportSource {
     correctAnswer?: string;
     points?: number;
     explanation?: string;
+    topicName?: string;
+    difficulty?: Difficulty;
   }>;
 }
 
@@ -205,7 +213,9 @@ const STATEMENT_KEYS = ['a', 'b', 'c', 'd'];
 
 export async function replaceExamQuestions(
   examId: number,
-  source: QuestionImportSource
+  source: QuestionImportSource,
+  /** Map topicName -> topic_id, do service tra cuu truoc va truyen vao */
+  topicMap: Map<string, number> = new Map()
 ): Promise<{ count: number }> {
   const conn = await pool.getConnection();
   try {
@@ -246,6 +256,8 @@ export async function replaceExamQuestions(
           null,
           JSON.stringify(correctKey),
           item.points ?? 0.25,
+          item.topicName ? (topicMap.get(item.topicName.trim()) ?? null) : null,
+          item.difficulty || null,
           item.explanation || null,
         ]);
         totalQuestions++;
@@ -281,6 +293,8 @@ export async function replaceExamQuestions(
           JSON.stringify(statementsFormatted),
           JSON.stringify(correctMap),
           item.points ?? 1.00,
+          item.topicName ? (topicMap.get(item.topicName.trim()) ?? null) : null,
+          item.difficulty || null,
           item.explanation || null,
         ]);
         totalQuestions++;
@@ -303,6 +317,8 @@ export async function replaceExamQuestions(
           null,
           JSON.stringify(answer),
           item.points ?? 0.50,
+          item.topicName ? (topicMap.get(item.topicName.trim()) ?? null) : null,
+          item.difficulty || null,
           item.explanation || null,
         ]);
         totalQuestions++;
@@ -312,7 +328,7 @@ export async function replaceExamQuestions(
     if (valuesToInsert.length > 0) {
       await conn.query(
         `INSERT INTO questions
-         (exam_id, part, order_index, type, content, options_json, statements_json, correct_answer_json, points, explanation)
+         (exam_id, part, order_index, type, content, options_json, statements_json, correct_answer_json, points, topic_id, difficulty, explanation)
          VALUES ?`,
         [valuesToInsert]
       );

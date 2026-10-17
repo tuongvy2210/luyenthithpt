@@ -20,6 +20,7 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
    - [API_AUTH_09: PUT /api/auth/change-password](#39-api-đổi-mật-khẩu)
    - [API_AUTH_10: GET /api/auth/google](#310-api-đăng-nhậpđăng-ký-bằng-google-oauth---lấy-url)
    - [API_AUTH_11: GET /api/auth/google/callback](#311-api-google-oauth-callback-xử-lý-tự-động)
+   - [API_AUTH_12: POST /api/auth/google/exchange](#312-api-trao-đổi-mã-google-oauth-lấy-token)
 4. [Nhóm API Hồ sơ Người dùng (User Profile & Avatar)](#4-nhóm-api-hồ-sơ-người-dùng)
    - [API_USER_01: GET /api/users/me](#41-api-xem-hồ-sơ-cá-nhân)
    - [API_USER_02: PUT /api/users/me](#42-api-cập-nhật-hồ-sơ-cá-nhân)
@@ -51,6 +52,14 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
    - [API_PRACTICE_03: GET /api/attempts/{attemptId}](#83-api-xem-lại-kết-quả-chi-tiết-lượt-làm)
    - [API_PRACTICE_04: GET /api/attempts/me](#84-api-lịch-sử-làm-bài-cá-nhân)
    - [API_PRACTICE_05: GET /api/attempts/me/stats](#85-api-thống-kê-luyện-tập-tổng-quan)
+9. [Nhóm API Quản lý Chủ đề (Topics Management)](#9-nhóm-api-quản-lý-chủ-đề)
+   - [API_TOPIC_01: GET /api/topics](#91-api-danh-sách-chủ-đề-theo-môn)
+   - [API_TOPIC_02: POST /api/topics](#92-api-admin-tạo-chủ-đề-mới)
+   - [API_TOPIC_03: PUT /api/topics/{id}](#93-api-admin-cập-nhật-chủ-đề)
+   - [API_TOPIC_04: DELETE /api/topics/{id}](#94-api-admin-xóa-chủ-đề)
+10. [Nhóm API Phân tích Học tập (Learning Analytics)](#10-nhóm-api-phân-tích-học-tập)
+    - [API_ANALYTICS_01: GET /api/learning/analytics](#101-api-phân-tích-năng-lực-theo-môn)
+    - [API_ANALYTICS_02: GET /api/learning/weak-topics](#102-api-danh-sách-chủ-đề-yếu)
 
 ---
 
@@ -1374,37 +1383,49 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 
 ##### Cách 2: Gửi cấu trúc JSON (`application/json`)
 - Header: `Content-Type: application/json`
-- Body (raw JSON):
+- Body (raw JSON): Hỗ trợ bọc trong object `source` hoặc gửi trực tiếp `{ "I": [...], "II": [...], "III": [...] }`.
+- Mỗi câu hỏi hỗ trợ 2 trường nâng cao phục vụ phân tích năng lực AI:
+  - `topicName` *(chuỗi)*: Tên chủ đề thuộc môn của đề thi (hệ thống sẽ tra `topic_id` tương ứng; nếu tên chủ đề chưa tồn tại trong môn này sẽ trả lỗi **400**).
+  - `difficulty` *(chuỗi)*: Độ khó câu hỏi (`EASY` - Dễ, `MEDIUM` - Trung bình, `HARD` - Khó).
+
 ```json
 {
-  "source": {
-    "I": [
-      {
-        "content": "Mệnh đề nào sau đây đúng?",
-        "options": ["Phương án A", "Phương án B", "Phương án C", "Phương án D"],
-        "correct": 0
-      }
-    ],
-    "II": [
-      {
-        "content": "Nhận định nào sau đây đúng hoặc sai?",
-        "statements": [
-          { "text": "Ý a đúng", "correct": true },
-          { "text": "Ý b sai", "correct": false },
-          { "text": "Ý c sai", "correct": false },
-          { "text": "Ý d đúng", "correct": true }
-        ]
-      }
-    ],
-    "III": [
-      {
-        "content": "Tính giá trị biểu thức...",
-        "answer": "10"
-      }
-    ]
-  }
+  "I": [
+    {
+      "content": "Mệnh đề nào sau đây đúng?",
+      "options": ["Phương án A", "Phương án B", "Phương án C", "Phương án D"],
+      "correct": 0,
+      "topicName": "Hàm số bậc hai và đồ thị",
+      "difficulty": "EASY"
+    }
+  ],
+  "II": [
+    {
+      "content": "Nhận định nào sau đây đúng hoặc sai?",
+      "statements": [
+        { "text": "Ý a đúng", "correct": true },
+        { "text": "Ý b sai", "correct": false },
+        { "text": "Ý c sai", "correct": false },
+        { "text": "Ý d đúng", "correct": true }
+      ],
+      "topicName": "Hàm số mũ - Hàm số lôgarit",
+      "difficulty": "MEDIUM"
+    }
+  ],
+  "III": [
+    {
+      "content": "Tính giá trị biểu thức...",
+      "answer": "10",
+      "topicName": "Hàm số bậc hai và đồ thị",
+      "difficulty": "HARD"
+    }
+  ]
 }
 ```
+
+*Lưu ý:*
+- Phần I gồm 12 câu, Phần II gồm 4 câu, Phần III gồm 6 câu (chuẩn 22 câu theo cấu trúc Bộ GD&ĐT 2025).
+- Gọi API này sẽ **thay thế toàn bộ** câu hỏi cũ của đề bằng bộ câu hỏi mới gửi lên.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -1417,6 +1438,16 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
   }
 }
 ```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Không đủ số câu (12 câu Phần I, 4 câu Phần II, 6 câu Phần III) | `"Phần I cần đúng 12 câu, file hiện có ..."` |
+| **400** | `topicName` không tồn tại trong môn học của đề thi | `"Chủ đề không tồn tại trong môn này: <Tên_chủ_đề>. Hãy tạo chủ đề trước tại trang Quản lý chủ đề."` |
+| **400** | File Excel thiếu sheet hoặc sai định dạng | `"File Excel không hợp lệ"` |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **403** | Tài khoản không có quyền Admin | `"Access denied: insufficient permissions"` |
+| **404** | Đề thi không tồn tại theo `:id` | `"Không tìm thấy đề thi"` |
 
 ---
 
@@ -1800,6 +1831,302 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 
 ---
 
+## 9. NHÓM API QUẢN LÝ CHỦ ĐỀ
+
+Chủ đề (Topic) phân loại kiến thức theo từng môn học, là nền tảng bắt buộc phục vụ tính năng AI (Topic Mastery, phát hiện lỗ hổng kiến thức, Recommendation Engine, lộ trình ôn thi cá nhân hóa).
+
+---
+
+### 9.1. API Danh sách Chủ đề theo Môn
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_TOPIC_01` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/topics` |
+| **Quyền truy cập** | Public (Không cần Token) |
+| **Headers** | Không có |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `subject` *(tùy chọn)*: Mã môn học (ví dụ: `TOAN`, `LY`, `HOA`, `SINH`, `VAN`, `ANH`, `SU`, `DIA`, `GDCD`). Nếu không truyền tham số này, API sẽ trả về tất cả chủ đề của mọi môn học.
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [
+    {
+      "id": 1,
+      "subjectCode": "TOAN",
+      "name": "Hàm số bậc hai và đồ thị"
+    },
+    {
+      "id": 2,
+      "subjectCode": "TOAN",
+      "name": "Hàm số mũ - Hàm số lôgarit"
+    }
+  ]
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **500** | Lỗi truy vấn cơ sở dữ liệu MySQL | `"Internal server error"` |
+
+---
+
+### 9.2. API Admin Tạo Chủ đề Mới
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_TOPIC_02` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/topics` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{
+  "subjectCode": "TOAN",
+  "name": "Mũ - Logarit"
+}
+```
+
+#### 📤 Phản hồi thành công (201 Created)
+```json
+{
+  "success": true,
+  "message": "Tạo chủ đề thành công",
+  "data": {
+    "id": 113,
+    "subjectCode": "TOAN",
+    "name": "Mũ - Logarit"
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Thiếu `subjectCode` hoặc `name` | `"Dữ liệu không hợp lệ"` (kèm chi tiết trong trường `errors`) |
+| **400** | Môn học `subjectCode` không tồn tại trong hệ thống | `"Dữ liệu không hợp lệ"` (`errors: { "subjectCode": "Môn học không tồn tại" }`) |
+| **400** | Trùng tên chủ đề trong cùng môn học | `"Dữ liệu không hợp lệ"` (`errors: { "name": "Chủ đề \"...\" đã tồn tại trong môn này" }`) |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **403** | Tài khoản không có vai trò Quản trị viên (`ADMIN`) | `"Access denied: insufficient permissions"` |
+
+---
+
+### 9.3. API Admin Cập nhật Chủ đề
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_TOPIC_03` |
+| **Phương thức** | `PUT` |
+| **Endpoint** | `/api/topics/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào
+- **URL Parameters**: `:id` (ID của chủ đề cần sửa, số nguyên > 0)
+- **Request Body**:
+```json
+{
+  "name": "Hàm số mũ và Hàm số lôgarit nâng cao"
+}
+```
+*Lưu ý: Không cho phép đổi `subjectCode` (nếu gắn nhầm môn, hãy xoá chủ đề và tạo lại).*
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Cập nhật chủ đề thành công",
+  "data": {
+    "id": 113,
+    "subjectCode": "TOAN",
+    "name": "Hàm số mũ và Hàm số lôgarit nâng cao"
+  }
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Tên chủ đề để trống hoặc vượt quá 150 ký tự | `"Dữ liệu không hợp lệ"` |
+| **400** | Tên chủ đề cập nhật bị trùng với chủ đề khác trong cùng môn | `"Dữ liệu không hợp lệ"` (`errors: { "name": "Chủ đề \"...\" đã tồn tại trong môn này" }`) |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **403** | Tài khoản không có vai trò Quản trị viên (`ADMIN`) | `"Access denied: insufficient permissions"` |
+| **404** | Không tìm thấy chủ đề theo `id` | `"Không tìm thấy chủ đề"` |
+
+---
+
+### 9.4. API Admin Xóa Chủ đề
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_TOPIC_04` |
+| **Phương thức** | `DELETE` |
+| **Endpoint** | `/api/topics/:id` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+
+#### 📥 Dữ liệu đầu vào (URL Parameters)
+- `:id`: ID của chủ đề cần xoá (số nguyên > 0).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Đã xoá chủ đề",
+  "data": null
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Đang có câu hỏi trong đề thi gắn với chủ đề này (chặn xoá) | `"Không thể xoá: còn X câu hỏi thuộc chủ đề này"` |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **403** | Tài khoản không có vai trò Quản trị viên (`ADMIN`) | `"Access denied: insufficient permissions"` |
+| **404** | Không tìm thấy chủ đề theo `id` | `"Không tìm thấy chủ đề"` |
+
+---
+
+## 10. NHÓM API PHÂN TÍCH HỌC TẬP (LEARNING ANALYTICS)
+
+Hệ thống phân tích năng lực học sinh (Topic Mastery, hiệu quả theo độ khó, phát hiện chủ đề yếu) dựa trên dữ liệu làm bài thi thực tế. Đánh giá theo mô hình Rule-based Tầng 1 (không dùng ML):
+- `accuracy < 50%` $\rightarrow$ Level = `WEAK` (`levelLabel`: "Ưu tiên cao")
+- `50% ≤ accuracy < 70%` $\rightarrow$ Level = `DEVELOPING` (`levelLabel`: "Cần củng cố")
+- `accuracy ≥ 70%` $\rightarrow$ Level = `STRONG` (`levelLabel`: "Duy trì")
+
+---
+
+### 10.1. API Phân tích Năng lực theo Môn
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ANALYTICS_01` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/learning/analytics` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `subject` **(Bắt buộc)**: Mã môn học cần phân tích (ví dụ: `TOAN`, `LY`, `HOA`, `SINH`, `VAN`, `ANH`, `SU`, `DIA`, `GDCD`).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": {
+    "subjectCode": "TOAN",
+    "avgAccuracy": 58,
+    "topicMastery": [
+      {
+        "topicId": 2,
+        "topicName": "Mũ - Logarit",
+        "accuracy": 37,
+        "level": "WEAK",
+        "levelLabel": "Ưu tiên cao"
+      },
+      {
+        "topicId": 1,
+        "topicName": "Hàm số bậc hai và đồ thị",
+        "accuracy": 65,
+        "level": "DEVELOPING",
+        "levelLabel": "Cần củng cố"
+      },
+      {
+        "topicId": 3,
+        "topicName": "Nguyên hàm - Tích phân",
+        "accuracy": 85,
+        "level": "STRONG",
+        "levelLabel": "Duy trì"
+      }
+    ],
+    "difficultyPerformance": [
+      { "difficulty": "EASY", "label": "Dễ", "accuracy": 82 },
+      { "difficulty": "MEDIUM", "label": "Trung bình", "accuracy": 55 },
+      { "difficulty": "HARD", "label": "Khó", "accuracy": 30 }
+    ],
+    "weakTopics": [
+      {
+        "topicId": 2,
+        "topicName": "Mũ - Logarit",
+        "accuracy": 37,
+        "level": "WEAK",
+        "levelLabel": "Ưu tiên cao"
+      }
+    ]
+  }
+}
+```
+*Lưu ý:*
+- Chủ đề chưa có lượt làm bài nào sẽ tự động được bỏ qua (không trả `accuracy: 0` gây hiểu nhầm là học sinh yếu ở phần chưa học).
+- Danh sách `topicMastery` và `weakTopics` được sắp xếp tăng dần theo `accuracy` (chủ đề yếu nhất luôn nằm ở đầu để ưu tiên cải thiện).
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Thiếu tham số truy vấn `subject` | `"Dữ liệu không hợp lệ"` (`errors: { "subject": "Vui lòng chọn môn học" }`) |
+| **400** | Môn học `subject` không tồn tại trong hệ thống | `"Dữ liệu không hợp lệ"` (`errors: { "subject": "Môn học không tồn tại" }`) |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **500** | Lỗi truy vấn cơ sở dữ liệu MySQL | `"Internal server error"` |
+
+---
+
+### 10.2. API Danh sách Chủ đề Yếu
+
+Bản rút gọn của `weakTopics`, tối ưu cho các widget trang chủ, gợi ý ôn tập nhanh mà không cần tải toàn bộ dữ liệu phân tích chi tiết.
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_ANALYTICS_02` |
+| **Phương thức** | `GET` |
+| **Endpoint** | `/api/learning/weak-topics` |
+| **Quyền truy cập** | Private (Cần Access Token) |
+| **Headers** | `Authorization: Bearer <accessToken>` |
+
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `subject` **(Bắt buộc)**: Mã môn học cần lấy danh sách chủ đề yếu (ví dụ: `TOAN`).
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": [
+    {
+      "topicId": 2,
+      "topicName": "Mũ - Logarit",
+      "accuracy": 37,
+      "level": "WEAK",
+      "levelLabel": "Ưu tiên cao"
+    }
+  ]
+}
+```
+
+#### ❌ Các trường hợp lỗi thường gặp
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Thiếu tham số truy vấn `subject` | `"Dữ liệu không hợp lệ"` (`errors: { "subject": "Vui lòng chọn môn học" }`) |
+| **400** | Môn học `subject` không tồn tại trong hệ thống | `"Dữ liệu không hợp lệ"` (`errors: { "subject": "Môn học không tồn tại" }`) |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
+| **500** | Lỗi truy vấn cơ sở dữ liệu MySQL | `"Internal server error"` |
+
+---
+
 ## 🔑 GOOGLE OAUTH — HƯỚNG DẪN TEST TRÊN POSTMAN
 
 > **Lưu ý quan trọng:** Google OAuth là flow **Browser Redirect** (Authorization Code Flow). Postman không thể hoàn toàn tự động hóa bước người dùng đăng nhập Google. Hãy dùng trình duyệt kết hợp Postman theo hướng dẫn dưới đây.
@@ -1854,17 +2181,20 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | `state` | (tùy chọn) Chuỗi random để chống CSRF |
 | `error` | Nếu user từ chối: `access_denied` |
 
-#### 📤 Hành vi thành công — Redirect 302
-Backend **không trả JSON**, mà redirect trình duyệt về:
+#### 📤 Hành vi thành công — Redirect 302 (One-Time Exchange Code Pattern)
+Backend **không trả JSON** và **KHÔNG đưa token vào URL**, mà redirect trình duyệt về kèm mã xác thực 1 lần (`code`):
 ```
-http://localhost:5173/auth/google/callback?accessToken=eyJ...&refreshToken=eyJ...&tokenType=Bearer&expiresIn=900
+http://localhost:5173/auth/google/callback?code=a1b2c3d4e5f6...
 ```
-Frontend cần đọc query params này, lưu token vào `localStorage`, rồi redirect vào trang chính.
+- Mã `code` có độ dài 64 ký tự hex ngẫu nhiên, chỉ có hiệu lực trong **60 giây** và chỉ được dùng **duy nhất 1 lần**.
+- Frontend nhận `code` từ URL query string và gọi ngay `POST /api/auth/google/exchange` để lấy JWT tokens trong body (xem [API_AUTH_12](#312-api-trao-đổi-mã-google-oauth-lấy-token)).
+- Token hoàn toàn được bảo vệ, không bị lưu vào access logs, browser history hoặc rò rỉ qua Referer header.
 
-#### ❌ Khi user từ chối — Redirect 302 về trang lỗi
+#### ❌ Khi user từ chối hoặc lỗi — Redirect 302 về trang đăng nhập
 ```
 http://localhost:5173/login?error=google_denied
 ```
+(Nếu tài khoản bị khóa: redirect về `/login?error=account_locked`)
 
 #### 🔄 Logic xử lý tài khoản (Backend tự động)
 | Tình huống | Hành động |
@@ -1872,7 +2202,57 @@ http://localhost:5173/login?error=google_denied
 | `google_id` đã tồn tại trong DB | Đăng nhập trực tiếp, cập nhật avatar nếu đổi |
 | Email đã tồn tại nhưng chưa liên kết Google | Tự động liên kết `google_id`, đăng nhập |
 | Tài khoản hoàn toàn mới | Tạo tài khoản mới (`password_hash = ''`), đăng nhập |
-| Tài khoản bị khóa (`is_active = 0`) | Báo lỗi 403, redirect `/login?error=google_denied` |
+| Tài khoản bị khóa (`is_active = 0`) | Báo lỗi 403, redirect `/login?error=account_locked` |
+
+---
+
+### 3.12 API Trao đổi mã Google OAuth lấy Token
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_AUTH_12` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/auth/google/exchange` |
+| **Quyền truy cập** | Public — Dùng bởi Frontend sau khi nhận `code` từ redirect Google OAuth |
+| **Rate Limit** | Chung theo `authLimiter` |
+
+#### 📥 Request Body
+```json
+{
+  "code": "a1b2c3d4e5f67890abcdef1234567890abcdef1234567890abcdef1234567890"
+}
+```
+
+#### 📤 Response Body (200 OK)
+```json
+{
+  "success": true,
+  "message": "Đăng nhập Google thành công",
+  "data": {
+    "user": {
+      "id": 1,
+      "email": "user@gmail.com",
+      "fullName": "Nguyen Van A",
+      "role": "STUDENT",
+      "avatarUrl": "https://lh3.googleusercontent.com/..."
+    },
+    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "tokenType": "Bearer",
+    "expiresIn": 900
+  }
+}
+```
+
+#### ❌ Response Body Lỗi (400 Bad Request)
+Khi mã không tồn tại, đã hết hạn (> 60 giây), hoặc đã bị sử dụng:
+```json
+{
+  "success": false,
+  "message": "Mã xác thực Google không hợp lệ hoặc đã hết hạn"
+}
+```
 
 ---
 

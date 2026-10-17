@@ -42,7 +42,7 @@ export const login = [
   body('identifier')
     .trim()
     .notEmpty()
-    .withMessage('Tài khoản (email hoặc số điện thoại) là bắt buộc')
+    .withMessage('Tài khoản email hoặc số điện thoại là bắt buộc')
     .custom((value: string) => {
       const val = value.trim();
       if (val.includes('@')) {
@@ -78,5 +78,15 @@ export const refreshToken = [body('refreshToken').isString().notEmpty().withMess
 export const logout = [
   body('refreshToken').optional().isString().withMessage('Refresh token không hợp lệ'),
   body('allDevices').optional().isBoolean().withMessage('allDevices phải là kiểu boolean'),
+];
+
+export const googleExchange = [
+  body('code')
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage('Mã xác thực Google (code) là bắt buộc')
+    .isLength({ min: 16, max: 128 })
+    .withMessage('Mã xác thực Google không hợp lệ'),
 ];
 

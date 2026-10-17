@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Exam Questions
+order: 3000
+method: GET
+url: '{{base_url}}/api/exams/1/questions'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

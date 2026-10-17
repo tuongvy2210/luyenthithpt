@@ -5,6 +5,7 @@ import path from 'path';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 import env from '../src/config/env';
+import { pool } from '../src/config/db';
 
 async function main(): Promise<void> {
   const { host, port, user, password, database, ssl } = env.db;
@@ -131,8 +132,135 @@ async function main(): Promise<void> {
 
     const { seedExams } = await import('./seed-exams');
     await seedExams();
+
+    // Migration: them bang topics va cot topic_id/difficulty vao questions (idempotent)
+    console.log('→ Kiểm tra/thêm bảng topics và cột topic_id, difficulty vào questions...');
+    try {
+      await conn.query(`
+        CREATE TABLE IF NOT EXISTS topics (
+          id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          subject_code VARCHAR(20)  NOT NULL,
+          name         VARCHAR(150) NOT NULL,
+          created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (id),
+          UNIQUE KEY uq_topics_subject_name (subject_code, name),
+          KEY        idx_topics_subject     (subject_code),
+          CONSTRAINT fk_topics_subject FOREIGN KEY (subject_code)
+            REFERENCES subjects (code) ON UPDATE CASCADE ON DELETE RESTRICT
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      `);
+    } catch (err: any) { if (err.code !== 'ER_TABLE_EXISTS_ERROR') throw err; }
+
+    try {
+      await conn.query(`ALTER TABLE questions ADD COLUMN topic_id INT UNSIGNED NULL AFTER points`);
+    } catch (err: any) { if (err.code !== 'ER_DUP_FIELDNAME') throw err; }
+
+    try {
+      await conn.query(`ALTER TABLE questions ADD COLUMN difficulty ENUM('EASY','MEDIUM','HARD') NULL AFTER topic_id`);
+    } catch (err: any) { if (err.code !== 'ER_DUP_FIELDNAME') throw err; }
+
+    try {
+      await conn.query(`ALTER TABLE questions ADD KEY idx_questions_topic (topic_id)`);
+    } catch (err: any) { if (err.code !== 'ER_DUP_KEYNAME') throw err; }
+
+    try {
+      await conn.query(`ALTER TABLE questions ADD KEY idx_questions_difficulty (difficulty)`);
+    } catch (err: any) { if (err.code !== 'ER_DUP_KEYNAME') throw err; }
+
+    try {
+      await conn.query(
+        `ALTER TABLE questions ADD CONSTRAINT fk_questions_topic FOREIGN KEY (topic_id) REFERENCES topics (id) ON DELETE SET NULL`
+      );
+    } catch (err: any) { if (err.code !== 'ER_DUP_KEY' && err.code !== 'ER_FK_DUP_NAME') throw err; }
+
+    console.log('✔ Bảng topics và cột topic_id/difficulty sẵn sàng');
+
+    // Seed chu de mac dinh neu chua co
+    const [topicCountRows] = await conn.query<mysql.RowDataPacket[]>('SELECT COUNT(*) AS cnt FROM topics');
+    const existingTopicsCount = Number(topicCountRows[0]?.cnt ?? 0);
+    if (existingTopicsCount === 0) {
+      console.log('→ Khởi tạo các chủ đề mặc định theo chương trình GDPT 2018...');
+      const defaultTopics: Record<string, string[]> = {
+        TOAN: [
+          'Mệnh đề - Tập hợp', 'Bất phương trình, hệ bất phương trình bậc nhất hai ẩn',
+          'Hàm số bậc hai và đồ thị', 'Hệ thức lượng trong tam giác', 'Vectơ',
+          'Phương pháp toạ độ trong mặt phẳng', 'Hàm số lượng giác và phương trình lượng giác',
+          'Dãy số - Cấp số cộng - Cấp số nhân', 'Giới hạn - Hàm số liên tục', 'Đạo hàm',
+          'Quan hệ song song trong không gian', 'Quan hệ vuông góc trong không gian',
+          'Hàm số mũ - Hàm số lôgarit', 'Ứng dụng đạo hàm để khảo sát hàm số',
+          'Nguyên hàm - Tích phân', 'Vectơ và hệ toạ độ trong không gian',
+          'Phương trình mặt phẳng - đường thẳng - mặt cầu', 'Thống kê', 'Xác suất'
+        ],
+        LY: [
+          'Mở đầu Vật lý - Các đại lượng vật lý', 'Động học', 'Động lực học',
+          'Công - Năng lượng - Công suất', 'Động lượng', 'Chuyển động tròn',
+          'Biến dạng của vật rắn - Áp suất chất lưu', 'Chất khí - Khí lý tưởng',
+          'Vật lý nhiệt - Nội năng', 'Điện trường', 'Dòng điện không đổi',
+          'Từ trường', 'Cảm ứng điện từ', 'Dao động', 'Sóng',
+          'Dòng điện xoay chiều', 'Lượng tử ánh sáng - Hiện tượng quang điện', 'Vật lý hạt nhân'
+        ],
+        HOA: [
+          'Cấu tạo nguyên tử', 'Bảng tuần hoàn các nguyên tố hoá học', 'Liên kết hoá học',
+          'Phản ứng oxi hoá - khử và năng lượng phản ứng', 'Tốc độ phản ứng', 'Cân bằng hoá học',
+          'Nhóm Halogen', 'Nhóm Oxi - Lưu huỳnh', 'Đại cương hoá học hữu cơ', 'Hydrocarbon',
+          'Dẫn xuất halogen - Alcohol - Phenol', 'Hợp chất carbonyl - Carboxylic acid',
+          'Ester - Lipid', 'Carbohydrate', 'Amine - Amino acid - Protein', 'Polymer',
+          'Đại cương về kim loại', 'Kim loại kiềm - Kiềm thổ - Nhôm',
+          'Sắt và một số kim loại chuyển tiếp', 'Pin điện và điện phân'
+        ],
+        SINH: [
+          'Sinh học tế bào', 'Trao đổi chất và chuyển hoá năng lượng ở sinh vật',
+          'Cảm ứng ở sinh vật', 'Sinh trưởng và phát triển ở sinh vật', 'Sinh sản ở sinh vật',
+          'Di truyền học phân tử (ADN - Gene)', 'Nhiễm sắc thể và cơ chế di truyền',
+          'Quy luật di truyền', 'Di truyền quần thể',
+          'Ứng dụng di truyền học (công nghệ gene, chọn giống)', 'Di truyền học người',
+          'Tiến hoá', 'Sinh thái học cá thể và quần thể', 'Sinh thái học quần xã và hệ sinh thái'
+        ],
+        VAN: [
+          'Truyện (truyện ngắn, tiểu thuyết)', 'Thơ hiện đại', 'Thơ Đường luật - Thơ trung đại',
+          'Kí - Tuỳ bút - Tản văn', 'Kịch', 'Nghị luận xã hội', 'Nghị luận văn học',
+          'Văn bản thông tin', 'Tiếng Việt - Phong cách ngôn ngữ'
+        ],
+        ANH: [
+          'Ngữ âm - Trọng âm', 'Thì động từ', 'Câu điều kiện - Câu bị động - Câu gián tiếp',
+          'Mệnh đề quan hệ', 'Từ loại - Cấu tạo từ (Word formation)', 'Từ vựng theo chủ đề',
+          'Đọc hiểu (Reading)', 'Viết câu - Viết đoạn (Writing)', 'Chức năng giao tiếp'
+        ],
+        SU: [
+          'Lịch sử thế giới cổ - trung đại', 'Các cuộc cách mạng công nghiệp',
+          'Chủ nghĩa xã hội từ 1917 đến nay', 'Quá trình giành độc lập của các quốc gia Đông Nam Á',
+          'Văn minh Việt Nam cổ - trung đại', 'Cách mạng tháng Tám năm 1945',
+          'Kháng chiến chống Pháp (1945-1954)', 'Kháng chiến chống Mỹ (1954-1975)',
+          'Việt Nam từ 1975 đến thời kỳ Đổi mới', 'ASEAN và hội nhập quốc tế',
+          'Lịch sử bảo vệ chủ quyền biển đảo Việt Nam'
+        ],
+        DIA: [
+          'Địa lý tự nhiên đại cương', 'Địa lý dân cư',
+          'Địa lý nông nghiệp - lâm nghiệp - thuỷ sản', 'Địa lý công nghiệp',
+          'Địa lý dịch vụ (giao thông, thương mại, du lịch)', 'Địa lý tự nhiên Việt Nam',
+          'Địa lý dân cư Việt Nam', 'Các vùng kinh tế Việt Nam', 'Biển đảo Việt Nam',
+          'Kỹ năng địa lý (biểu đồ - bản đồ - Atlat)', 'Địa lý khu vực và thế giới'
+        ]
+      };
+
+      const topicRowsToInsert: [string, string][] = [];
+      for (const [subjectCode, names] of Object.entries(defaultTopics)) {
+        for (const name of names) {
+          topicRowsToInsert.push([subjectCode, name]);
+        }
+      }
+
+      if (topicRowsToInsert.length > 0) {
+        await conn.query('INSERT IGNORE INTO topics (subject_code, name) VALUES ?', [topicRowsToInsert]);
+        console.log(`✔ Đã seed ${topicRowsToInsert.length} chủ đề mặc định vào CSDL`);
+      }
+    } else {
+      console.log(`• Đã có ${existingTopicsCount} chủ đề trong CSDL, bỏ qua seed topics`);
+    }
   } finally {
     await conn.end();
+    // Đóng connection pool của seedExams để process thoát sạch
+    await pool.end();
   }
 }
 

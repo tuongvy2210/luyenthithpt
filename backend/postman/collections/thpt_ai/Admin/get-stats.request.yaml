@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Admin Stats
+order: 1000
+method: GET
+url: '{{base_url}}/api/admin/stats'
+headers:
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'

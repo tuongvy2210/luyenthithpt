@@ -1,12 +1,17 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/logout"
+name: Logout
+order: 8000
 method: POST
+url: '{{base_url}}/api/auth/logout'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
 body:
   type: json
-  content: "{\r
-
-    \  \"refreshToken\": \"{{json_web_token_17n2}}\"\r
-
-    }\r\n"
-order: 4429410892043695
+  content: |-
+    {
+      "refreshToken": "{{refresh_token}}",
+      "allDevices": false
+    }

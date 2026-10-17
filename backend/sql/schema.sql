@@ -9,6 +9,7 @@
 --   pending_users    : Dang ky cho xac nhan OTP qua email
 --   password_resets  : Yeu cau dat lai mat khau qua OTP email
 --   subjects         : Danh muc mon hoc (Toan, Ly, Hoa, ...)
+--   topics           : Chu de thuoc moi mon hoc (nen tang cho phan AI)
 --   exams            : De thi (lien ket voi mon hoc)
 --   questions        : Cau hoi cua tung de thi (MCQ / Dung-Sai / Ngan)
 --   exam_attempts    : Luot lam bai cua hoc sinh
@@ -152,6 +153,26 @@ CREATE TABLE IF NOT EXISTS subjects (
 
 
 -- -------------------------------------------------------------
+-- Bang: topics
+-- Chu de cua tung mon hoc, la nen tang de phan tich nang luc hoc sinh
+-- (Topic Mastery, phat hien diem yeu, Recommendation Engine).
+-- Ten chu de phai duy nhat trong cung 1 mon (subject_code + name unique).
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS topics (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT  COMMENT 'Khoa chinh tu tang',
+  subject_code VARCHAR(20)  NOT NULL                 COMMENT 'Khoa ngoai tro den subjects.code (cap nhat cascade khi doi ma mon)',
+  name         VARCHAR(150) NOT NULL                 COMMENT 'Ten chu de, phai duy nhat trong cung 1 mon hoc',
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                     COMMENT 'Thoi diem tao chu de',
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_topics_subject_name (subject_code, name)   COMMENT 'Khong cho trung ten chu de trong cung 1 mon',
+  KEY        idx_topics_subject     (subject_code)         COMMENT 'Index tang toc loc chu de theo mon',
+  CONSTRAINT fk_topics_subject FOREIGN KEY (subject_code) REFERENCES subjects (code) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Chu de cua mon hoc: nen tang cho phan tich nang luc AI (Topic Mastery)';
+
+
+-- -------------------------------------------------------------
 -- Bang: exams
 -- Thong tin tong quan moi de thi (khong chua cau hoi, cau hoi o bang questions).
 -- -------------------------------------------------------------
@@ -200,13 +221,20 @@ CREATE TABLE IF NOT EXISTS questions (
   statements_json     JSON         NULL                     COMMENT 'Danh sach menh de cho TRUE_FALSE; mang [{key,text}]; NULL neu khong phai TRUE_FALSE',
   correct_answer_json JSON         NOT NULL                 COMMENT 'Dap an dung: MCQ="D" | TRUE_FALSE={a:true,b:false,...} | SHORT_ANSWER="3.14"',
   points              DECIMAL(4,2) NOT NULL                 COMMENT 'Diem toi da cua cau hoi (MCQ:0.25 | TRUE_FALSE:1.00 | SHORT_ANSWER:0.50)',
+  topic_id            INT UNSIGNED NULL                     COMMENT 'Khoa ngoai tro den topics.id; NULL neu cau hoi cu chua gan chu de',
+  difficulty          ENUM('EASY','MEDIUM','HARD') NULL     COMMENT 'Do kho cua cau hoi: EASY=De | MEDIUM=Trung binh | HARD=Kho; NULL neu chua phan loai',
   explanation         TEXT         NULL                     COMMENT 'Loi giai chi tiet hien thi sau khi nop bai (co the NULL neu chua co)',
   created_at          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
                                              COMMENT 'Thoi diem them cau hoi vao he thong',
   PRIMARY KEY (id),
   KEY idx_questions_exam_part_order (exam_id, part, order_index)
                                              COMMENT 'Index composite tang toc truy van cau hoi theo de + phan + thu tu',
-  CONSTRAINT fk_questions_exam FOREIGN KEY (exam_id) REFERENCES exams (id) ON DELETE CASCADE
+  KEY idx_questions_topic            (topic_id)
+                                             COMMENT 'Index tang toc truy van cau hoi theo chu de (dung cho Learning Analytics)',
+  KEY idx_questions_difficulty       (difficulty)
+                                             COMMENT 'Index tang toc loc cau hoi theo do kho',
+  CONSTRAINT fk_questions_exam  FOREIGN KEY (exam_id)  REFERENCES exams   (id) ON DELETE CASCADE,
+  CONSTRAINT fk_questions_topic FOREIGN KEY (topic_id) REFERENCES topics   (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Cau hoi cua de thi: phan loai MCQ/Dung-Sai/Ngan, chua dap an bam mat de chong gian lan';
 

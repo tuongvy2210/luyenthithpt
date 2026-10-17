@@ -1,0 +1,19 @@
+$kind: http-request
+name: 'Create User (Admin)'
+order: 5000
+method: POST
+url: '{{base_url}}/api/users'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "email": "newuser@example.com",
+      "password": "Password@123",
+      "fullName": "New User",
+      "role": "STUDENT"
+    }

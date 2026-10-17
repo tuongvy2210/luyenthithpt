@@ -1,0 +1,23 @@
+$kind: http-request
+name: Update My Profile
+order: 2000
+method: PUT
+url: '{{base_url}}/api/users/me'
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{bearer_token}}'
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Nguyen Van B",
+      "phone": "0901234567",
+      "birthDate": "2000-01-01",
+      "gender": "male",
+      "grade": 12,
+      "school": "THPT ABC",
+      "province": "Ha Noi",
+      "targetExam": "THPTQG"
+    }

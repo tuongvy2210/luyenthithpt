@@ -1,12 +1,14 @@
 $kind: http-request
-description: ""
-url: "{{base_url}}/auth/resend-code"
+name: Resend Code
+order: 3000
 method: POST
+url: '{{base_url}}/api/auth/resend-code'
+headers:
+  - key: Content-Type
+    value: application/json
 body:
   type: json
-  content: "{\r
-
-    \  \"email\": \"thanhlklk909@gmail.com\"\r
-
-    }\r\n"
-order: 4123735052949636
+  content: |-
+    {
+      "email": "user@example.com"
+    }

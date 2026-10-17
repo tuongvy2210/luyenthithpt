@@ -1,0 +1,22 @@
+$kind: http-request
+name: Get Exams
+order: 1000
+method: GET
+url: '{{base_url}}/api/exams'
+queryParams:
+  - key: subject
+    value: TOAN
+    disabled: true
+  - key: grade
+    value: '12'
+    disabled: true
+  - key: examType
+    value: THPTQG
+    disabled: true
+  - key: keyword
+    value: ''
+    disabled: true
+  - key: page
+    value: '1'
+  - key: size
+    value: '10'

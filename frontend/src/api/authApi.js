@@ -18,9 +18,10 @@ export const authApi = {
   changePassword: (data) => client.put('/api/auth/change-password', data).then((r) => r.data),
 
   // Dang nhap Google: BE tra ve URL dua nguoi dung sang trang dong y cua Google,
-  // sau do Google redirect ve BE -> BE redirect ve FE kem accessToken/refreshToken tren URL
+  // sau do Google redirect ve BE -> BE redirect ve FE kem one-time code tren URL
   // (xem GoogleCallbackPage.jsx + route /auth/google/callback trong App.jsx).
   googleAuthUrl: () => client.get('/api/auth/google').then((r) => r.data.url),
+  exchangeGoogleCode: (code) => client.post('/api/auth/google/exchange', { code }).then((r) => r.data),
 }
 
 export const userApi = {
