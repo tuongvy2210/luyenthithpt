@@ -41,6 +41,7 @@ export default function Header() {
         <nav className={`nav ${navOpen ? 'is-open' : ''}`}>
           <NavLink to="/exams" className="nav__link">Kho đề thi</NavLink>
           <NavLink to="/practice" className="nav__link">Quản lý luyện tập</NavLink>
+          {isAuthenticated && <NavLink to="/analytics" className="nav__link">Phân tích học tập</NavLink>}
         </nav>
 
         <button

@@ -626,3 +626,62 @@ mới), rồi lưu `topic_id` + `difficulty` vào từng dòng `questions`.
 Để tính `Average Response Time` theo chủ đề (mục 6 trong đặc tả AI), bảng `attempt_answers` nên có thêm
 cột thời gian trả lời **theo từng câu**, vì hiện chỉ có `duration_seconds` tổng của cả lượt làm bài
 (bảng `exam_attempts`), không đủ chi tiết để tính theo chủ đề.
+
+---
+
+# Learning Analytics (đề xuất từ FE – làm sau khi xong "Quản lý chủ đề" ở trên)
+
+Đây là 2 API đúng tên gợi ý ở mục 14 của đặc tả AI, thuộc Phase 3 trong lộ trình (mục 17). **Phụ thuộc
+hoàn toàn vào phần "Quản lý chủ đề"** ở trên — chỉ làm được sau khi `questions` đã có `topic_id` và có
+đủ dữ liệu `attempt_answers` gắn với câu hỏi đã phân loại chủ đề.
+
+Công thức tính **không dùng ML**, chỉ là rule-based tầng 1 theo đúng mục 8 của đặc tả:
+
+```
+accuracy(chủ đề) = số câu trả lời đúng thuộc chủ đề / tổng số câu đã làm thuộc chủ đề  × 100
+mastery < 50%        → level = WEAK,        levelLabel = "Ưu tiên cao"
+50% ≤ mastery < 70%  → level = DEVELOPING,  levelLabel = "Cần củng cố"
+mastery ≥ 70%        → level = STRONG,      levelLabel = "Duy trì"
+```
+
+Gợi ý truy vấn: `GROUP BY topic_id` trên bảng `attempt_answers JOIN questions` (lọc theo `user_id` và
+`subject_code` của đề), tính `AVG(is_correct) * 100`.
+
+FE đã dựng sẵn trang "Phân tích học tập" (`/analytics`, cần đăng nhập) chạy trên dữ liệu mẫu để demo
+giao diện trong lúc chờ API thật.
+
+## Đối tượng `TopicMastery`
+
+```json
+{ "topicId": 2, "topicName": "Mũ - Logarit", "accuracy": 37, "level": "WEAK", "levelLabel": "Ưu tiên cao" }
+```
+
+## GET `/api/learning/analytics?subject=TOAN` – Phân tích năng lực theo môn (cần đăng nhập)
+
+Chỉ tính trên dữ liệu làm bài của chính người gọi (giống cách `/api/attempts/me` đang làm). Query
+`subject` bắt buộc.
+
+Response **200**:
+```json
+{
+  "subjectCode": "TOAN",
+  "avgAccuracy": 58,
+  "topicMastery": [ { "...": "mảng TopicMastery, sắp xếp tăng dần theo accuracy" } ],
+  "difficultyPerformance": [
+    { "difficulty": "EASY", "label": "Dễ", "accuracy": 82 },
+    { "difficulty": "MEDIUM", "label": "Trung bình", "accuracy": 55 },
+    { "difficulty": "HARD", "label": "Khó", "accuracy": 30 }
+  ],
+  "weakTopics": [ { "...": "subset của topicMastery, chỉ gồm level=WEAK" } ]
+}
+```
+
+Chủ đề chưa có lượt làm bài nào thì bỏ qua (không trả `accuracy: 0` gây hiểu nhầm là yếu — đơn giản là
+chưa đủ dữ liệu để đánh giá).
+
+## GET `/api/learning/weak-topics?subject=TOAN` – Danh sách chủ đề yếu (cần đăng nhập)
+
+Bản rút gọn của `weakTopics` ở trên, dùng cho widget nhỏ không cần tải cả phân tích đầy đủ.
+
+Response **200**: mảng `TopicMastery` (chỉ `level: "WEAK"`), sắp xếp tăng dần theo `accuracy`
+(yếu nhất lên đầu).

@@ -58,7 +58,8 @@ export default function RegisterPage() {
     if (!form.fullName.trim()) errs.fullName = 'Vui lòng nhập họ tên'
     if (!form.email.trim()) errs.email = 'Vui lòng nhập email'
     else if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Email không hợp lệ'
-    if (form.phone && !PHONE_RE.test(form.phone.trim())) errs.phone = 'Số điện thoại không hợp lệ'
+    if (!form.phone.trim()) errs.phone = 'Vui lòng nhập số điện thoại'
+    else if (!PHONE_RE.test(form.phone.trim())) errs.phone = 'Số điện thoại không hợp lệ'
     if (form.password.length < 6) errs.password = 'Mật khẩu phải có ít nhất 6 ký tự'
     if (form.confirmPassword !== form.password) errs.confirmPassword = 'Mật khẩu xác nhận không khớp'
     if (!form.agree) errs.agree = 'Bạn cần đồng ý với điều khoản sử dụng'
@@ -140,7 +141,7 @@ export default function RegisterPage() {
             {field('fullName', 'Họ và tên', { placeholder: 'Nguyễn Văn A', autoFocus: true }, true)}
             {field('email', 'Email', { type: 'email', placeholder: 'example@gmail.com', autoComplete: 'email' }, true)}
 
-            {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' })}
+            {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' }, true)}
 
             {passwordField('password', 'Mật khẩu', 'Tối thiểu 6 ký tự', showPassword, setShowPassword)}
             {passwordField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', showConfirmPassword, setShowConfirmPassword)}

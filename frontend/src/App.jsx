@@ -19,6 +19,7 @@ import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
 import ExamResultPage from './pages/ExamResultPage'
+import LearningAnalyticsPage from './pages/LearningAnalyticsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
@@ -61,6 +62,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/practice" element={<PracticePage />} />
+            <Route path="/analytics" element={<LearningAnalyticsPage />} />
             <Route path="/exams/:id/take" element={<ExamTakingPage />} />
             <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
           </Route>
