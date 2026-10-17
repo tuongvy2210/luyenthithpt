@@ -4,6 +4,12 @@ import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import GoogleButton from '../components/GoogleButton'
 
+const GOOGLE_ERROR_MESSAGES = {
+  google_denied: 'Bạn đã huỷ đăng nhập bằng Google.',
+  account_locked: 'Tài khoản này đã bị khoá, vui lòng liên hệ quản trị viên.',
+  google_failed: 'Không thể đăng nhập bằng Google, vui lòng thử lại.',
+}
+
 export default function LoginPage() {
   const { login } = useAuth()
   const location = useLocation()
@@ -11,9 +17,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState(
-    searchParams.get('error') === 'google_denied' ? 'Bạn đã huỷ đăng nhập bằng Google.' : ''
-  )
+  const [error, setError] = useState(GOOGLE_ERROR_MESSAGES[searchParams.get('error')] || '')
   const [loading, setLoading] = useState(false)
 
   const onChange = (e) => {

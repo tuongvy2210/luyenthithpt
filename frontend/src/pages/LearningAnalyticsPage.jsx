@@ -47,11 +47,6 @@ export default function LearningAnalyticsPage() {
       <h1 className="page-title">Phân tích học tập</h1>
       <p className="page-subtitle">Mức độ thành thạo theo từng chủ đề, dựa trên lịch sử làm bài để gợi ý nên ôn tập phần nào trước.</p>
 
-      <div className="alert alert--info">
-        Backend hiện chưa có API tính Topic Mastery (cần có chủ đề/độ khó gắn vào câu hỏi trước), nên số liệu
-        trên trang này đang là <strong>dữ liệu mẫu minh hoạ giao diện</strong>, chưa phải năng lực thật của bạn.
-      </div>
-
       <div className="chip-group" style={{ margin: '16px 0' }}>
         {subjects.map((s) => (
           <button key={s.code} className={`chip ${selectedSubject === s.code ? 'is-active' : ''}`}
@@ -66,6 +61,11 @@ export default function LearningAnalyticsPage() {
       {loading && !data ? (
         <div className="practice-list">
           {Array.from({ length: 3 }, (_, i) => <div key={i} className="practice-row practice-row--skeleton" />)}
+        </div>
+      ) : data && data.topicMastery.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state__icon">📊</div>
+          <p>Chưa có dữ liệu để phân tích môn này — làm vài đề thi thuộc môn này trước đã nhé.</p>
         </div>
       ) : data && (
         <>

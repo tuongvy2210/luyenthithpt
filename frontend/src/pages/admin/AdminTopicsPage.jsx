@@ -78,11 +78,6 @@ export default function AdminTopicsPage() {
         </button>
       </div>
 
-      <div className="alert alert--info">
-        Backend hiện chưa có API quản lý chủ đề, nên trang này đang chạy trên dữ liệu mẫu riêng để demo giao diện —
-        chưa lưu thật, chỉ dùng làm cơ sở thiết kế khi bàn với backend.
-      </div>
-
       <div className="chip-group" style={{ margin: '16px 0' }}>
         {subjects.map((s) => (
           <button key={s.code} className={`chip ${selectedSubject === s.code ? 'is-active' : ''}`}
