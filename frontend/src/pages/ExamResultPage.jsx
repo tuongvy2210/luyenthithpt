@@ -35,9 +35,12 @@ export default function ExamResultPage() {
     <div className="container exam-result">
       <div className="card exam-result__summary">
         <span className="exam-result__label">Kết quả bài làm</span>
+        <span className="exam-result__verdict">
+          {percent >= 80 ? '🎉 Xuất sắc!' : percent >= 50 ? '👍 Làm tốt lắm!' : '💪 Cố gắng thêm nhé!'}
+        </span>
         <h1 className="exam-result__exam-title">{result.examTitle}</h1>
 
-        <div className={`score-circle ${percent >= 50 ? 'is-pass' : 'is-fail'}`}>
+        <div className={`score-circle ${percent >= 50 ? 'is-pass' : 'is-fail'}`} style={{ '--pct': `${percent}%` }}>
           <strong>{result.score}</strong>
           <span>/ {result.totalScore} điểm</span>
         </div>

@@ -55,13 +55,15 @@ export default function ExamListPage() {
 
   return (
     <div className="container exam-page">
-      <h1 className="page-title">Kho đề thi</h1>
-
-      <form className="search-bar" onSubmit={onSearch}>
-        <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
-          onChange={(e) => setSearch(e.target.value)} />
-        <button type="submit" className="btn btn--primary">Tìm kiếm</button>
-      </form>
+      <div className="page-banner">
+        <h1 className="page-banner__title">Kho đề thi</h1>
+        <p className="page-banner__desc">Chọn đề theo môn, lớp và loại kỳ thi để luyện đúng trọng tâm.</p>
+        <form className="search-bar" onSubmit={onSearch}>
+          <input className="input" placeholder="🔍  Tìm đề thi theo tên..." value={search}
+            onChange={(e) => setSearch(e.target.value)} />
+          <button type="submit" className="btn btn--primary">Tìm kiếm</button>
+        </form>
+      </div>
 
       <div className="filters">
         <div className="filters__group">

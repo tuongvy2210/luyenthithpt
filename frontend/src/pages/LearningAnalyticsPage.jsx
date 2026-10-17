@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { examApi } from '../api/examApi'
 import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
+import SubjectIcon from '../components/SubjectIcon'
 
 const LEVEL_COLOR = { WEAK: 'var(--primary)', DEVELOPING: '#f59e0b', STRONG: 'var(--success)' }
 const LEVEL_TAG = { WEAK: 'tag--danger', DEVELOPING: 'tag--warning', STRONG: 'tag--success' }
+const DIFF_COLOR = { EASY: '#22c55e', MEDIUM: '#f59e0b', HARD: '#d42b2b' }
 
 export default function LearningAnalyticsPage() {
   const [params, setParams] = useSearchParams()
@@ -42,18 +44,26 @@ export default function LearningAnalyticsPage() {
     return () => { cancelled = true }
   }, [selectedSubject])
 
-  return (
-    <div className="container practice-page">
-      <h1 className="page-title">Phân tích học tập</h1>
-      <p className="page-subtitle">Mức độ thành thạo theo từng chủ đề, dựa trên lịch sử làm bài để gợi ý nên ôn tập phần nào trước.</p>
+  const avg = data ? Math.round(data.avgAccuracy) : 0
+  const strongCount = data ? data.topicMastery.filter((t) => t.level === 'STRONG').length : 0
+  const currentName = subjects.find((s) => s.code === selectedSubject)?.name
 
-      <div className="chip-group" style={{ margin: '16px 0' }}>
-        {subjects.map((s) => (
-          <button key={s.code} className={`chip ${selectedSubject === s.code ? 'is-active' : ''}`}
-            onClick={() => setParams({ subject: s.code })}>
-            {s.name}
-          </button>
-        ))}
+  return (
+    <div className="container analytics-page">
+      <div className="page-banner">
+        <h1 className="page-banner__title">Phân tích học tập</h1>
+        <p className="page-banner__desc">
+          Mức độ thành thạo theo từng chủ đề, dựa trên lịch sử làm bài của bạn để biết nên ôn phần nào trước.
+        </p>
+        <div className="an-subjects">
+          {subjects.map((s) => (
+            <button key={s.code} className={`an-subject ${selectedSubject === s.code ? 'is-active' : ''}`}
+              onClick={() => setParams({ subject: s.code })}>
+              <SubjectIcon code={s.code} className="subject-art--mini" />
+              {s.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
@@ -65,75 +75,98 @@ export default function LearningAnalyticsPage() {
       ) : data && data.topicMastery.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state__icon">📊</div>
-          <p>Chưa có dữ liệu để phân tích môn này — làm vài đề thi thuộc môn này trước đã nhé.</p>
+          <p>Chưa có dữ liệu để phân tích môn {currentName || 'này'} — làm vài đề thi thuộc môn này trước đã nhé.</p>
+          <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary">Đến kho đề thi</Link>
         </div>
       ) : data && (
         <>
-          <div className="practice-stats">
-            <div className="practice-stat-card">
-              <strong>{data.avgAccuracy}%</strong>
-              <span>Mức thành thạo trung bình</span>
+          <div className="an-summary">
+            <div className="an-gauge card">
+              <div className="an-gauge__ring" style={{ '--pct': `${avg}%` }}>
+                <strong>{avg}%</strong>
+              </div>
+              <div>
+                <h2>Mức thành thạo trung bình</h2>
+                <p>
+                  {avg >= 70 ? 'Nền tảng rất tốt, hãy giữ phong độ!'
+                    : avg >= 50 ? 'Đang tiến bộ, cần củng cố thêm vài chủ đề.'
+                    : 'Cần ôn tập thêm để nắm chắc kiến thức.'}
+                </p>
+              </div>
             </div>
-            <div className="practice-stat-card">
-              <strong className="text-danger">{data.weakTopics.length}</strong>
-              <span>Chủ đề cần ưu tiên ôn tập</span>
+            <div className="an-mini card an-mini--red">
+              <em>⚠️</em>
+              <strong>{data.weakTopics.length}</strong>
+              <span>Chủ đề cần ưu tiên</span>
             </div>
-            <div className="practice-stat-card">
-              <strong className="text-success">{data.topicMastery.filter((t) => t.level === 'STRONG').length}</strong>
+            <div className="an-mini card an-mini--green">
+              <em>✅</em>
+              <strong>{strongCount}</strong>
               <span>Chủ đề đã thành thạo</span>
             </div>
           </div>
 
           {data.weakTopics.length > 0 && (
-            <div className="admin-panel card">
-              <h2 className="section-title">Chủ đề cần ưu tiên ôn tập</h2>
-              <p className="import-hint">Mastery dưới 50% — theo quy tắc rule-based tầng 1 (xem đặc tả AI mục 8).</p>
-              <div className="bar-chart bar-chart--wide">
-                {data.weakTopics.map((t) => (
-                  <div key={t.topicId} className="bar-chart__row">
-                    <span className="bar-chart__label">{t.topicName}</span>
-                    <div className="bar-chart__track">
-                      <div className="bar-chart__fill" style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR.WEAK }} />
+            <section className="an-section">
+              <div className="an-section__head">
+                <h2>🎯 Nên ôn tập trước</h2>
+                <p>Những chủ đề có mức thành thạo dưới 50%.</p>
+              </div>
+              <div className="an-weak-grid">
+                {data.weakTopics.map((t, i) => (
+                  <div key={t.topicId} className="an-weak">
+                    <span className="an-weak__rank">{i + 1}</span>
+                    <div className="an-weak__main">
+                      <strong>{t.topicName}</strong>
+                      <div className="an-bar"><span style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR.WEAK }} /></div>
                     </div>
-                    <span className="bar-chart__value">{t.accuracy}%</span>
+                    <span className="an-weak__pct">{t.accuracy}%</span>
                   </div>
                 ))}
               </div>
-            </div>
+              <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary an-cta">Luyện đề môn này →</Link>
+            </section>
           )}
 
-          <div className="admin-panel card">
-            <h2 className="section-title">Mức độ thành thạo theo chủ đề</h2>
-            <div className="bar-chart bar-chart--wide">
+          <section className="an-section">
+            <div className="an-section__head">
+              <h2>📚 Thành thạo theo chủ đề</h2>
+              <div className="an-legend">
+                <span><i style={{ background: LEVEL_COLOR.WEAK }} />Yếu</span>
+                <span><i style={{ background: LEVEL_COLOR.DEVELOPING }} />Đang phát triển</span>
+                <span><i style={{ background: LEVEL_COLOR.STRONG }} />Thành thạo</span>
+              </div>
+            </div>
+            <div className="an-topic-grid">
               {data.topicMastery.map((t) => (
-                <div key={t.topicId} className="bar-chart__row">
-                  <span className="bar-chart__label">{t.topicName}</span>
-                  <div className="bar-chart__track">
-                    <div className="bar-chart__fill" style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR[t.level] }} />
-                  </div>
-                  <span className="bar-chart__value bar-chart__value--stacked">
-                    <strong>{t.accuracy}%</strong>
+                <div key={t.topicId} className="an-topic">
+                  <div className="an-topic__top">
+                    <strong>{t.topicName}</strong>
                     <span className={`tag ${LEVEL_TAG[t.level]}`}>{t.levelLabel}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="admin-panel card">
-            <h2 className="section-title">Hiệu quả theo độ khó</h2>
-            <div className="bar-chart">
-              {data.difficultyPerformance.map((d) => (
-                <div key={d.difficulty} className="bar-chart__row">
-                  <span className="bar-chart__label">{d.label}</span>
-                  <div className="bar-chart__track">
-                    <div className="bar-chart__fill" style={{ width: `${d.accuracy}%` }} />
                   </div>
-                  <span className="bar-chart__value">{d.accuracy}%</span>
+                  <div className="an-bar"><span style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR[t.level] }} /></div>
+                  <span className="an-topic__pct" style={{ color: LEVEL_COLOR[t.level] }}>{t.accuracy}%</span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
+
+          <section className="an-section">
+            <div className="an-section__head">
+              <h2>⚡ Hiệu quả theo độ khó</h2>
+              <p>Tỉ lệ trả lời đúng ở từng mức độ câu hỏi.</p>
+            </div>
+            <div className="an-diff">
+              {data.difficultyPerformance.map((d) => (
+                <div key={d.difficulty} className="an-diff__item">
+                  <div className="an-diff__ring" style={{ '--pct': `${d.accuracy}%`, '--ring': DIFF_COLOR[d.difficulty] || 'var(--primary)' }}>
+                    <strong>{d.accuracy}%</strong>
+                  </div>
+                  <span>{d.label}</span>
+                </div>
+              ))}
+            </div>
+          </section>
         </>
       )}
     </div>

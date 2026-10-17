@@ -4,7 +4,7 @@ import { userApi } from '../../api/authApi'
 import { examAdminApi } from '../../api/examApi'
 import { getErrorMessage } from '../../api/client'
 import Avatar from '../../components/Avatar'
-import { Sparkline } from '../../components/AdminIcons'
+import { IconUsers, IconExam, IconActivity } from '../../components/AdminIcons'
 
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
 
@@ -31,28 +31,32 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="admin-page">
-      <h1 className="page-title">Tổng quan</h1>
-      <p className="page-subtitle">Số liệu nhanh về người dùng và đề thi trong hệ thống.</p>
+      <div className="admin-page__head">
+        <div>
+          <h1 className="page-title">Tổng quan</h1>
+          <p className="page-subtitle">Số liệu nhanh về người dùng và đề thi trong hệ thống.</p>
+        </div>
+      </div>
 
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="admin-stats">
-        <div className="admin-stat-card">
-          <Sparkline shape="rising" color="var(--info)" />
+        <div className="admin-stat-card admin-stat-card--blue">
+          <span className="admin-stat-card__icon"><IconUsers /></span>
           <div className="admin-stat-card__body">
             <strong>{totalUsers ?? '—'}</strong>
             <span>Tổng người dùng</span>
           </div>
         </div>
-        <div className="admin-stat-card">
-          <Sparkline shape="steady" color="var(--primary)" />
+        <div className="admin-stat-card admin-stat-card--red">
+          <span className="admin-stat-card__icon"><IconExam /></span>
           <div className="admin-stat-card__body">
             <strong>{examStats ? examStats.totalExams : '—'}</strong>
             <span>Tổng đề thi</span>
           </div>
         </div>
-        <div className="admin-stat-card">
-          <Sparkline shape="wave" color="var(--success)" />
+        <div className="admin-stat-card admin-stat-card--green">
+          <span className="admin-stat-card__icon"><IconActivity /></span>
           <div className="admin-stat-card__body">
             <strong>{examStats ? examStats.totalAttempts.toLocaleString('vi-VN') : '—'}</strong>
             <span>Tổng lượt làm bài</span>

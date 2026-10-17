@@ -4,6 +4,8 @@ import { examApi, EXAM_TYPE_LABELS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
+import SubjectIcon from '../components/SubjectIcon'
+import { subjectGradient } from '../utils/subjectVisuals'
 
 export default function ExamDetailPage() {
   const { id } = useParams()
@@ -51,19 +53,22 @@ export default function ExamDetailPage() {
       <Link to="/exams" className="back-link">← Kho đề thi</Link>
 
       <div className="card exam-detail__card">
-        <div className="exam-card__tags">
+        <div className="exam-detail__cover" style={{ background: subjectGradient(exam.subjectCode) }}>
+          <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
+        </div>
+        <div className="exam-card__tags exam-detail__tags">
           <span className="tag tag--primary">{exam.subjectName}</span>
           <span className="tag">Lớp {exam.grade}</span>
           <span className="tag">{EXAM_TYPE_LABELS[exam.examType]}</span>
         </div>
         <h1 className="exam-detail__title">{exam.title}</h1>
-        <p className="exam-detail__desc">{exam.description}</p>
+        {exam.description && <p className="exam-detail__desc">{exam.description}</p>}
 
         <div className="exam-detail__stats">
-          <div><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
-          <div><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
-          <div><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
-          <div><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
+          <div><em>📝</em><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
+          <div><em>⏱</em><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
+          <div><em>🏆</em><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
+          <div><em>👥</em><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
         </div>
 
         <button className="btn btn--primary btn--lg" onClick={onStart}>
