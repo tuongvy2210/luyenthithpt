@@ -6,4 +6,8 @@ import client from './client'
 export const analyticsApi = {
   overview: (subjectCode) => client.get('/api/learning/analytics', { params: { subject: subjectCode } }).then((r) => r.data),
   weakTopics: (subjectCode) => client.get('/api/learning/weak-topics', { params: { subject: subjectCode } }).then((r) => r.data),
+  recommendations: (subjectCode) => client.get('/api/learning/recommendations', { params: { subject: subjectCode } }).then((r) => r.data),
+  startPractice: (params) => client.get('/api/learning/practice', { params }).then((r) => r.data),
+  checkPractice: (body) => client.post('/api/learning/practice/check', body).then((r) => r.data),
+  generatePlan: (subjectCode) => client.post('/api/learning/generate-plan', { subject: subjectCode }).then((r) => r.data),
 }

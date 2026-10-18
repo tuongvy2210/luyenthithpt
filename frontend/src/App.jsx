@@ -16,6 +16,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProfilePage from './pages/ProfilePage'
 import PracticePage from './pages/PracticePage'
+import TopicPracticePage from './pages/TopicPracticePage'
 import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
@@ -65,6 +66,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/practice" element={<PracticePage />} />
+            <Route path="/practice/topic/:topicId" element={<TopicPracticePage />} />
             <Route path="/analytics" element={<LearningAnalyticsPage />} />
             <Route path="/exams/:id/take" element={<ExamTakingPage />} />
             <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />

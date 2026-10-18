@@ -4,6 +4,7 @@ import { examApi } from '../api/examApi'
 import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
 import SubjectIcon from '../components/SubjectIcon'
+import RecommendationSection from '../components/RecommendationSection'
 import { ChartColumn, TriangleAlert, CircleCheck, Target, ArrowRight, Library, Zap } from 'lucide-react'
 
 const LEVEL_COLOR = { WEAK: 'var(--primary)', DEVELOPING: '#f59e0b', STRONG: 'var(--success)' }
@@ -128,6 +129,8 @@ export default function LearningAnalyticsPage() {
               <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary an-cta">Luyện đề môn này <ArrowRight size={16} className="ico" /></Link>
             </section>
           )}
+
+          <RecommendationSection subject={selectedSubject} />
 
           <section className="an-section">
             <div className="an-section__head">

@@ -685,3 +685,44 @@ Bản rút gọn của `weakTopics` ở trên, dùng cho widget nhỏ không c�
 
 Response **200**: mảng `TopicMastery` (chỉ `level: "WEAK"`), sắp xếp tăng dần theo `accuracy`
 (yếu nhất lên đầu).
+
+---
+
+# Recommendation Engine (rule-based)
+
+Cần đăng nhập. Tính từ lịch sử trả lời thật của người dùng, không cần thêm bảng hay trường hồ sơ.
+
+## `GET /api/learning/recommendations?subject=TOAN`
+
+Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp xếp `priorityScore` giảm dần:
+
+```json
+{
+  "topicId": 3, "topicName": "Hàm số bậc hai và đồ thị",
+  "priorityScore": 66,
+  "recommendationType": "REVIEW_THEORY",
+  "recommendationLabel": "Ôn lại kiến thức nền",
+  "accuracy": 27, "totalAnswered": 22,
+  "suggestedQuestions": 20, "suggestedDifficulty": "EASY",
+  "reasons": ["Mức thành thạo mới đạt 27%, thấp hơn ngưỡng 50%."]
+}
+```
+
+- `recommendationType`: `REVIEW_THEORY` (<50%), `PRACTICE` (50–70%), `CHALLENGE` (≥70%), `EXPLORE` (chưa làm câu nào, `accuracy: null`).
+- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. Mastery được làm mịn (kéo về 50% khi < 5 câu) để tránh kết luận vội. Chủ đề chưa làm có điểm cố định 45.
+
+## `POST /api/learning/generate-plan`
+
+Body `{ "subject": "TOAN" }`. Trả lộ trình 7 ngày (không lưu DB, FE tự lưu trạng thái hoàn thành):
+`{ subjectCode, totalDays: 7, days: [{ day, topicId, topicName, activity, questionCount, difficulty }] }`.
+Ngày 7 là "Tổng hợp" (`topicId: null`, `difficulty: null`).
+
+Mở rộng sau (cần thêm trường hồ sơ): điểm mục tiêu và ngày thi vào `priorityScore`.
+
+## Luyện tập theo chủ đề (không lưu lịch sử)
+
+Cần đăng nhập. Dùng cho nút "Luyện ngay" ở thẻ khuyến nghị.
+
+- `GET /api/learning/practice?topic=3&difficulty=EASY&count=10` — bốc ngẫu nhiên tối đa `count` (mặc định 10, tối đa 30) câu của chủ đề, ưu tiên đúng `difficulty` (`EASY|MEDIUM|HARD`, tùy chọn), thiếu thì bổ sung từ độ khó khác. Trả `{ topic: {id,name,subjectCode}, difficulty, questions: [{id, order, type, content, options?, statements?}] }`. **Không** kèm đáp án đúng/lời giải. `404` nếu chủ đề không có câu hỏi.
+- `POST /api/learning/practice/check` — body `{ questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Trả `{ totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
+- Chế độ luyện nhanh: kết quả **không** được lưu vào `exam_attempts`, nên chưa ảnh hưởng đến Learning Analytics. Muốn lưu cần cho phép `exam_attempts.exam_id` NULL hoặc tạo "đề luyện tập" ảo.

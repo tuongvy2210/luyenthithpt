@@ -1211,3 +1211,44 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .contact-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: #374151; word-break: break-word; }
 .contact-item strong { color: var(--text); }
 @media (max-width: 640px) { .info-card { padding: 24px 20px; } }
+
+/* Khuyen nghi on tap + lo trinh */
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.rec-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--border); border-radius: 20px; transition: all .15s; }
+.rec-card:hover { border-color: var(--primary); box-shadow: 0 8px 20px rgba(190,40,40,.08); }
+.rec-card__top { display: flex; align-items: center; gap: 10px; }
+.rec-card__top strong { flex: 1; font-size: 14.5px; line-height: 1.4; }
+.rec-card__rank { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.rec-card__score { min-width: 36px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--primary-light); color: var(--primary); font-weight: 800; font-size: 13px; }
+.rec-type { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.rec-type--red { background: var(--primary-light); color: var(--primary); }
+.rec-type--amber { background: #fff7ed; color: #c2410c; }
+.rec-type--green { background: var(--success-bg); color: var(--success); }
+.rec-type--blue { background: var(--info-bg); color: var(--info); }
+.rec-card__reasons { padding-left: 18px; color: #4b5563; font-size: 13px; line-height: 1.6; flex: 1; }
+.rec-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--text-muted); }
+.rec-card__go { font-weight: 700; font-size: 13px; }
+
+.plan-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.plan-progress .an-bar { flex: 1; }
+.plan-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.plan-day { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 16px; transition: all .15s; }
+.plan-day__check { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); background: #fff; font-weight: 800; color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.plan-day__check:hover { border-color: var(--primary); color: var(--primary); }
+.plan-day__body { display: flex; flex-direction: column; font-size: 13px; color: #4b5563; min-width: 0; }
+.plan-day__body strong { color: var(--text); font-size: 14.5px; }
+.plan-day__label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--primary); }
+.plan-day.is-done { background: var(--success-bg); border-color: #bbf7d0; }
+.plan-day.is-done .plan-day__check { background: var(--success); border-color: var(--success); color: #fff; }
+.plan-day.is-done .plan-day__body strong { text-decoration: line-through; color: var(--text-muted); }
+
+/* Luyen tap theo chu de */
+.topic-practice { padding: 24px 16px 40px; max-width: 860px; }
+.topic-practice__list { display: flex; flex-direction: column; gap: 16px; }
+.topic-practice__q { padding: 22px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+.topic-practice__no { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--primary); }
+.topic-practice__bar {
+  position: sticky; bottom: 12px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 16px 12px 22px; background: #fff; border-radius: 999px; box-shadow: 0 10px 30px rgba(17,24,39,.15); font-weight: 600;
+}
+.topic-practice__bar .btn { border-radius: 999px; }

@@ -88,7 +88,11 @@ export default function ExamResultPage() {
   )
 }
 
-function ReviewQuestion({ q, type }) {
+function ExplanationBox({ q }) {
+  return q.explanation ? <div className="exam-review__explanation"><strong>Lời giải:</strong> {q.explanation}</div> : null
+}
+
+export function ReviewQuestion({ q, type }) {
   if (type === 'MCQ') {
     return (
       <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
@@ -108,6 +112,7 @@ function ReviewQuestion({ q, type }) {
             )
           })}
         </div>
+        <ExplanationBox q={q} />
       </div>
     )
   }
@@ -135,6 +140,7 @@ function ReviewQuestion({ q, type }) {
             )
           })}
         </div>
+        <ExplanationBox q={q} />
       </div>
     )
   }
@@ -148,6 +154,7 @@ function ReviewQuestion({ q, type }) {
         <span>Bạn trả lời: <strong>{q.selected || '—'}</strong></span>
         {!q.isCorrect && <span>Đáp án đúng: <strong>{q.correctAnswer}</strong></span>}
       </div>
+      <ExplanationBox q={q} />
     </div>
   )
 }
