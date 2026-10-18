@@ -4,9 +4,12 @@ import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
+import { FileSpreadsheet } from 'lucide-react'
 
 const PAGE_SIZE = 10
 
@@ -74,6 +77,11 @@ export default function AdminExamsPage() {
     }
   }
 
+  const { sorted: examRows, sort, toggle } = useSort(data?.items, {
+    title: (e) => e.title, subject: (e) => e.subjectName, grade: (e) => e.grade, type: (e) => EXAM_TYPE_LABELS[e.examType],
+    duration: (e) => e.durationMinutes, attempts: (e) => e.attemptCount,
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -115,12 +123,12 @@ export default function AdminExamsPage() {
           </colgroup>
           <thead>
             <tr>
-              <th>Tên đề thi</th>
-              <th>Môn</th>
-              <th>Lớp</th>
-              <th>Loại đề</th>
-              <th>Thời lượng</th>
-              <th>Lượt làm</th>
+              <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
+              <SortTh label="Môn" sortKey="subject" sort={sort} onSort={toggle} />
+              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+              <SortTh label="Loại đề" sortKey="type" sort={sort} onSort={toggle} />
+              <SortTh label="Thời lượng" sortKey="duration" sort={sort} onSort={toggle} />
+              <SortTh label="Lượt làm" sortKey="attempts" sort={sort} onSort={toggle} />
               <th></th>
             </tr>
           </thead>
@@ -130,7 +138,7 @@ export default function AdminExamsPage() {
             ) : data?.items.length === 0 ? (
               <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
             ) : (
-              data?.items.map((e) => (
+              examRows?.map((e) => (
                 <tr key={e.id}>
                   <td className="table__title-cell">{e.title}</td>
                   <td><span className="tag tag--primary">{e.subjectName}</span></td>
@@ -240,7 +248,7 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
       <div className="form-group" style={{ marginBottom: 0 }}>
         <label htmlFor="importFile">Chọn file Excel đã điền (.xlsx)</label>
         <input id="importFile" type="file" accept=".xlsx,.xls" className="input" onChange={onFileChange} />
-        {fileName && <span className="import-filename">📄 {fileName}</span>}
+        {fileName && <span className="import-filename"><FileSpreadsheet size={14} className="ico" /> {fileName}</span>}
       </div>
 
       {reading && <div className="alert alert--info">Đang đọc file...</div>}

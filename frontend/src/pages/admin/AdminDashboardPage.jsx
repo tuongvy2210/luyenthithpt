@@ -5,6 +5,7 @@ import { examAdminApi } from '../../api/examApi'
 import { getErrorMessage } from '../../api/client'
 import Avatar from '../../components/Avatar'
 import { IconUsers, IconExam, IconActivity } from '../../components/AdminIcons'
+import { ArrowRight } from 'lucide-react'
 
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
 
@@ -67,7 +68,7 @@ export default function AdminDashboardPage() {
       <div className="admin-panel card">
         <div className="admin-panel__head">
           <h2 className="section-title">Người dùng mới nhất</h2>
-          <Link to="/admin/users" className="link-btn">Xem tất cả →</Link>
+          <Link to="/admin/users" className="link-btn">Xem tất cả <ArrowRight size={14} className="ico" /></Link>
         </div>
         <table className="table">
           <thead>

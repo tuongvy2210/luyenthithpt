@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export default function Footer() {
   return (
     <footer className="footer">
@@ -10,10 +12,10 @@ export default function Footer() {
           <p className="footer__desc">Nền tảng luyện thi tốt nghiệp THPT và ĐGNL miễn phí.</p>
         </div>
         <ul className="footer__links">
-          <li><a href="#">Giới thiệu</a></li>
-          <li><a href="#">Chính sách bảo mật</a></li>
-          <li><a href="#">Điều khoản sử dụng</a></li>
-          <li><a href="#">Liên hệ</a></li>
+          <li><Link to="/about">Giới thiệu</Link></li>
+          <li><Link to="/privacy">Chính sách bảo mật</Link></li>
+          <li><Link to="/terms">Điều khoản sử dụng</Link></li>
+          <li><Link to="/contact">Liên hệ</Link></li>
         </ul>
       </div>
       <div className="footer__copy">© {new Date().getFullYear()} BEST THPT - Tiểu luận chuyên ngành</div>

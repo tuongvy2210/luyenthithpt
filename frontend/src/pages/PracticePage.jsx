@@ -4,6 +4,7 @@ import { examApi } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import Pagination from '../components/Pagination'
 import SubjectIcon from '../components/SubjectIcon'
+import { ArrowRight, FileText, ChartColumn, Trophy, Flame, ClipboardList, Search } from 'lucide-react'
 
 const PAGE_SIZE = 10
 
@@ -49,28 +50,28 @@ export default function PracticePage() {
       <div className="page-banner">
         <h1 className="page-banner__title">Quản lý luyện tập</h1>
         <p className="page-banner__desc">Theo dõi lịch sử làm bài và tiến bộ của bạn qua từng lần luyện.</p>
-        <Link to="/exams" className="btn btn--primary page-banner__btn">Làm thêm đề →</Link>
+        <Link to="/exams" className="btn btn--primary page-banner__btn">Làm thêm đề <ArrowRight size={16} className="ico" /></Link>
       </div>
 
       {stats && (
         <div className="practice-stats">
           <div className="practice-stat-card practice-stat-card--blue">
-            <em>📝</em>
+            <em><FileText size={22} /></em>
             <strong>{stats.totalAttempts}</strong>
             <span>Lần làm bài</span>
           </div>
           <div className="practice-stat-card practice-stat-card--amber">
-            <em>📊</em>
+            <em><ChartColumn size={22} /></em>
             <strong>{stats.totalAttempts ? `${stats.avgPercent}%` : '—'}</strong>
             <span>Điểm trung bình</span>
           </div>
           <div className="practice-stat-card practice-stat-card--green">
-            <em>🏆</em>
+            <em><Trophy size={22} /></em>
             <strong>{stats.totalAttempts ? `${stats.bestPercent}%` : '—'}</strong>
             <span>Điểm cao nhất</span>
           </div>
           <div className="practice-stat-card practice-stat-card--red">
-            <em>🔥</em>
+            <em><Flame size={22} /></em>
             <strong>{stats.bySubject[0]?.subjectName || '—'}</strong>
             <span>Môn luyện nhiều nhất</span>
           </div>
@@ -81,7 +82,7 @@ export default function PracticePage() {
 
       {!loading && !hasHistory ? (
         <div className="empty-state">
-          <div className="empty-state__icon">📝</div>
+          <div className="empty-state__icon"><ClipboardList size={40} /></div>
           <p>Bạn chưa làm bài nào. Vào kho đề thi để bắt đầu luyện tập nhé.</p>
           <Link to="/exams" className="btn btn--primary">Đến kho đề thi</Link>
         </div>
@@ -108,7 +109,7 @@ export default function PracticePage() {
             </div>
           ) : data?.items.length === 0 ? (
             <div className="empty-state">
-              <div className="empty-state__icon">🔍</div>
+              <div className="empty-state__icon"><Search size={40} /></div>
               <p>Chưa có lần làm bài nào ở môn này.</p>
               <button className="btn btn--ghost" onClick={() => update({ subject: '' })}>Xoá bộ lọc</button>
             </div>

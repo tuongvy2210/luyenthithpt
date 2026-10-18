@@ -4,6 +4,7 @@ import { examApi, EXAM_TYPE_LABELS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ExamCard from '../components/ExamCard'
 import Pagination from '../components/Pagination'
+import { Search } from 'lucide-react'
 
 const PAGE_SIZE = 12
 
@@ -59,7 +60,7 @@ export default function ExamListPage() {
         <h1 className="page-banner__title">Kho đề thi</h1>
         <p className="page-banner__desc">Chọn đề theo môn, lớp và loại kỳ thi để luyện đúng trọng tâm.</p>
         <form className="search-bar" onSubmit={onSearch}>
-          <input className="input" placeholder="🔍  Tìm đề thi theo tên..." value={search}
+          <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
             onChange={(e) => setSearch(e.target.value)} />
           <button type="submit" className="btn btn--primary">Tìm kiếm</button>
         </form>
@@ -118,7 +119,7 @@ export default function ExamListPage() {
         </div>
       ) : data?.items.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state__icon">🔍</div>
+          <div className="empty-state__icon"><Search size={40} /></div>
           <p>Không tìm thấy đề thi phù hợp.</p>
           {hasFilter && <button className="btn btn--ghost" onClick={clearAll}>Xoá bộ lọc</button>}
         </div>

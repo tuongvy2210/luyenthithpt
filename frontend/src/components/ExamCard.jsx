@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { EXAM_TYPE_LABELS } from '../api/examApi'
 import SubjectIcon from './SubjectIcon'
 import { subjectGradient } from '../utils/subjectVisuals'
+import { FileText, Clock, Users, Play } from 'lucide-react'
 
 export default function ExamCard({ exam }) {
   const year = new Date(exam.createdAt).getFullYear()
@@ -20,11 +21,11 @@ export default function ExamCard({ exam }) {
         </div>
         <h3 className="exam-card__title">{exam.title}</h3>
         <div className="exam-card__meta">
-          <span>📝 {exam.questionCount} câu</span>
-          <span>⏱ {exam.durationMinutes} phút</span>
-          <span>👥 {exam.attemptCount.toLocaleString('vi-VN')} lượt làm</span>
+          <span><FileText size={13} className="ico" /> {exam.questionCount} câu</span>
+          <span><Clock size={13} className="ico" /> {exam.durationMinutes} phút</span>
+          <span><Users size={13} className="ico" /> {exam.attemptCount.toLocaleString('vi-VN')} lượt làm</span>
         </div>
-        <span className="exam-card__cta">▶ Làm bài</span>
+        <span className="exam-card__cta"><Play size={13} fill="currentColor" className="ico" /> Làm bài</span>
       </div>
     </Link>
   )

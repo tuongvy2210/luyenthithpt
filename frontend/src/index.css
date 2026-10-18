@@ -676,7 +676,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   box-shadow: 0 2px 0 rgba(15, 23, 42, .05); transition: all .15s;
 }
 .admin-nav__link:hover { background: #fff; }
-.admin-nav__link.active { background: #fde0de; color: var(--primary-dark); font-weight: 700; box-shadow: 0 3px 0 rgba(212, 43, 43, .25); }
+.admin-nav__link.active { background: #fde0de; color: var(--primary-dark); font-weight: 700; box-shadow: none; }
 .admin-nav__icon {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 24px; height: 24px; color: var(--primary);
@@ -1011,7 +1011,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 
 /* Hinh minh hoa mon hoc (SVG) */
 .subject-art { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.subject-art svg { width: 62%; height: 62%; }
+.subject-art svg { width: 56%; height: 56%; }
 .subject-art--tile { width: 52px; height: 52px; border-radius: 16px; box-shadow: 0 6px 14px rgba(17,24,39,.12); }
 .subject-card .subject-art--tile { margin-bottom: 8px; }
 .subject-art--cover { width: 84px; height: 84px; border-radius: 26px; background: rgba(255,255,255,.2) !important; border: 2px solid rgba(255,255,255,.45); backdrop-filter: blur(2px); }
@@ -1102,13 +1102,9 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 
 /* Hieu ung hover cho menu quan tri */
 .admin-nav__link { position: relative; overflow: hidden; }
-.admin-nav__link::before {
-  content: ''; position: absolute; left: 0; top: 50%; width: 4px; height: 0; border-radius: 0 4px 4px 0;
-  background: var(--primary); transform: translateY(-50%); transition: height .2s ease;
-}
+
 .admin-nav__icon { border-radius: 9px; transition: background .2s, color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
 .admin-nav__badge { transition: background .2s, color .2s, transform .2s; }
-.admin-nav__link:hover::before, .admin-nav__link.active::before { height: 60%; }
 .admin-nav__link:hover .admin-nav__icon { background: var(--primary); color: #fff; transform: scale(1.18) rotate(-8deg); }
 .admin-nav__link:hover .admin-nav__badge { background: var(--primary); color: #fff; transform: scale(1.1); }
 .admin-nav__link:active { transform: scale(.97); }
@@ -1126,3 +1122,92 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .admin-nav__link, .admin-nav__icon, .admin-side__logout { transition: none; transform: none !important; }
 }
+
+/* Sap xep cot bang */
+.th-sort { cursor: pointer; user-select: none; white-space: nowrap; transition: color .15s; }
+.th-sort:hover, .th-sort.is-active { color: var(--primary); }
+.th-sort__arrows { display: inline-block; position: relative; width: 10px; height: 14px; margin-left: 6px; vertical-align: middle; }
+.th-sort__arrows::before, .th-sort__arrows::after {
+  content: ''; position: absolute; left: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; opacity: .3;
+}
+.th-sort__arrows::before { top: 0; border-bottom: 5px solid currentColor; }
+.th-sort__arrows::after { bottom: 0; border-top: 5px solid currentColor; }
+.th-sort:hover .th-sort__arrows::before, .th-sort:hover .th-sort__arrows::after { opacity: .55; }
+.th-sort__arrows[data-dir="asc"]::before, .th-sort__arrows[data-dir="desc"]::after { opacity: 1; }
+.th-sort__arrows[data-dir="asc"]::after, .th-sort__arrows[data-dir="desc"]::before { opacity: .15; }
+
+/* Icon lucide dung ngang hang voi chu */
+.ico { display: inline-block; vertical-align: -0.2em; flex-shrink: 0; }
+.btn { gap: 6px; }
+.back-link, .link-btn { display: inline-flex; align-items: center; gap: 6px; }
+.exam-card__meta span, .hero__chips span, .auth-benefits li, .an-section__head h2, .exam-result__verdict, .flag-btn, .exam-taking__timer { display: inline-flex; align-items: center; gap: 6px; }
+.exam-card__cta { gap: 6px; }
+.auth-benefits li { display: flex; }
+.auth-benefits svg { color: var(--accent-gold); }
+.exam-card__meta { align-items: center; }
+.exam-result__verdict { gap: 8px; justify-content: center; }
+.exam-detail__stats em, .practice-stat-card em, .an-mini em { font-style: normal; display: flex; align-items: center; justify-content: center; }
+.exam-detail__stats em { color: var(--primary); margin-bottom: 4px; }
+.practice-stat-card--blue em { color: #2563eb; }
+.practice-stat-card--amber em { color: #d97706; }
+.practice-stat-card--green em { color: #16a34a; }
+.practice-stat-card--red em { color: var(--primary); }
+.an-mini--red em { color: var(--primary); }
+.an-mini--green em { color: var(--success); }
+.ai-promo__card-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; flex-shrink: 0; }
+.empty-state__icon { display: flex; color: var(--text-muted); opacity: .7; }
+.modal__close { display: inline-flex; align-items: center; justify-content: center; }
+.admin-side__toggle svg { display: block; }
+.icon-btn svg { width: 17px; height: 17px; }
+
+/* Dang nhap / dang ky dang modal */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(29, 12, 12, .55); backdrop-filter: blur(6px);
+  animation: authFade .18s ease;
+}
+.auth-modal {
+  position: relative; width: 100%; max-width: 880px; max-height: calc(100vh - 32px); overflow-y: auto;
+  background: #fff; border-radius: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.35);
+  animation: authPop .22s cubic-bezier(.2,1.2,.4,1);
+}
+.auth-modal__close {
+  position: absolute; top: 14px; right: 14px; z-index: 5; width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; border: none; background: #f3f4f6; color: var(--text-muted);
+  transition: all .15s;
+}
+.auth-modal__close:hover { background: var(--primary); color: #fff; transform: rotate(90deg); }
+.auth-modal .auth-page { padding: 0; }
+.auth-modal .auth-card { max-width: none; border-radius: 0; box-shadow: none; grid-template-columns: .8fr 1.2fr; }
+.auth-modal .auth-card__aside { padding: 40px 28px; }
+.auth-modal .auth-card__aside h2 { font-size: 22px; }
+.auth-modal .auth-card__form { padding: 36px 40px 32px; }
+.auth-modal .auth-title { font-size: 24px; }
+.auth-modal .auth-subtitle { margin-bottom: 18px; }
+.auth-modal .form-group { margin-bottom: 12px; }
+@keyframes authFade { from { opacity: 0; } }
+@keyframes authPop { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@media (max-width: 900px) {
+  .auth-modal { max-width: 460px; }
+  .auth-modal .auth-card { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .auth-modal .auth-card__form { padding: 32px 20px 24px; }
+}
+
+/* Trang thong tin (gioi thieu, chinh sach, dieu khoan, lien he) */
+.info-page { padding: 32px 16px 0; max-width: 860px; }
+.info-card { padding: 36px 40px; border-radius: 24px; }
+.info-section + .info-section { margin-top: 26px; }
+.info-section h2 { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+.info-section p, .info-section li { color: #374151; line-height: 1.75; }
+.info-section ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.info-section a, .info-note a { font-weight: 600; }
+.info-cta { margin-top: 28px; }
+.info-note { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 14px; }
+.contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.contact-item { display: flex; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 18px; }
+.contact-item__icon { width: 44px; height: 44px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.contact-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: #374151; word-break: break-word; }
+.contact-item strong { color: var(--text); }
+@media (max-width: 640px) { .info-card { padding: 24px 20px; } }

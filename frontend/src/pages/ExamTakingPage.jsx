@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { Timer, Flag, ArrowLeft, ArrowRight } from 'lucide-react'
 
 function formatTime(totalSeconds) {
   const s = Math.max(0, totalSeconds)
@@ -132,7 +133,7 @@ export default function ExamTakingPage() {
           <strong>{exam.title}</strong>
           <span>{answeredCount}/{total} câu đã trả lời</span>
         </div>
-        <div className={`exam-taking__timer ${low ? 'is-low' : ''}`}>⏱ {formatTime(secondsLeft)}</div>
+        <div className={`exam-taking__timer ${low ? 'is-low' : ''}`}><Timer size={18} className="ico" /> {formatTime(secondsLeft)}</div>
         <button className="btn btn--ghost exam-taking__nav-toggle" onClick={() => setNavOpen((o) => !o)}>
           Danh sách câu
         </button>
@@ -152,7 +153,7 @@ export default function ExamTakingPage() {
               className={`flag-btn ${flagged.has(q.id) ? 'is-active' : ''}`}
               onClick={() => toggleFlag(q.id)}
             >
-              {flagged.has(q.id) ? '★ Bỏ đánh dấu' : '☆ Đánh dấu xem lại'}
+              <Flag size={14} fill={flagged.has(q.id) ? 'currentColor' : 'none'} className="ico" /> {flagged.has(q.id) ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại'}
             </button>
           </div>
           <p className="exam-taking__content">{q.content}</p>
@@ -215,11 +216,11 @@ export default function ExamTakingPage() {
           <div className="exam-taking__footer-nav">
             <button className="btn btn--ghost" disabled={current === 0}
               onClick={() => setCurrent((c) => c - 1)}>
-              ← Câu trước
+              <ArrowLeft size={16} className="ico" /> Câu trước
             </button>
             <button className="btn btn--ghost" disabled={current === total - 1}
               onClick={() => setCurrent((c) => c + 1)}>
-              Câu sau →
+              Câu sau <ArrowRight size={16} className="ico" />
             </button>
           </div>
         </main>

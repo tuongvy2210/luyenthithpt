@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { examAdminApi } from '../../api/examApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 
@@ -44,6 +46,10 @@ export default function AdminSubjectsPage() {
     }
   }
 
+  const { sorted: subjectRows, sort, toggle } = useSort(subjects, {
+    code: (s) => s.code, name: (s) => s.name, hot: (s) => (s.hot ? 1 : 0), count: (s) => s.examCount,
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -60,10 +66,10 @@ export default function AdminSubjectsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Mã môn</th>
-              <th>Tên môn học</th>
-              <th>Nổi bật</th>
-              <th>Số đề thi</th>
+              <SortTh label="Mã môn" sortKey="code" sort={sort} onSort={toggle} />
+              <SortTh label="Tên môn học" sortKey="name" sort={sort} onSort={toggle} />
+              <SortTh label="Nổi bật" sortKey="hot" sort={sort} onSort={toggle} />
+              <SortTh label="Số đề thi" sortKey="count" sort={sort} onSort={toggle} />
               <th></th>
             </tr>
           </thead>
@@ -73,7 +79,7 @@ export default function AdminSubjectsPage() {
             ) : subjects.length === 0 ? (
               <tr><td colSpan={5} className="table__empty">Chưa có môn học nào</td></tr>
             ) : (
-              subjects.map((s) => (
+              subjectRows.map((s) => (
                 <tr key={s.code}>
                   <td><span className="tag">{s.code}</span></td>
                   <td className="table__title-cell">{s.name}</td>

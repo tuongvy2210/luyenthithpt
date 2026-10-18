@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
+import { ArrowLeft } from 'lucide-react'
 
 export default function ForgotPasswordPage() {
   const { forgotPassword } = useAuth()
@@ -62,7 +63,7 @@ export default function ForgotPasswordPage() {
           </form>
 
           <p className="auth-switch">
-            <Link to="/login">← Quay lại đăng nhập</Link>
+            <Link to="/login"><ArrowLeft size={14} className="ico" /> Quay lại đăng nhập</Link>
           </p>
         </div>
       </div>

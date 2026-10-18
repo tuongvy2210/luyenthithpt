@@ -7,6 +7,7 @@ import { topicApi } from '../api/topicApi'
 import {
   IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconLogout, AdminSidebarArt,
 } from '../components/AdminIcons'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const NAV = [
   { to: '/admin', end: true, label: 'Tổng quan', Icon: IconDashboard },
@@ -68,7 +69,7 @@ export default function AdminLayout() {
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
           >
-            {collapsed ? '▶' : '◀'}
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
 

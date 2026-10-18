@@ -6,6 +6,8 @@ import { useAuth } from '../../context/AuthContext'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Avatar from '../../components/Avatar'
 import { IconEdit, IconLock, IconUnlock, IconTrash } from '../../components/AdminIcons'
 
@@ -103,6 +105,11 @@ export default function AdminUsersPage() {
     }
   }
 
+  const { sorted: userRows, sort, toggle } = useSort(data?.items, {
+    name: (u) => u.fullName, phone: (u) => u.phone, grade: (u) => u.grade, role: (u) => u.role,
+    status: (u) => (u.isActive ? 1 : 0), created: (u) => new Date(u.createdAt).getTime(),
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -129,12 +136,12 @@ export default function AdminUsersPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Người dùng</th>
-              <th>SĐT</th>
-              <th>Lớp</th>
-              <th>Vai trò</th>
-              <th>Trạng thái</th>
-              <th>Ngày tham gia</th>
+              <SortTh label="Người dùng" sortKey="name" sort={sort} onSort={toggle} />
+              <SortTh label="SĐT" sortKey="phone" sort={sort} onSort={toggle} />
+              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+              <SortTh label="Vai trò" sortKey="role" sort={sort} onSort={toggle} />
+              <SortTh label="Trạng thái" sortKey="status" sort={sort} onSort={toggle} />
+              <SortTh label="Ngày tham gia" sortKey="created" sort={sort} onSort={toggle} />
               <th></th>
             </tr>
           </thead>
@@ -144,7 +151,7 @@ export default function AdminUsersPage() {
             ) : data?.items.length === 0 ? (
               <tr><td colSpan={7} className="table__empty">Không có người dùng nào</td></tr>
             ) : (
-              data?.items.map((u) => {
+              userRows?.map((u) => {
                 const isSelf = u.id === currentUser?.id
                 return (
                   <tr key={u.id}>

@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { examAdminApi } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 
@@ -66,6 +68,10 @@ export default function AdminTopicsPage() {
     }
   }
 
+  const { sorted: topicRows, sort, toggle } = useSort(topics, {
+    name: (t) => t.name, subject: (t) => subjects.find((s) => s.code === t.subjectCode)?.name || t.subjectCode,
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -93,8 +99,8 @@ export default function AdminTopicsPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Chủ đề</th>
-              <th>Môn</th>
+              <SortTh label="Chủ đề" sortKey="name" sort={sort} onSort={toggle} />
+              <SortTh label="Môn" sortKey="subject" sort={sort} onSort={toggle} />
               <th></th>
             </tr>
           </thead>
@@ -104,7 +110,7 @@ export default function AdminTopicsPage() {
             ) : topics.length === 0 ? (
               <tr><td colSpan={3} className="table__empty">Môn này chưa có chủ đề nào</td></tr>
             ) : (
-              topics.map((t) => (
+              topicRows.map((t) => (
                 <tr key={t.id}>
                   <td className="table__title-cell">{t.name}</td>
                   <td><span className="tag tag--primary">{subjects.find((s) => s.code === t.subjectCode)?.name || t.subjectCode}</span></td>

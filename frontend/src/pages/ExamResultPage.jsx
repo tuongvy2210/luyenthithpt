@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { examApi } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
+import { ArrowLeft, PartyPopper, ThumbsUp, Dumbbell } from 'lucide-react'
 
 export default function ExamResultPage() {
   const { id, attemptId } = useParams()
@@ -21,7 +22,7 @@ export default function ExamResultPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to={`/exams/${id}`} className="btn btn--ghost">← Về trang đề thi</Link>
+        <Link to={`/exams/${id}`} className="btn btn--ghost"><ArrowLeft size={16} className="ico" /> Về trang đề thi</Link>
       </div>
     )
   }
@@ -36,7 +37,8 @@ export default function ExamResultPage() {
       <div className="card exam-result__summary">
         <span className="exam-result__label">Kết quả bài làm</span>
         <span className="exam-result__verdict">
-          {percent >= 80 ? '🎉 Xuất sắc!' : percent >= 50 ? '👍 Làm tốt lắm!' : '💪 Cố gắng thêm nhé!'}
+          {percent >= 80 ? <PartyPopper size={22} /> : percent >= 50 ? <ThumbsUp size={22} /> : <Dumbbell size={22} />}
+          {percent >= 80 ? 'Xuất sắc!' : percent >= 50 ? 'Làm tốt lắm!' : 'Cố gắng thêm nhé!'}
         </span>
         <h1 className="exam-result__exam-title">{result.examTitle}</h1>
 

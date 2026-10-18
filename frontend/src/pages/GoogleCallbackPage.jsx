@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 import { getErrorMessage } from '../api/client'
+import { ArrowLeft } from 'lucide-react'
 
 // BE xu ly xong dang nhap Google roi redirect trinh duyet ve day kem one-time code
 // tren query string (xem backend/src/controllers/auth.controller.ts#googleCallback).
@@ -40,7 +41,7 @@ export default function GoogleCallbackPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to="/login" className="btn btn--ghost">← Về trang đăng nhập</Link>
+        <Link to="/login" className="btn btn--ghost"><ArrowLeft size={16} className="ico" /> Về trang đăng nhập</Link>
       </div>
     )
   }

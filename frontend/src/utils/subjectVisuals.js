@@ -1,17 +1,8 @@
-// Icon + mau pastel rieng cho tung mon hoc, dung chung cho trang chu va the de thi (ExamCard)
+// Mau pastel + gradient rieng cho tung mon hoc, dung chung cho trang chu va the de thi (ExamCard)
 // de giao dien dong nhat, khong can anh minh hoa rieng (khong co asset that).
-export const SUBJECT_ICONS = {
-  TOAN: '📐', ANH: '🇬🇧', LY: '⚛️', HOA: '🧪',
-  SINH: '🧬', VAN: '📖', SU: '🏛️', DIA: '🌏', GDCD: '⚖️',
-}
-
 export const SUBJECT_COLORS = {
   TOAN: '#fef3c7', ANH: '#fee2e2', LY: '#dcfce7', HOA: '#dbeafe',
   SINH: '#f3e8ff', VAN: '#ffedd5', SU: '#ccfbf1', DIA: '#cffafe', GDCD: '#fce7f3',
-}
-
-export function subjectIcon(code) {
-  return SUBJECT_ICONS[code] || '📚'
 }
 
 export function subjectColor(code) {

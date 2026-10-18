@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { examApi } from '../api/examApi'
 import SubjectIcon from '../components/SubjectIcon'
+import { Zap, ListChecks, Target, ArrowRight, ChartColumn, Compass } from 'lucide-react'
 
 const STEPS = [
   { no: '01', title: 'Chọn môn & đề thi', desc: 'Lọc theo môn học, khối lớp hoặc loại kỳ thi, chọn đề phù hợp với mục tiêu ôn tập.' },
@@ -49,9 +50,9 @@ export default function HomePage() {
             Kho đề thi phong phú, thi thử đúng format, chấm điểm tức thì và lộ trình học cá nhân hóa.
           </p>
           <div className="hero__chips">
-            <span>⚡ Chấm điểm tức thì</span>
-            <span>📝 Đúng cấu trúc đề thi</span>
-            <span>🎯 Gợi ý ôn tập theo chủ đề</span>
+            <span><Zap size={14} className="ico" /> Chấm điểm tức thì</span>
+            <span><ListChecks size={14} className="ico" /> Đúng cấu trúc đề thi</span>
+            <span><Target size={14} className="ico" /> Gợi ý ôn tập theo chủ đề</span>
           </div>
           <div className="hero__actions">
             <Link to="/exams" className="btn btn--primary btn--lg">Vào kho đề thi</Link>
@@ -101,7 +102,7 @@ export default function HomePage() {
           ))}
         </div>
         <div className="section-more">
-          <Link to="/exams" className="btn btn--ghost btn--lg">Xem tất cả đề thi →</Link>
+          <Link to="/exams" className="btn btn--ghost btn--lg">Xem tất cả đề thi <ArrowRight size={16} className="ico" /></Link>
         </div>
       </section>
 
@@ -113,25 +114,25 @@ export default function HomePage() {
               Không chỉ chấm điểm — hệ thống theo dõi kết quả từng chủ đề bạn đã làm, tính mức độ thành thạo
               và chỉ ra chủ đề nào cần ưu tiên ôn tập trước, dựa trên lịch sử làm bài thật của bạn.
             </p>
-            <Link to="/analytics" className="btn btn--primary">Xem phân tích học tập →</Link>
+            <Link to="/analytics" className="btn btn--primary">Xem phân tích học tập <ArrowRight size={16} className="ico" /></Link>
           </div>
           <div className="ai-promo__cards">
             <div className="ai-promo__card">
-              <span className="ai-promo__card-icon">🎯</span>
+              <span className="ai-promo__card-icon"><Target size={22} /></span>
               <div>
                 <strong>Chấm điểm tự động</strong>
                 <span className="text-muted">Có kết quả ngay khi nộp bài</span>
               </div>
             </div>
             <div className="ai-promo__card">
-              <span className="ai-promo__card-icon">📊</span>
+              <span className="ai-promo__card-icon"><ChartColumn size={22} /></span>
               <div>
                 <strong>Mastery theo chủ đề</strong>
                 <span className="text-muted">Biết rõ mình yếu chỗ nào</span>
               </div>
             </div>
             <div className="ai-promo__card">
-              <span className="ai-promo__card-icon">🧭</span>
+              <span className="ai-promo__card-icon"><Compass size={22} /></span>
               <div>
                 <strong>Gợi ý ôn tập</strong>
                 <span className="text-muted">Ưu tiên đúng trọng tâm</span>

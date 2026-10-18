@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 import SubjectIcon from '../components/SubjectIcon'
 import { subjectGradient } from '../utils/subjectVisuals'
+import { ArrowLeft, FileText, Clock, Trophy, Users } from 'lucide-react'
 
 export default function ExamDetailPage() {
   const { id } = useParams()
@@ -43,14 +44,14 @@ export default function ExamDetailPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to="/exams" className="btn btn--ghost">← Về kho đề thi</Link>
+        <Link to="/exams" className="btn btn--ghost"><ArrowLeft size={16} className="ico" /> Về kho đề thi</Link>
       </div>
     )
   }
 
   return (
     <div className="container exam-detail">
-      <Link to="/exams" className="back-link">← Kho đề thi</Link>
+      <Link to="/exams" className="back-link"><ArrowLeft size={16} className="ico" /> Kho đề thi</Link>
 
       <div className="card exam-detail__card">
         <div className="exam-detail__cover" style={{ background: subjectGradient(exam.subjectCode) }}>
@@ -65,10 +66,10 @@ export default function ExamDetailPage() {
         {exam.description && <p className="exam-detail__desc">{exam.description}</p>}
 
         <div className="exam-detail__stats">
-          <div><em>📝</em><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
-          <div><em>⏱</em><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
-          <div><em>🏆</em><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
-          <div><em>👥</em><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
+          <div><em><FileText size={20} /></em><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
+          <div><em><Clock size={20} /></em><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
+          <div><em><Trophy size={20} /></em><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
+          <div><em><Users size={20} /></em><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
         </div>
 
         <button className="btn btn--primary btn--lg" onClick={onStart}>

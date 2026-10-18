@@ -1,108 +1,9 @@
-// Bo icon don gian (feather-style, stroke) dung rieng cho khu vuc quan tri, khong can them thu vien icon.
-const base = {
-  width: 18,
-  height: 18,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-}
-
-export function IconDashboard(props) {
-  return (
-    <svg {...base} {...props}>
-      <rect x="3" y="3" width="7" height="9" rx="1.5" />
-      <rect x="14" y="3" width="7" height="5" rx="1.5" />
-      <rect x="14" y="12" width="7" height="9" rx="1.5" />
-      <rect x="3" y="16" width="7" height="5" rx="1.5" />
-    </svg>
-  )
-}
-
-export function IconUsers(props) {
-  return (
-    <svg {...base} {...props}>
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6" />
-      <circle cx="17.5" cy="9" r="2.4" />
-      <path d="M21.5 20c0-2.8-1.8-5-4.3-5.6" />
-    </svg>
-  )
-}
-
-export function IconExam(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M7 2.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5z" />
-      <path d="M14 2.5V7h4" />
-      <path d="M9 12.5h6M9 16h6M9 9h2" />
-    </svg>
-  )
-}
-
-export function IconEdit(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-      <path d="M13.5 6.5l4 4" />
-    </svg>
-  )
-}
-
-export function IconLock(props) {
-  return (
-    <svg {...base} {...props}>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  )
-}
-
-export function IconUnlock(props) {
-  return (
-    <svg {...base} {...props}>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
-    </svg>
-  )
-}
-
-export function IconTrash(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13" />
-      <path d="M10 11v6M14 11v6" />
-    </svg>
-  )
-}
-
-export function IconActivity(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M3 12h4l3-8 4 16 3-8h4" />
-    </svg>
-  )
-}
-
-export function IconSubject(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0 0 4h13" />
-      <path d="M8 7h8M8 10.5h8" />
-    </svg>
-  )
-}
-
-export function IconTopic(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M11.5 3.5 20 12l-8.5 8.5L3 12V5a1.5 1.5 0 0 1 1.5-1.5h7z" />
-      <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
+// Icon khu vuc quan tri: dung chung bo lucide-react (dat lai ten cu de cac trang khong phai doi)
+export {
+  LayoutDashboard as IconDashboard, Users as IconUsers, FileText as IconExam, Pencil as IconEdit,
+  Lock as IconLock, LockOpen as IconUnlock, Trash2 as IconTrash, Activity as IconActivity,
+  BookOpen as IconSubject, Tag as IconTopic, LogOut as IconLogout,
+} from 'lucide-react'
 
 // Hinh minh hoa o cuoi sidebar quan tri: linh vat do dang do chong the thong ke (ve tay bang SVG, khong can asset anh)
 export function AdminSidebarArt() {
@@ -161,16 +62,6 @@ export function AdminSidebarArt() {
       <circle cx="26" cy="104" r="3" fill="#f59e0b" />
       <circle cx="104" cy="126" r="3.5" fill="#8b5cf6" />
       <circle cx="30" cy="70" r="2.5" fill="#60a5fa" />
-    </svg>
-  )
-}
-
-export function IconLogout(props) {
-  return (
-    <svg {...base} {...props}>
-      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-      <path d="M16 17l5-5-5-5" />
-      <path d="M21 12H9" />
     </svg>
   )
 }
