@@ -562,7 +562,7 @@ Request:
 - Gọi lại API này sẽ **thay thế toàn bộ** câu hỏi cũ của đề bằng bộ câu hỏi mới gửi lên (không phải thêm nối tiếp).
 - `topicName`/`difficulty` (`EASY`/`MEDIUM`/`HARD`): **mới thêm, BE hiện chưa lưu 2 trường này** — xem phần "Quản lý chủ đề" bên dưới để biết lý do và việc cần làm.
 
-Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Lỗi **400** nếu thiếu đủ 12/4/6 câu hoặc thiếu nội dung/đáp án ở câu nào đó.
+Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Số câu mỗi phần **linh hoạt** (không còn bắt buộc 12/4/6): mỗi phần có thể trống (vd. Tiếng Anh chỉ có Phần I; Sử/Địa/GDCD không có Phần III), tối đa 60 câu Phần I, 20 câu Phần II, 20 câu Phần III, và đề cần ít nhất 1 câu. Sau khi nhập, `question_count` và `total_score` của đề được cập nhật = tổng điểm các câu (mặc định Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ; 12/4/6 → 10đ, 40 câu MCQ → 10đ, 24 MCQ + 4 đúng/sai → 10đ). Lỗi **400** nếu vượt giới hạn, đề rỗng, hoặc thiếu nội dung/đáp án ở câu nào đó.
 
 ---
 
@@ -727,3 +727,21 @@ Cần đăng nhập. Dùng cho nút "Luyện ngay" ở thẻ khuyến nghị.
 - `POST /api/learning/practice/check` — body `{ topicId, questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Chỉ chấm các câu thuộc `topicId`. Trả `{ sessionId, totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
 - Kết quả được lưu vào 2 bảng MỚI `practice_sessions` + `practice_answers` (đã thêm vào cuối `sql/schema.sql`, tạo bằng `CREATE TABLE IF NOT EXISTS` nên `npm run db:init` chạy lại an toàn). Không sửa bảng cũ vì `exam_attempts.exam_id` bắt buộc gắn đề thi.
 - `learning.model.ts` (analytics) và `recommendation.model.ts` đọc câu trả lời từ `UNION ALL` của `attempt_answers` và `practice_answers`, nên luyện theo chủ đề cập nhật mức thành thạo và khuyến nghị.
+
+## Tiến bộ theo thời gian
+
+`GET /api/learning/progress?subject=TOAN` (cần đăng nhập). Gộp câu trả lời của bài làm đề và luyện theo chủ đề.
+
+```json
+{
+  "subjectCode": "TOAN", "totalAnswered": 38,
+  "daily": [{ "date": "2026-10-17", "answered": 22, "correct": 6, "accuracy": 27, "cumulativeAccuracy": 27 }],
+  "improvements": [{
+    "topicId": 3, "topicName": "…", "beforeAccuracy": 27, "beforeAnswered": 22,
+    "afterAccuracy": 50, "afterAnswered": 16, "delta": 23, "sessions": 1
+  }]
+}
+```
+
+- `daily`: theo ngày (tối đa 60 ngày gần nhất); `cumulativeAccuracy` là % đúng tích lũy từ đầu đến hết ngày đó.
+- `improvements`: chỉ các chủ đề đã luyện riêng. `before*` = kết quả khi làm đề **trước** lượt luyện chủ đề đầu tiên (`null` nếu chưa có), `after*` = kết quả trong các lượt luyện chủ đề, `delta = after - before` (điểm %).

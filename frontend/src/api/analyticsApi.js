@@ -9,5 +9,6 @@ export const analyticsApi = {
   recommendations: (subjectCode) => client.get('/api/learning/recommendations', { params: { subject: subjectCode } }).then((r) => r.data),
   startPractice: (params) => client.get('/api/learning/practice', { params }).then((r) => r.data),
   checkPractice: (body) => client.post('/api/learning/practice/check', body).then((r) => r.data),
+  progress: (subjectCode) => client.get('/api/learning/progress', { params: { subject: subjectCode } }).then((r) => r.data),
   generatePlan: (subjectCode) => client.post('/api/learning/generate-plan', { subject: subjectCode }).then((r) => r.data),
 }

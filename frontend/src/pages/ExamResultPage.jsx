@@ -47,8 +47,8 @@ export default function ExamResultPage() {
           <span>/ {result.totalScore} điểm</span>
         </div>
 
-        <div className="exam-result__parts">
-          {result.partScores.map((p) => (
+        <div className="exam-result__parts" style={{ gridTemplateColumns: `repeat(${result.partScores.filter((p) => p.max > 0).length || 1}, 1fr)` }}>
+          {result.partScores.filter((p) => p.max > 0).map((p) => (
             <div key={p.key}>
               <strong>{p.earned}<span className="text-muted">/{p.max}</span></strong>
               <span>{p.label}</span>
@@ -74,7 +74,7 @@ export default function ExamResultPage() {
 
       {showReview && (
         <div className="exam-review">
-          {result.parts.map((part) => (
+          {result.parts.filter((part) => part.questions.length > 0).map((part) => (
             <div key={part.key}>
               <h2 className="exam-review__part-title">{part.label}</h2>
               {part.questions.map((q) => (

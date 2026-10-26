@@ -48,7 +48,7 @@ export default function ExamTakingPage() {
       .then(([examRes, partsRes]) => {
         if (cancelled) return
         setExam(examRes)
-        setParts(partsRes)
+        setParts(partsRes.filter((p) => p.questions.length > 0))
         setSecondsLeft(examRes.durationMinutes * 60)
         startedAtRef.current = Date.now()
       })

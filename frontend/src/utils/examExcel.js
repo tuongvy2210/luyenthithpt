@@ -4,6 +4,10 @@
 // Dinh dang file Excel nhap cau hoi: 3 sheet ung voi 3 phan cua de thi THPT,
 // moi sheet co dong tieu de co dinh + 1 dong vi du de nguoi dung biet cach dien.
 const SHEET_I = 'PhanI_TracNghiem'
+// Giới hạn số câu mỗi phần (khớp với BE)
+const MAX_I = 60
+const MAX_II = 20
+const MAX_III = 20
 const SHEET_II = 'PhanII_DungSai'
 const SHEET_III = 'PhanIII_TraLoiNgan'
 
@@ -97,18 +101,20 @@ export async function readWorkbookFile(file) {
 export async function parseExamWorkbook(workbook, topics = []) {
   const XLSX = await import('xlsx')
   const errors = []
-  const rowsI = rowsOf(XLSX, workbook, SHEET_I)
-  const rowsII = rowsOf(XLSX, workbook, SHEET_II)
-  const rowsIII = rowsOf(XLSX, workbook, SHEET_III)
+  const rowsIRaw = rowsOf(XLSX, workbook, SHEET_I)
+  const rowsIIRaw = rowsOf(XLSX, workbook, SHEET_II)
+  const rowsIIIRaw = rowsOf(XLSX, workbook, SHEET_III)
 
-  if (!rowsI) errors.push(`Thiếu sheet "${SHEET_I}"`)
-  if (!rowsII) errors.push(`Thiếu sheet "${SHEET_II}"`)
-  if (!rowsIII) errors.push(`Thiếu sheet "${SHEET_III}"`)
-  if (errors.length) return { errors }
-
-  if (rowsI.length !== 12) errors.push(`Phần I cần đúng 12 câu, file hiện có ${rowsI.length} câu`)
-  if (rowsII.length !== 4) errors.push(`Phần II cần đúng 4 câu, file hiện có ${rowsII.length} câu`)
-  if (rowsIII.length !== 6) errors.push(`Phần III cần đúng 6 câu, file hiện có ${rowsIII.length} câu`)
+  // Mỗi phần là tuỳ chọn (sheet thiếu hoặc để trống = môn không có phần đó), nhưng đề cần ít nhất 1 câu
+  const rowsI = rowsIRaw || []
+  const rowsII = rowsIIRaw || []
+  const rowsIII = rowsIIIRaw || []
+  if (rowsI.length + rowsII.length + rowsIII.length === 0) {
+    return { errors: ['File không có câu hỏi nào. Hãy điền ít nhất một câu vào một trong các sheet.'] }
+  }
+  if (rowsI.length > MAX_I) errors.push(`Phần I tối đa ${MAX_I} câu, file hiện có ${rowsI.length} câu`)
+  if (rowsII.length > MAX_II) errors.push(`Phần II tối đa ${MAX_II} câu, file hiện có ${rowsII.length} câu`)
+  if (rowsIII.length > MAX_III) errors.push(`Phần III tối đa ${MAX_III} câu, file hiện có ${rowsIII.length} câu`)
 
   const I = rowsI.map((r, idx) => {
     const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw] = r

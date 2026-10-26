@@ -387,7 +387,7 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
           <div className="form-group">
             <label>Nội dung câu hỏi (tuỳ chọn)</label>
             <p className="import-hint">
-              Có thể nhập sẵn 22 câu hỏi (12 Phần I, 4 Phần II, 6 Phần III) từ Excel ngay khi tạo đề.
+              Có thể nhập sẵn câu hỏi từ Excel ngay khi tạo đề (Phần I trắc nghiệm, Phần II đúng/sai, Phần III trả lời ngắn).
               Bỏ qua bước này thì đề sẽ được tạo với nội dung mặc định, nhập sau cũng được.
             </p>
             <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} topics={topics} />
@@ -432,8 +432,9 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
   return (
     <Modal title={`Nhập câu hỏi cho "${exam.title}"`} onClose={onClose}>
       <p className="import-hint">
-        Tải file mẫu, điền đủ 12 câu Phần I, 4 câu Phần II và 6 câu Phần III theo đúng cấu trúc,
-        sau đó tải file lên để thay thế toàn bộ nội dung câu hỏi của đề này.
+        Tải file mẫu và điền câu hỏi vào các sheet. Môn không có phần nào thì để trống sheet đó (ví dụ Tiếng Anh chỉ có Phần I,
+        Sử/Địa/GDCD không có Phần III); xoá dòng mẫu ở sheet không dùng. Tổng điểm đề bằng tổng điểm các câu
+        (mỗi câu Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ). Tải file lên sẽ thay toàn bộ câu hỏi của đề này.
       </p>
 
       <ExcelQuestionPicker source={source} onChange={setSource} topics={topics} />

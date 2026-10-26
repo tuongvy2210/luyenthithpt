@@ -225,6 +225,7 @@ export async function replaceExamQuestions(
 
     const valuesToInsert: any[][] = [];
     let totalQuestions = 0;
+    let totalPoints = 0;
 
     // Part I: MCQ
     if (source.I && Array.isArray(source.I)) {
@@ -325,6 +326,9 @@ export async function replaceExamQuestions(
       });
     }
 
+    // Tổng điểm đề = tổng điểm các câu (cột points là phần tử thứ 9 của mỗi dòng)
+    totalPoints = valuesToInsert.reduce((sum, row) => sum + Number(row[8] || 0), 0);
+
     if (valuesToInsert.length > 0) {
       await conn.query(
         `INSERT INTO questions
@@ -334,7 +338,8 @@ export async function replaceExamQuestions(
       );
     }
 
-    await conn.query('UPDATE exams SET question_count = ? WHERE id = ?', [totalQuestions, examId]);
+    const totalScore = Math.min(99.99, Math.round(totalPoints * 100) / 100) || 10;
+    await conn.query('UPDATE exams SET question_count = ?, total_score = ? WHERE id = ?', [totalQuestions, totalScore, examId]);
 
     await conn.commit();
     return { count: totalQuestions };

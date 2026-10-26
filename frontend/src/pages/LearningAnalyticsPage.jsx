@@ -5,10 +5,17 @@ import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
 import SubjectIcon from '../components/SubjectIcon'
 import RecommendationSection from '../components/RecommendationSection'
+import ProgressSection from '../components/ProgressSection'
 import { ChartColumn, TriangleAlert, CircleCheck, Target, ArrowRight, Library, Zap } from 'lucide-react'
 
 const LEVEL_COLOR = { WEAK: 'var(--primary)', DEVELOPING: '#f59e0b', STRONG: 'var(--success)' }
 const LEVEL_TAG = { WEAK: 'tag--danger', DEVELOPING: 'tag--warning', STRONG: 'tag--success' }
+// Luyện riêng một chủ đề: mức độ khó và số câu đề xuất theo mức thành thạo
+const PRACTICE_PRESET = { WEAK: ['EASY', 20], DEVELOPING: ['MEDIUM', 15], STRONG: ['HARD', 10] }
+const practiceLink = (topicId, level, subject) => {
+  const [difficulty, count] = PRACTICE_PRESET[level] || PRACTICE_PRESET.DEVELOPING
+  return `/practice/topic/${topicId}?difficulty=${difficulty}&count=${count}&subject=${subject}`
+}
 const DIFF_COLOR = { EASY: '#22c55e', MEDIUM: '#f59e0b', HARD: '#d42b2b' }
 
 export default function LearningAnalyticsPage() {
@@ -116,19 +123,22 @@ export default function LearningAnalyticsPage() {
               </div>
               <div className="an-weak-grid">
                 {data.weakTopics.map((t, i) => (
-                  <div key={t.topicId} className="an-weak">
+                  <Link key={t.topicId} to={practiceLink(t.topicId, t.level, selectedSubject)} className="an-weak an-weak--link">
                     <span className="an-weak__rank">{i + 1}</span>
                     <div className="an-weak__main">
                       <strong>{t.topicName}</strong>
                       <div className="an-bar"><span style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR.WEAK }} /></div>
                     </div>
                     <span className="an-weak__pct">{t.accuracy}%</span>
-                  </div>
+                    <span className="an-weak__go">Luyện <ArrowRight size={14} className="ico" /></span>
+                  </Link>
                 ))}
               </div>
               <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary an-cta">Luyện đề môn này <ArrowRight size={16} className="ico" /></Link>
             </section>
           )}
+
+          <ProgressSection subject={selectedSubject} />
 
           <RecommendationSection subject={selectedSubject} />
 
@@ -149,7 +159,12 @@ export default function LearningAnalyticsPage() {
                     <span className={`tag ${LEVEL_TAG[t.level]}`}>{t.levelLabel}</span>
                   </div>
                   <div className="an-bar"><span style={{ width: `${t.accuracy}%`, background: LEVEL_COLOR[t.level] }} /></div>
-                  <span className="an-topic__pct" style={{ color: LEVEL_COLOR[t.level] }}>{t.accuracy}%</span>
+                  <div className="an-topic__foot">
+                    <span className="an-topic__pct" style={{ color: LEVEL_COLOR[t.level] }}>{t.accuracy}%</span>
+                    <Link to={practiceLink(t.topicId, t.level, selectedSubject)} className="an-topic__go">
+                      Luyện chủ đề <ArrowRight size={14} className="ico" />
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
