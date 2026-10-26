@@ -14,15 +14,16 @@ export interface AnswerHistoryRow extends RowDataPacket {
  */
 export async function getAnswerHistory(userId: number, subjectCode: string): Promise<AnswerHistoryRow[]> {
   const [rows] = await pool.query<AnswerHistoryRow[]>(
-    `SELECT q.topic_id, q.difficulty, aa.is_correct, ea.submitted_at
-     FROM attempt_answers aa
-     JOIN exam_attempts ea ON aa.attempt_id = ea.id
-     JOIN exams e ON ea.exam_id = e.id
-     JOIN questions q ON aa.question_id = q.id
+    `SELECT q.topic_id, q.difficulty, ua.is_correct, ua.answered_at AS submitted_at
+     FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
+           FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+           UNION ALL
+           SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+     JOIN questions q ON ua.question_id = q.id
      JOIN topics t ON q.topic_id = t.id
-     WHERE ea.user_id = ? AND e.subject_code = ? AND t.subject_code = ?
-     ORDER BY ea.submitted_at ASC, aa.id ASC`,
-    [userId, subjectCode, subjectCode]
+     WHERE ua.user_id = ? AND t.subject_code = ?
+     ORDER BY ua.answered_at ASC`,
+    [userId, subjectCode]
   );
   return rows;
 }

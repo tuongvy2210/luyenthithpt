@@ -54,7 +54,7 @@ export default function TopicPracticePage() {
     setSubmitting(true)
     setError('')
     try {
-      const res = await analyticsApi.checkPractice({ questionIds: session.questions.map((q) => q.id), answers })
+      const res = await analyticsApi.checkPractice({ topicId: Number(topicId), questionIds: session.questions.map((q) => q.id), answers })
       setResult(res)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
@@ -90,7 +90,7 @@ export default function TopicPracticePage() {
         <h1 className="page-banner__title">Luyện tập: {session.topic.name}</h1>
         <p className="page-banner__desc">
           {total} câu ngẫu nhiên{session.difficulty ? ` · ưu tiên mức ${DIFFICULTY_LABELS[session.difficulty]}` : ''}.
-          Kết quả luyện nhanh không lưu vào lịch sử làm bài.
+          Kết quả sẽ được tính vào phân tích học tập của bạn.
         </p>
       </div>
 

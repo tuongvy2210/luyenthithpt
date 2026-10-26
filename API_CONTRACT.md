@@ -719,10 +719,11 @@ Ngày 7 là "Tổng hợp" (`topicId: null`, `difficulty: null`).
 
 Mở rộng sau (cần thêm trường hồ sơ): điểm mục tiêu và ngày thi vào `priorityScore`.
 
-## Luyện tập theo chủ đề (không lưu lịch sử)
+## Luyện tập theo chủ đề (có lưu, tính vào phân tích)
 
 Cần đăng nhập. Dùng cho nút "Luyện ngay" ở thẻ khuyến nghị.
 
 - `GET /api/learning/practice?topic=3&difficulty=EASY&count=10` — bốc ngẫu nhiên tối đa `count` (mặc định 10, tối đa 30) câu của chủ đề, ưu tiên đúng `difficulty` (`EASY|MEDIUM|HARD`, tùy chọn), thiếu thì bổ sung từ độ khó khác. Trả `{ topic: {id,name,subjectCode}, difficulty, questions: [{id, order, type, content, options?, statements?}] }`. **Không** kèm đáp án đúng/lời giải. `404` nếu chủ đề không có câu hỏi.
-- `POST /api/learning/practice/check` — body `{ questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Trả `{ totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
-- Chế độ luyện nhanh: kết quả **không** được lưu vào `exam_attempts`, nên chưa ảnh hưởng đến Learning Analytics. Muốn lưu cần cho phép `exam_attempts.exam_id` NULL hoặc tạo "đề luyện tập" ảo.
+- `POST /api/learning/practice/check` — body `{ topicId, questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Chỉ chấm các câu thuộc `topicId`. Trả `{ sessionId, totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
+- Kết quả được lưu vào 2 bảng MỚI `practice_sessions` + `practice_answers` (đã thêm vào cuối `sql/schema.sql`, tạo bằng `CREATE TABLE IF NOT EXISTS` nên `npm run db:init` chạy lại an toàn). Không sửa bảng cũ vì `exam_attempts.exam_id` bắt buộc gắn đề thi.
+- `learning.model.ts` (analytics) và `recommendation.model.ts` đọc câu trả lời từ `UNION ALL` của `attempt_answers` và `practice_answers`, nên luyện theo chủ đề cập nhật mức thành thạo và khuyến nghị.

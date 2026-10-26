@@ -285,3 +285,43 @@ CREATE TABLE IF NOT EXISTS attempt_answers (
   CONSTRAINT fk_answers_question FOREIGN KEY (question_id) REFERENCES questions     (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Dap an chi tiet tung cau cua moi luot lam bai: dung de xem lai ket qua va phan tich sai sot';
+
+
+-- -------------------------------------------------------------
+-- Bang: practice_sessions
+-- Moi luot luyen tap nhanh theo chu de (khong thuoc de thi nao), tach rieng khoi exam_attempts
+-- vi exam_attempts bat buoc gan voi mot de thi. Ket qua van duoc tinh vao Learning Analytics.
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS practice_sessions (
+  id              INT UNSIGNED NOT NULL AUTO_INCREMENT  COMMENT 'Khoa chinh tu tang',
+  user_id         INT UNSIGNED NOT NULL                 COMMENT 'Khoa ngoai tro den users.id; hoc sinh luyen tap',
+  topic_id        INT UNSIGNED NOT NULL                 COMMENT 'Khoa ngoai tro den topics.id; chu de duoc luyen',
+  total_questions INT          NOT NULL DEFAULT 0       COMMENT 'So cau trong luot luyen tap',
+  correct_count   INT          NOT NULL DEFAULT 0       COMMENT 'So cau tra loi dung hoan toan',
+  created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thoi diem nop bai luyen tap',
+  PRIMARY KEY (id),
+  KEY idx_practice_sessions_user (user_id, created_at),
+  CONSTRAINT fk_practice_sessions_user  FOREIGN KEY (user_id)  REFERENCES users  (id) ON DELETE CASCADE,
+  CONSTRAINT fk_practice_sessions_topic FOREIGN KEY (topic_id) REFERENCES topics (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Luot luyen tap nhanh theo chu de';
+
+-- -------------------------------------------------------------
+-- Bang: practice_answers
+-- Dap an tung cau trong mot luot luyen tap theo chu de.
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS practice_answers (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT  COMMENT 'Khoa chinh tu tang',
+  session_id  INT UNSIGNED NOT NULL                 COMMENT 'Khoa ngoai tro den practice_sessions.id',
+  user_id     INT UNSIGNED NOT NULL                 COMMENT 'Nguoi tra loi (lap lai de truy van thong ke nhanh)',
+  question_id INT UNSIGNED NOT NULL                 COMMENT 'Khoa ngoai tro den questions.id',
+  is_correct  TINYINT(1)   NOT NULL DEFAULT 0       COMMENT '1=Dung hoan toan | 0=Sai hoac bo trong',
+  answered_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thoi diem nop bai',
+  PRIMARY KEY (id),
+  KEY idx_practice_answers_user_question (user_id, question_id),
+  KEY idx_practice_answers_session (session_id),
+  CONSTRAINT fk_practice_answers_session  FOREIGN KEY (session_id)  REFERENCES practice_sessions (id) ON DELETE CASCADE,
+  CONSTRAINT fk_practice_answers_user     FOREIGN KEY (user_id)     REFERENCES users             (id) ON DELETE CASCADE,
+  CONSTRAINT fk_practice_answers_question FOREIGN KEY (question_id) REFERENCES questions         (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Dap an tung cau trong luot luyen tap theo chu de';

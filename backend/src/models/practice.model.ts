@@ -49,3 +49,39 @@ export async function findByIds(ids: number[]): Promise<QuestionRow[]> {
   );
   return rows;
 }
+
+export interface PracticeAnswerInput {
+  questionId: number;
+  isCorrect: boolean;
+}
+
+/** Lưu một lượt luyện tập theo chủ đề cùng đáp án từng câu (trong một transaction) */
+export async function saveSession(
+  userId: number,
+  topicId: number,
+  correctCount: number,
+  answers: PracticeAnswerInput[]
+): Promise<number> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [res]: any = await conn.query(
+      'INSERT INTO practice_sessions (user_id, topic_id, total_questions, correct_count) VALUES (?, ?, ?, ?)',
+      [userId, topicId, answers.length, correctCount]
+    );
+    const sessionId = res.insertId as number;
+    if (answers.length > 0) {
+      await conn.query(
+        'INSERT INTO practice_answers (session_id, user_id, question_id, is_correct) VALUES ?',
+        [answers.map((a) => [sessionId, userId, a.questionId, a.isCorrect ? 1 : 0])]
+      );
+    }
+    await conn.commit();
+    return sessionId;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}

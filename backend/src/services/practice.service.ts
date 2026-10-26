@@ -52,10 +52,15 @@ export async function startTopicPractice(topicId: number, rawDifficulty?: string
 }
 
 /**
- * Chấm bài luyện tập theo chủ đề và trả lời giải ngay. Đây là chế độ luyện tập nhanh:
- * kết quả KHÔNG lưu vào lịch sử làm bài (vì bảng bài làm đang gắn với một đề thi cố định).
+ * Chấm bài luyện tập theo chủ đề, trả lời giải ngay và lưu kết quả vào practice_sessions/practice_answers
+ * (tách riêng khỏi exam_attempts vì bảng đó bắt buộc gắn với một đề thi). Kết quả được tính vào Learning Analytics.
  */
-export async function checkTopicPractice(rawAnswers: Record<string, unknown> | undefined, questionIds: unknown) {
+export async function checkTopicPractice(
+  userId: number,
+  topicId: number,
+  rawAnswers: Record<string, unknown> | undefined,
+  questionIds: unknown
+) {
   const ids = Array.isArray(questionIds)
     ? [...new Set(questionIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))]
     : [];
@@ -63,7 +68,11 @@ export async function checkTopicPractice(rawAnswers: Record<string, unknown> | u
     throw new ApiError(400, 'Dữ liệu không hợp lệ', { questionIds: 'Danh sách câu hỏi không hợp lệ' });
   }
 
-  const rows = await practiceModel.findByIds(ids);
+  const topic = await practiceModel.findTopic(topicId);
+  if (!topic) throw new ApiError(404, 'Không tìm thấy chủ đề');
+
+  // Chỉ chấm các câu thật sự thuộc chủ đề này
+  const rows = (await practiceModel.findByIds(ids)).filter((r) => r.topic_id === topicId);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const answers = rawAnswers || {};
 
@@ -101,5 +110,16 @@ export async function checkTopicPractice(rawAnswers: Record<string, unknown> | u
       return { ...base, correctAnswer: String(correct ?? ''), selected: graded.selected };
     });
 
-  return { totalQuestions: questions.length, correctCount, questions };
+  if (questions.length === 0) {
+    throw new ApiError(400, 'Dữ liệu không hợp lệ', { questionIds: 'Không có câu hỏi nào thuộc chủ đề này' });
+  }
+
+  const sessionId = await practiceModel.saveSession(
+    userId,
+    topicId,
+    correctCount,
+    questions.map((q) => ({ questionId: q.id, isCorrect: q.isCorrect }))
+  );
+
+  return { sessionId, totalQuestions: questions.length, correctCount, questions };
 }

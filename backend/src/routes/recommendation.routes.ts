@@ -16,7 +16,7 @@ router.post('/generate-plan', authenticate, recommendationController.generatePla
 // GET /api/learning/practice?topic=3&difficulty=EASY&count=10 — bốc câu hỏi ngẫu nhiên theo chủ đề (không kèm đáp án)
 router.get('/practice', authenticate, practiceController.startPractice);
 
-// POST /api/learning/practice/check — chấm bài luyện theo chủ đề, trả đáp án + lời giải (không lưu lịch sử)
+// POST /api/learning/practice/check — chấm bài luyện theo chủ đề, trả đáp án + lời giải và lưu kết quả vào phân tích
 router.post('/practice/check', authenticate, practiceController.checkPractice);
 
 export default router;

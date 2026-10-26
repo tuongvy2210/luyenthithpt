@@ -18,8 +18,13 @@ export const startPractice = asyncHandler(async (req: Request, res: Response) =>
   success(res, data);
 });
 
-/** POST /api/learning/practice/check  body: { questionIds: number[], answers: { [questionId]: answer } } */
+/** POST /api/learning/practice/check  body: { topicId, questionIds: number[], answers: { [questionId]: answer } } */
 export const checkPractice = asyncHandler(async (req: Request, res: Response) => {
-  const data = await practiceService.checkTopicPractice(req.body?.answers, req.body?.questionIds);
+  const userId = (req as any).user.id;
+  const topicId = Number(req.body?.topicId);
+  if (!Number.isInteger(topicId) || topicId <= 0) {
+    throw new ApiError(400, 'Dữ liệu không hợp lệ', { topicId: 'Vui lòng chọn chủ đề' });
+  }
+  const data = await practiceService.checkTopicPractice(userId, topicId, req.body?.answers, req.body?.questionIds);
   success(res, data);
 });
