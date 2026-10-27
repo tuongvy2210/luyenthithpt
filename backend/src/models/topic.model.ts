@@ -18,15 +18,28 @@ function toTopic(r: TopicRow): Topic {
   return { id: r.id, subjectCode: r.subject_code, name: r.name };
 }
 
+const TOPIC_SORT_MAP: Record<string, string> = {
+  id: 'id',
+  name: 'name',
+  subjectCode: 'subject_code',
+  subject_code: 'subject_code',
+  createdAt: 'created_at',
+  created_at: 'created_at',
+};
+
 /** GET /api/topics?subject=TOAN – Danh sach chu de, loc theo mon neu co */
-export async function findAll(subjectCode?: string): Promise<Topic[]> {
+export async function findAll(subjectCode?: string, sortBy?: string, sortOrder?: string): Promise<Topic[]> {
   let sql = 'SELECT id, subject_code, name, created_at FROM topics';
   const params: string[] = [];
   if (subjectCode) {
     sql += ' WHERE subject_code = ?';
     params.push(subjectCode.trim().toUpperCase());
   }
-  sql += ' ORDER BY subject_code ASC, name ASC';
+
+  const sortCol = (sortBy && TOPIC_SORT_MAP[sortBy]) ? TOPIC_SORT_MAP[sortBy] : (subjectCode ? 'name' : 'subject_code');
+  const sortDir = (sortOrder && String(sortOrder).toUpperCase() === 'DESC') ? 'DESC' : 'ASC';
+
+  sql += ` ORDER BY ${sortCol} ${sortDir}, id ASC`;
   const [rows] = await pool.query<TopicRow[]>(sql, params);
   return rows.map(toTopic);
 }

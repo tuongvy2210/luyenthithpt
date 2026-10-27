@@ -11,12 +11,14 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
   const limit = Number(req.query.limit) || 20;
   const role = req.query.role as string | undefined;
   const keyword = req.query.keyword as string | undefined;
+  const sortBy = req.query.sortBy as string | undefined;
+  const sortOrder = req.query.sortOrder as ('ASC' | 'DESC' | 'asc' | 'desc') | undefined;
   let isActive: boolean | undefined = undefined;
   if (req.query.isActive !== undefined) {
     isActive = req.query.isActive === 'true' || req.query.isActive === '1';
   }
 
-  const { rows, total } = await userModel.list({ page, limit, role, keyword, isActive });
+  const { rows, total } = await userModel.list({ page, limit, role, keyword, isActive, sortBy, sortOrder });
   success(res, {
     items: rows.map(userModel.toPublic),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },

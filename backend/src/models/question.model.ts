@@ -1,5 +1,5 @@
 import { pool } from '../config/db';
-import { RowDataPacket } from 'mysql2';
+import { RowDataPacket, ResultSetHeader } from 'mysql2';
 
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 
@@ -10,6 +10,7 @@ export interface QuestionRow extends RowDataPacket {
   order_index: number;
   type: 'MCQ' | 'TRUE_FALSE' | 'SHORT_ANSWER';
   content: string;
+  image_url: string | null;
   options_json: string | Array<{ key: string; text: string }> | null;
   statements_json: string | Array<{ key: string; text: string }> | null;
   correct_answer_json: string | unknown;
@@ -23,6 +24,7 @@ export interface QuestionPublic {
   order: number;
   type: 'MCQ' | 'TRUE_FALSE' | 'SHORT_ANSWER';
   content: string;
+  imageUrl?: string | null;
   options?: Array<{ key: string; text: string }>;
   statements?: Array<{ key: string; text: string }>;
 }
@@ -44,6 +46,7 @@ export interface QuestionInternal {
   order: number;
   type: 'MCQ' | 'TRUE_FALSE' | 'SHORT_ANSWER';
   content: string;
+  imageUrl?: string | null;
   options?: Array<{ key: string; text: string }>;
   statements?: Array<{ key: string; text: string }>;
   correctAnswer: any;
@@ -86,7 +89,7 @@ function parseJsonField<T>(field: unknown): T | null {
 
 export async function findPublicQuestionsByExamId(examId: number): Promise<PartSectionPublic[]> {
   const [rows] = await pool.query<QuestionRow[]>(
-    `SELECT id, exam_id, part, order_index, type, content, options_json, statements_json
+    `SELECT id, exam_id, part, order_index, type, content, image_url, options_json, statements_json
      FROM questions
      WHERE exam_id = ?
      ORDER BY
@@ -114,6 +117,7 @@ export async function findPublicQuestionsByExamId(examId: number): Promise<PartS
       order: r.order_index,
       type: r.type,
       content: r.content,
+      imageUrl: r.image_url || undefined,
     };
 
     if (r.type === 'MCQ') {
@@ -169,6 +173,7 @@ export async function findInternalQuestionsByExamId(examId: number): Promise<Que
     order: r.order_index,
     type: r.type,
     content: r.content,
+    imageUrl: r.image_url || undefined,
     options: r.type === 'MCQ' ? parseJsonField(r.options_json) || [] : undefined,
     statements: r.type === 'TRUE_FALSE' ? parseJsonField(r.statements_json) || [] : undefined,
     correctAnswer: parseJsonField(r.correct_answer_json),
@@ -180,6 +185,7 @@ export async function findInternalQuestionsByExamId(examId: number): Promise<Que
 export interface QuestionImportSource {
   I?: Array<{
     content: string;
+    imageUrl?: string;
     options: string[] | Array<{ key: string; text: string }>;
     correct?: number;
     correctKey?: string;
@@ -190,6 +196,7 @@ export interface QuestionImportSource {
   }>;
   II?: Array<{
     content: string;
+    imageUrl?: string;
     statements: Array<{ text: string; correct?: boolean; key?: string }>;
     correct?: Record<string, boolean>;
     points?: number;
@@ -199,6 +206,7 @@ export interface QuestionImportSource {
   }>;
   III?: Array<{
     content: string;
+    imageUrl?: string;
     answer?: string;
     correctAnswer?: string;
     points?: number;
@@ -253,6 +261,7 @@ export async function replaceExamQuestions(
           orderIndex,
           'MCQ',
           item.content || '',
+          item.imageUrl || null,
           JSON.stringify(optionsFormatted),
           null,
           JSON.stringify(correctKey),
@@ -290,6 +299,7 @@ export async function replaceExamQuestions(
           orderIndex,
           'TRUE_FALSE',
           item.content || '',
+          item.imageUrl || null,
           null,
           JSON.stringify(statementsFormatted),
           JSON.stringify(correctMap),
@@ -314,6 +324,7 @@ export async function replaceExamQuestions(
           orderIndex,
           'SHORT_ANSWER',
           item.content || '',
+          item.imageUrl || null,
           null,
           null,
           JSON.stringify(answer),
@@ -326,13 +337,13 @@ export async function replaceExamQuestions(
       });
     }
 
-    // Tổng điểm đề = tổng điểm các câu (cột points là phần tử thứ 9 của mỗi dòng)
-    totalPoints = valuesToInsert.reduce((sum, row) => sum + Number(row[8] || 0), 0);
+    // Tổng điểm đề = tổng điểm các câu (cột points là phần tử thứ 10 của mỗi dòng, index 9)
+    totalPoints = valuesToInsert.reduce((sum, row) => sum + Number(row[9] || 0), 0);
 
     if (valuesToInsert.length > 0) {
       await conn.query(
         `INSERT INTO questions
-         (exam_id, part, order_index, type, content, options_json, statements_json, correct_answer_json, points, topic_id, difficulty, explanation)
+         (exam_id, part, order_index, type, content, image_url, options_json, statements_json, correct_answer_json, points, topic_id, difficulty, explanation)
          VALUES ?`,
         [valuesToInsert]
       );
@@ -350,3 +361,96 @@ export async function replaceExamQuestions(
     conn.release();
   }
 }
+
+export async function updateQuestionImage(questionId: number, imageUrl: string | null): Promise<boolean> {
+  const [result] = await pool.query<ResultSetHeader>(
+    'UPDATE questions SET image_url = ? WHERE id = ?',
+    [imageUrl, questionId]
+  );
+  return result.affectedRows > 0;
+}
+
+export async function findQuestionById(id: number): Promise<QuestionInternal | null> {
+  const [rows] = await pool.query<QuestionRow[]>(
+    'SELECT * FROM questions WHERE id = ?',
+    [id]
+  );
+  if (!rows.length) return null;
+  const r = rows[0];
+  return {
+    id: r.id,
+    examId: r.exam_id,
+    part: r.part,
+    order: r.order_index,
+    type: r.type,
+    content: r.content,
+    imageUrl: r.image_url || undefined,
+    options: r.type === 'MCQ' ? parseJsonField(r.options_json) || [] : undefined,
+    statements: r.type === 'TRUE_FALSE' ? parseJsonField(r.statements_json) || [] : undefined,
+    correctAnswer: parseJsonField(r.correct_answer_json),
+    points: Number(r.points),
+    explanation: r.explanation,
+  };
+}
+
+export interface UpdateQuestionInput {
+  content?: string;
+  imageUrl?: string | null;
+  options?: Array<{ key: string; text: string }>;
+  statements?: Array<{ key: string; text: string }>;
+  correctAnswer?: any;
+  points?: number;
+  explanation?: string | null;
+}
+
+export async function updateQuestion(
+  id: number,
+  data: UpdateQuestionInput
+): Promise<QuestionInternal | null> {
+  const existing = await findQuestionById(id);
+  if (!existing) return null;
+
+  const updates: string[] = [];
+  const params: any[] = [];
+
+  if (data.content !== undefined) {
+    updates.push('content = ?');
+    params.push(data.content);
+  }
+  if (data.imageUrl !== undefined) {
+    updates.push('image_url = ?');
+    params.push(data.imageUrl);
+  }
+  if (data.options !== undefined) {
+    updates.push('options_json = ?');
+    params.push(JSON.stringify(data.options));
+  }
+  if (data.statements !== undefined) {
+    updates.push('statements_json = ?');
+    params.push(JSON.stringify(data.statements));
+  }
+  if (data.correctAnswer !== undefined) {
+    updates.push('correct_answer_json = ?');
+    params.push(JSON.stringify(data.correctAnswer));
+  }
+  if (data.points !== undefined) {
+    updates.push('points = ?');
+    params.push(data.points);
+  }
+  if (data.explanation !== undefined) {
+    updates.push('explanation = ?');
+    params.push(data.explanation);
+  }
+
+  if (updates.length > 0) {
+    params.push(id);
+    await pool.query(
+      `UPDATE questions SET ${updates.join(', ')} WHERE id = ?`,
+      params
+    );
+  }
+
+  return findQuestionById(id);
+}
+
+

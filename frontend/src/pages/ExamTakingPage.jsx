@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
+import MathText from '../components/MathText'
 import { Timer, Flag, ArrowLeft, ArrowRight } from 'lucide-react'
 
 function formatTime(totalSeconds) {
@@ -156,7 +157,13 @@ export default function ExamTakingPage() {
               <Flag size={14} fill={flagged.has(q.id) ? 'currentColor' : 'none'} className="ico" /> {flagged.has(q.id) ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại'}
             </button>
           </div>
-          <p className="exam-taking__content">{q.content}</p>
+          <MathText text={q.content} as="p" className="exam-taking__content" />
+
+          {q.imageUrl && (
+            <div className="exam-taking__image-wrap">
+              <img src={q.imageUrl} alt={`Hình minh họa câu ${q.order}`} className="exam-taking__image" loading="lazy" />
+            </div>
+          )}
 
           {q.type === 'MCQ' && (
             <div className="exam-taking__options">
@@ -165,7 +172,7 @@ export default function ExamTakingPage() {
                   <input type="radio" name={`q-${q.id}`} checked={answers[q.id] === opt.key}
                     onChange={() => selectMcq(q.id, opt.key)} hidden />
                   <span className="option-card__key">{opt.key}</span>
-                  <span>{opt.text}</span>
+                  <span><MathText text={opt.text} /></span>
                 </label>
               ))}
             </div>
@@ -178,7 +185,7 @@ export default function ExamTakingPage() {
                 return (
                   <div key={st.key} className="statement-row">
                     <span className="statement-row__key">{st.key})</span>
-                    <span className="statement-row__text">{st.text}</span>
+                    <span className="statement-row__text"><MathText text={st.text} /></span>
                     <div className="statement-row__choice">
                       <button
                         className={`tf-btn ${value === true ? 'is-selected is-true' : ''}`}

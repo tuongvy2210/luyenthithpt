@@ -2,8 +2,8 @@ import ApiError from '../utils/ApiError';
 import * as subjectModel from '../models/subject.model';
 import * as topicModel from '../models/topic.model';
 
-export async function getTopics(subjectCode?: string) {
-  return topicModel.findAll(subjectCode);
+export async function getTopics(subjectCode?: string, sort?: { sortBy?: string; sortOrder?: string }) {
+  return topicModel.findAll(subjectCode, sort?.sortBy, sort?.sortOrder);
 }
 
 export async function createTopic(data: { subjectCode: string; name: string }) {

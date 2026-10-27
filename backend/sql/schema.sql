@@ -217,6 +217,7 @@ CREATE TABLE IF NOT EXISTS questions (
   type                ENUM('MCQ','TRUE_FALSE','SHORT_ANSWER') NOT NULL
                                                             COMMENT 'Loai cau hoi: MCQ=Chon mot | TRUE_FALSE=Dung sai | SHORT_ANSWER=Nhap so',
   content             TEXT         NOT NULL                 COMMENT 'Noi dung de cau hoi (dang plain text hoac LaTeX)',
+  image_url           VARCHAR(500) NULL                     COMMENT 'Duong dan hinh anh minh hoa cho cau hoi (neu co)',
   options_json        JSON         NULL                     COMMENT 'Danh sach phuong an cho MCQ; mang [{key,text}]; NULL neu khong phai MCQ',
   statements_json     JSON         NULL                     COMMENT 'Danh sach menh de cho TRUE_FALSE; mang [{key,text}]; NULL neu khong phai TRUE_FALSE',
   correct_answer_json JSON         NOT NULL                 COMMENT 'Dap an dung: MCQ="D" | TRUE_FALSE={a:true,b:false,...} | SHORT_ANSWER="3.14"',

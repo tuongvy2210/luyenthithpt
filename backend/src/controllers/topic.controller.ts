@@ -6,7 +6,9 @@ import * as topicService from '../services/topic.service';
 /** GET /api/topics?subject=TOAN (công khai) */
 export const getTopics = asyncHandler(async (req: Request, res: Response) => {
   const subject = req.query.subject ? String(req.query.subject) : undefined;
-  const data = await topicService.getTopics(subject);
+  const sortBy = req.query.sortBy ? String(req.query.sortBy) : undefined;
+  const sortOrder = req.query.sortOrder ? String(req.query.sortOrder) : undefined;
+  const data = await topicService.getTopics(subject, { sortBy, sortOrder });
   success(res, data);
 });
 

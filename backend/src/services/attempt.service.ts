@@ -153,9 +153,11 @@ export async function getAttemptDetail(
       id: a.question_id,
       order: a.order_index,
       content: a.content,
+      imageUrl: a.image_url || undefined,
       isCorrect: Boolean(a.is_correct),
       earnedPoints: earned,
       maxPoints: max,
+      explanation: a.explanation || undefined,
     };
 
     if (a.type === 'MCQ') {

@@ -4,4 +4,6 @@ node_modules/
 .DS_Store
 dist/
 public/uploads/*
+!public/uploads/questions/
+!public/uploads/questions/**
 !public/uploads/**/.gitkeep

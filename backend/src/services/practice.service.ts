@@ -27,6 +27,7 @@ function toPublic(q: QuestionRow, order: number) {
     order,
     type: q.type,
     content: q.content,
+    imageUrl: q.image_url || undefined,
     options: q.type === 'MCQ' ? parseJsonField(q.options_json) || [] : undefined,
     statements: q.type === 'TRUE_FALSE' ? parseJsonField(q.statements_json) || [] : undefined,
   };
@@ -90,6 +91,7 @@ export async function checkTopicPractice(
         order: index + 1,
         type: q.type,
         content: q.content,
+        imageUrl: q.image_url || undefined,
         isCorrect: graded.isCorrect,
         earnedPoints: graded.earnedPoints,
         maxPoints: graded.maxPoints,

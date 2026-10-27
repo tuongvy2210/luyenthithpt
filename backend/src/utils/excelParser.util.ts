@@ -50,7 +50,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
   }
 
   const I = rowsI!.map((r, idx) => {
-    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw] = r;
+    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw, imageRaw] = r;
     const letter = cell(correctLetter).toUpperCase();
     const correctIdx = OPTION_KEYS.indexOf(letter);
     if (!cell(content)) errors.push(`Phần I, câu ${idx + 1}: thiếu nội dung câu hỏi`);
@@ -63,6 +63,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
     }
     return {
       content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
       options: [a, b, c, d].map(cell),
       correct: correctIdx,
       correctKey: letter,
@@ -72,7 +73,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
   });
 
   const II = rowsII!.map((r, idx) => {
-    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw] = r;
+    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw, imageRaw] = r;
     if (!cell(content)) errors.push(`Phần II, câu ${idx + 1}: thiếu nội dung câu hỏi`);
     [ta, tb, tc, td].forEach((t, i) => {
       if (!cell(t)) errors.push(`Phần II, câu ${idx + 1}, ý ${'abcd'[i]}): thiếu nội dung`);
@@ -85,6 +86,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
     }
     return {
       content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
       statements: [
         { text: cell(ta), correct: toBool(ca) },
         { text: cell(tb), correct: toBool(cb) },
@@ -103,7 +105,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
   });
 
   const III = rowsIII!.map((r, idx) => {
-    const [, content, answer, topicRaw, difficultyRaw] = r;
+    const [, content, answer, topicRaw, difficultyRaw, imageRaw] = r;
     if (!cell(content)) errors.push(`Phần III, câu ${idx + 1}: thiếu nội dung câu hỏi`);
     if (!cell(answer)) errors.push(`Phần III, câu ${idx + 1}: thiếu đáp án`);
     const topicName = cell(topicRaw) || undefined;
@@ -114,6 +116,7 @@ export function parseExamExcelBuffer(buffer: Buffer) {
     }
     return {
       content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
       answer: cell(answer),
       correctAnswer: cell(answer),
       topicName,

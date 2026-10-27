@@ -5,8 +5,8 @@ import * as questionModel from '../models/question.model';
 import { pool } from '../config/db';
 import { RowDataPacket } from 'mysql2';
 
-export async function getSubjects() {
-  return subjectModel.findAll();
+export async function getSubjects(params?: { sortBy?: string; sortOrder?: string }) {
+  return subjectModel.findAll(params);
 }
 
 export async function getExams(params: examModel.ExamQueryParams) {

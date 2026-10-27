@@ -5,6 +5,8 @@ export const getTopics = [
     .optional()
     .trim()
     .toUpperCase(),
+  query('sortBy').optional().isString().trim(),
+  query('sortOrder').optional().isIn(['asc', 'desc', 'ASC', 'DESC']),
 ];
 
 export const createTopic = [

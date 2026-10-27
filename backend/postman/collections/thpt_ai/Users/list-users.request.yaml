@@ -1,22 +1,36 @@
 $kind: http-request
-name: 'List Users (Admin)'
+name: List Users (Admin)
 order: 4000
 method: GET
-url: '{{base_url}}/api/users'
+url: "{{base_url}}/api/users?page=1&limit=20&sortBy=id&sortOrder=DESC"
 headers:
-  - key: Authorization
-    value: 'Bearer {{bearer_token}}'
+  Authorization: Bearer {{bearer_token}}
 queryParams:
   - key: page
-    value: '1'
+    value: "1"
+    disabled: false
+    description: ""
   - key: limit
-    value: '20'
+    value: "20"
+    disabled: false
+    description: ""
   - key: role
     value: STUDENT
     disabled: true
+    description: ""
   - key: keyword
-    value: ''
+    value: ""
     disabled: true
+    description: ""
   - key: isActive
-    value: 'true'
+    value: "true"
     disabled: true
+    description: ""
+  - key: sortBy
+    value: id
+    disabled: false
+    description: ""
+  - key: sortOrder
+    value: DESC
+    disabled: false
+    description: ""

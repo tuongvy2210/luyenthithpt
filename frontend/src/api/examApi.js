@@ -41,4 +41,31 @@ export const examAdminApi = {
   /** source: { I, II, III } da duoc parse san tu file Excel o phia FE (xem utils/examExcel.js) */
   importQuestions: (examId, source) =>
     client.post(`/api/exams/${examId}/questions/import`, source).then((r) => r.data),
+
+  /** Lay danh sach cau hoi kem hinh anh de quan ly (admin) */
+  examQuestions: (examId) => client.get(`/api/exams/${examId}/questions`).then((r) => r.data),
+
+  /** Upload anh truc tiep cho mot cau hoi cu the */
+  setQuestionImage: (questionId, fileOrUrl) => {
+    if (fileOrUrl instanceof File) {
+      const formData = new FormData()
+      formData.append('file', fileOrUrl)
+      return client.post(`/api/exams/questions/${questionId}/image`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }).then((r) => r.data)
+    }
+    return client.put(`/api/exams/questions/${questionId}/image`, { imageUrl: fileOrUrl }).then((r) => r.data)
+  },
+
+  /** Xoa anh cua mot cau hoi */
+  removeQuestionImage: (questionId) =>
+    client.delete(`/api/exams/questions/${questionId}/image`).then((r) => r.data),
+
+  /** Lay day du danh sach cau hoi kem dap an & loi giai de quan ly (admin) */
+  adminQuestions: (examId) => client.get(`/api/exams/${examId}/admin-questions`).then((r) => r.data),
+
+  /** Cap nhat noi dung, phuong an, loi giai cau hoi thu cong (admin) */
+  updateQuestion: (questionId, data) =>
+    client.put(`/api/exams/questions/${questionId}`, data).then((r) => r.data),
 }
+

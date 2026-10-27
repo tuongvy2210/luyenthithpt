@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { examApi } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import { ArrowLeft, PartyPopper, ThumbsUp, Dumbbell } from 'lucide-react'
+import MathText from '../components/MathText'
 
 export default function ExamResultPage() {
   const { id, attemptId } = useParams()
@@ -78,7 +79,11 @@ export default function ExamResultPage() {
             <div key={part.key}>
               <h2 className="exam-review__part-title">{part.label}</h2>
               {part.questions.map((q) => (
-                <ReviewQuestion key={q.id} q={q} type={q.type || part.type} />
+                <ReviewQuestion
+                  key={q.id}
+                  q={q}
+                  type={q.type || part.type}
+                />
               ))}
             </div>
           ))}
@@ -89,15 +94,26 @@ export default function ExamResultPage() {
 }
 
 function ExplanationBox({ q }) {
-  return q.explanation ? <div className="exam-review__explanation"><strong>Lời giải:</strong> {q.explanation}</div> : null
+  return q.explanation ? (
+    <div className="exam-review__explanation">
+      <strong>Lời giải:</strong> <MathText text={q.explanation} />
+    </div>
+  ) : null
 }
 
 export function ReviewQuestion({ q, type }) {
+  const imageElement = q.imageUrl && (
+    <div className="exam-review__image-wrap">
+      <img src={q.imageUrl} alt={`Hình minh họa câu ${q.order}`} className="exam-review__image" loading="lazy" />
+    </div>
+  )
+
   if (type === 'MCQ') {
     return (
       <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
         <ReviewHead order={q.order} ok={q.isCorrect} points={`${q.earnedPoints}/${q.maxPoints}đ`} />
-        <p className="exam-review__content">{q.content}</p>
+        <MathText text={q.content} as="p" className="exam-review__content" />
+        {imageElement}
         <div className="exam-review__options">
           {q.options.map((opt) => {
             const isCorrectOpt = opt.key === q.correctKey
@@ -105,7 +121,7 @@ export function ReviewQuestion({ q, type }) {
             return (
               <div key={opt.key} className={`option-card option-card--static ${isCorrectOpt ? 'is-correct' : ''} ${isSelectedOpt && !isCorrectOpt ? 'is-wrong' : ''}`}>
                 <span className="option-card__key">{opt.key}</span>
-                <span>{opt.text}</span>
+                <span><MathText text={opt.text} /></span>
                 {isSelectedOpt && <span className="option-card__badge">Bạn chọn</span>}
                 {isCorrectOpt && <span className="option-card__badge option-card__badge--correct">Đáp án đúng</span>}
               </div>
@@ -123,7 +139,8 @@ export function ReviewQuestion({ q, type }) {
       <div className={`card exam-review__item ${fullyCorrect ? 'is-correct' : q.correctCount > 0 ? 'is-partial' : 'is-wrong'}`}>
         <ReviewHead order={q.order} ok={fullyCorrect} partial={!fullyCorrect && q.correctCount > 0}
           points={`${q.earnedPoints}/${q.maxPoints}đ`} />
-        <p className="exam-review__content">{q.content}</p>
+        <p className="exam-review__content"><MathText text={q.content} /></p>
+        {imageElement}
         <div className="statement-list">
           {q.statements.map((st) => {
             const userValue = q.selected?.[st.key]
@@ -131,7 +148,7 @@ export function ReviewQuestion({ q, type }) {
             return (
               <div key={st.key} className={`statement-row statement-row--static ${isRight ? 'is-right' : 'is-wrong'}`}>
                 <span className="statement-row__key">{st.key})</span>
-                <span className="statement-row__text">{st.text}</span>
+                <span className="statement-row__text"><MathText text={st.text} /></span>
                 <span className="statement-row__result">
                   Bạn chọn: <strong>{userValue === undefined ? '—' : userValue ? 'Đúng' : 'Sai'}</strong>
                   {!isRight && <> · Đáp án: <strong>{q.correct[st.key] ? 'Đúng' : 'Sai'}</strong></>}
@@ -149,7 +166,8 @@ export function ReviewQuestion({ q, type }) {
   return (
     <div className={`card exam-review__item ${q.isCorrect ? 'is-correct' : 'is-wrong'}`}>
       <ReviewHead order={q.order} ok={q.isCorrect} points={`${q.earnedPoints}/${q.maxPoints}đ`} />
-      <p className="exam-review__content">{q.content}</p>
+      <MathText text={q.content} as="p" className="exam-review__content" />
+      {imageElement}
       <div className="short-answer-review">
         <span>Bạn trả lời: <strong>{q.selected || '—'}</strong></span>
         {!q.isCorrect && <span>Đáp án đúng: <strong>{q.correctAnswer}</strong></span>}

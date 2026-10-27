@@ -4,6 +4,7 @@ import { ArrowLeft, RotateCcw, Send } from 'lucide-react'
 import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
 import { ReviewQuestion } from './ExamResultPage'
+import MathText from '../components/MathText'
 
 const DIFFICULTY_LABELS = { EASY: 'Dễ', MEDIUM: 'Trung bình', HARD: 'Khó' }
 
@@ -110,7 +111,13 @@ export default function TopicPracticePage() {
             </div>
           </div>
           <div className="exam-review">
-            {result.questions.map((q) => <ReviewQuestion key={q.id} q={q} type={q.type} />)}
+            {result.questions.map((q) => (
+              <ReviewQuestion
+                key={q.id}
+                q={q}
+                type={q.type}
+              />
+            ))}
           </div>
         </>
       ) : (
@@ -119,7 +126,13 @@ export default function TopicPracticePage() {
             {session.questions.map((q) => (
               <div key={q.id} className="card topic-practice__q">
                 <span className="topic-practice__no">Câu {q.order}</span>
-                <p className="exam-taking__content">{q.content}</p>
+                <MathText text={q.content} as="p" className="exam-taking__content" />
+
+                {q.imageUrl && (
+                  <div className="exam-taking__image-wrap">
+                    <img src={q.imageUrl} alt={`Hình minh họa câu ${q.order}`} className="exam-taking__image" loading="lazy" />
+                  </div>
+                )}
 
                 {q.type === 'MCQ' && (
                   <div className="exam-taking__options">
@@ -128,7 +141,7 @@ export default function TopicPracticePage() {
                         <input type="radio" name={`q-${q.id}`} checked={answers[q.id] === opt.key}
                           onChange={() => setAnswer(q.id, opt.key)} hidden />
                         <span className="option-card__key">{opt.key}</span>
-                        <span>{opt.text}</span>
+                        <span><MathText text={opt.text} /></span>
                       </label>
                     ))}
                   </div>
@@ -141,7 +154,7 @@ export default function TopicPracticePage() {
                       return (
                         <div key={st.key} className="statement-row">
                           <span className="statement-row__key">{st.key})</span>
-                          <span className="statement-row__text">{st.text}</span>
+                          <span className="statement-row__text"><MathText text={st.text} /></span>
                           <div className="statement-row__choice">
                             <button type="button" className={`tf-btn ${value === true ? 'is-selected is-true' : ''}`}
                               onClick={() => setStatement(q.id, st.key, true)}>Đúng</button>
@@ -172,6 +185,7 @@ export default function TopicPracticePage() {
           </div>
         </>
       )}
+
     </div>
   )
 }

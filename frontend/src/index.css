@@ -814,6 +814,8 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .icon-btn svg { width: 16px; height: 16px; }
 .icon-btn:hover:not(:disabled) { background: var(--primary-light); border-color: #f2c9c6; color: var(--primary-dark); }
 .icon-btn--danger:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); color: #fff; }
+.icon-btn--image:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+.icon-btn--excel:hover:not(:disabled) { background: #f0fdf4; border-color: #bbf7d0; color: #16a34a; }
 .icon-btn:disabled { opacity: .4; cursor: not-allowed; }
 .tag--info { background: var(--info-bg); color: var(--info); }
 
@@ -1296,3 +1298,516 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .an-weak__go { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .an-topic__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .an-topic__go { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+
+/* ===== Hinh anh cau hoi (Exam Taking, Review, Practice) ===== */
+.exam-taking__image-wrap,
+.exam-review__image-wrap {
+  margin: 16px 0 20px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1.5px dashed var(--border);
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+.exam-taking__image,
+.exam-review__image {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #ffffff;
+  display: block;
+}
+
+/* ===== Lightbox phong to anh ===== */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn .15s ease-out;
+}
+.lightbox-dialog {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  max-width: 92vw;
+  max-height: 92vh;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.lightbox-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+  gap: 16px;
+}
+.lightbox-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lightbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  transition: all .15s;
+}
+.lightbox-btn:hover:not(:disabled) {
+  background: var(--bg);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.lightbox-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.lightbox-btn--close {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+  margin-left: 8px;
+}
+.lightbox-btn--close:hover {
+  background: #fecaca;
+  color: #991b1b;
+}
+.lightbox-scale {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 44px;
+  text-align: center;
+}
+.lightbox-body {
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  min-width: 320px;
+  min-height: 240px;
+  background: #0f172a;
+}
+.lightbox-img {
+  max-width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  transition: transform .15s ease-out;
+  user-select: none;
+}
+
+/* ===== Modal Quan ly anh cau hoi (Admin) ===== */
+.modal--lg { max-width: 900px !important; width: 95vw; }
+.qimg-manager { display: flex; flex-direction: column; gap: 14px; }
+.qimg-header-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13.5px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.qimg-stats-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.qimg-badge-count {
+  padding: 3px 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.qimg-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.qimg-tab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .15s;
+}
+.qimg-tab:hover { background: var(--bg); color: var(--text); }
+.qimg-tab.is-active {
+  background: var(--primary);
+  color: #fff;
+}
+.qimg-loading,
+.qimg-empty {
+  padding: 40px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.qimg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.qimg-item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  transition: border-color .15s;
+}
+.qimg-item.has-image {
+  border-left: 4px solid var(--success);
+}
+.qimg-item__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.qimg-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qimg-part-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-weight: 700;
+  font-size: 11px;
+}
+.qimg-order {
+  font-size: 15px;
+  color: var(--text);
+}
+.qimg-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.qimg-options-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.qimg-opt-badge {
+  font-size: 12px;
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+.qimg-media-area {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.qimg-preview-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.qimg-thumb-wrap {
+  position: relative;
+  width: 140px;
+  height: 90px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--border);
+  overflow: hidden;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+.qimg-thumb {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #ffffff;
+}
+.qimg-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn--danger-ghost {
+  background: none;
+  border: 1px solid transparent;
+  color: #ef4444;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn--danger-ghost:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+.qimg-upload-box {
+  background: var(--bg);
+  border: 1.5px dashed var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  transition: border-color .15s;
+}
+.qimg-upload-box:hover {
+  border-color: var(--primary);
+}
+.qimg-upload-prompt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.qimg-url-form {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.qimg-url-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ===== KaTeX Math Styling & Question Editor ===== */
+.math-rendered {
+  display: inline;
+}
+p.math-rendered,
+div.math-rendered {
+  display: block;
+}
+.katex-display {
+  margin: 0.6em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.katex {
+  font-size: 1.05em;
+  text-rendering: auto;
+}
+.katex-error {
+  color: #ef4444;
+  background: #fee2e2;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+.qimg-item.is-editing {
+  border-color: var(--primary);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.12);
+}
+.qimg-edit-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+}
+.qimg-edit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.latex-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  align-items: center;
+}
+.latex-toolbar__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.latex-btn {
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-family: monospace;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  color: var(--text);
+}
+.latex-btn:hover {
+  background: #e0e7ff;
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+.math-preview-box {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  min-height: 42px;
+}
+.math-preview-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  display: block;
+}
+.qimg-edit-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.qimg-edit-opt-row {
+  display: flex;
+  flex-direction: column;
+}
+.qimg-edit-opt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.qimg-edit-opt-key {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #e0e7ff;
+  color: #3730a3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.qimg-explanation-preview {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.qimg-text-rendered {
+  margin-bottom: 8px;
+}
+
+.badge-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: fit-content;
+  text-decoration: none;
+}
+.badge-link-btn:hover {
+  background: #ddd6fe;
+  color: #5b21b6;
+  border-color: #c4b5fd;
+  transform: translateY(-1px);
+}
+.icon-btn--questions {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+.icon-btn--questions:hover {
+  background: #ddd6fe;
+  color: #5b21b6;
+}
+
+
+
