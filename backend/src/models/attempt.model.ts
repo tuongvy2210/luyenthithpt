@@ -46,6 +46,8 @@ export interface AttemptAnswerRow extends RowDataPacket {
   order_index: number;
   type: 'MCQ' | 'TRUE_FALSE' | 'SHORT_ANSWER';
   content: string;
+  image_url: string | null;
+  explanation: string | null;
   options_json: string | unknown;
   statements_json: string | unknown;
   correct_answer_json: string | unknown;
@@ -172,7 +174,7 @@ export async function findAttemptById(attemptId: number): Promise<{
   if (!attemptRows[0]) return null;
 
   const [answerRows] = await pool.query<AttemptAnswerRow[]>(
-    `SELECT aa.*, q.part, q.order_index, q.type, q.content, q.options_json, q.statements_json, q.correct_answer_json
+    `SELECT aa.*, q.part, q.order_index, q.type, q.content, q.image_url, q.options_json, q.statements_json, q.correct_answer_json, q.explanation
      FROM attempt_answers aa
      JOIN questions q ON q.id = aa.question_id
      WHERE aa.attempt_id = ?

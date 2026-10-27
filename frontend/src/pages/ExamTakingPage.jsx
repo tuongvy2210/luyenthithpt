@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
+import MathText from '../components/MathText'
+import { Timer, Flag, ArrowLeft, ArrowRight } from 'lucide-react'
 
 function formatTime(totalSeconds) {
   const s = Math.max(0, totalSeconds)
@@ -47,7 +49,7 @@ export default function ExamTakingPage() {
       .then(([examRes, partsRes]) => {
         if (cancelled) return
         setExam(examRes)
-        setParts(partsRes)
+        setParts(partsRes.filter((p) => p.questions.length > 0))
         setSecondsLeft(examRes.durationMinutes * 60)
         startedAtRef.current = Date.now()
       })
@@ -132,7 +134,7 @@ export default function ExamTakingPage() {
           <strong>{exam.title}</strong>
           <span>{answeredCount}/{total} câu đã trả lời</span>
         </div>
-        <div className={`exam-taking__timer ${low ? 'is-low' : ''}`}>⏱ {formatTime(secondsLeft)}</div>
+        <div className={`exam-taking__timer ${low ? 'is-low' : ''}`}><Timer size={18} className="ico" /> {formatTime(secondsLeft)}</div>
         <button className="btn btn--ghost exam-taking__nav-toggle" onClick={() => setNavOpen((o) => !o)}>
           Danh sách câu
         </button>
@@ -152,10 +154,16 @@ export default function ExamTakingPage() {
               className={`flag-btn ${flagged.has(q.id) ? 'is-active' : ''}`}
               onClick={() => toggleFlag(q.id)}
             >
-              {flagged.has(q.id) ? '★ Bỏ đánh dấu' : '☆ Đánh dấu xem lại'}
+              <Flag size={14} fill={flagged.has(q.id) ? 'currentColor' : 'none'} className="ico" /> {flagged.has(q.id) ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại'}
             </button>
           </div>
-          <p className="exam-taking__content">{q.content}</p>
+          <MathText text={q.content} as="p" className="exam-taking__content" />
+
+          {q.imageUrl && (
+            <div className="exam-taking__image-wrap">
+              <img src={q.imageUrl} alt={`Hình minh họa câu ${q.order}`} className="exam-taking__image" loading="lazy" />
+            </div>
+          )}
 
           {q.type === 'MCQ' && (
             <div className="exam-taking__options">
@@ -164,7 +172,7 @@ export default function ExamTakingPage() {
                   <input type="radio" name={`q-${q.id}`} checked={answers[q.id] === opt.key}
                     onChange={() => selectMcq(q.id, opt.key)} hidden />
                   <span className="option-card__key">{opt.key}</span>
-                  <span>{opt.text}</span>
+                  <span><MathText text={opt.text} /></span>
                 </label>
               ))}
             </div>
@@ -177,7 +185,7 @@ export default function ExamTakingPage() {
                 return (
                   <div key={st.key} className="statement-row">
                     <span className="statement-row__key">{st.key})</span>
-                    <span className="statement-row__text">{st.text}</span>
+                    <span className="statement-row__text"><MathText text={st.text} /></span>
                     <div className="statement-row__choice">
                       <button
                         className={`tf-btn ${value === true ? 'is-selected is-true' : ''}`}
@@ -215,11 +223,11 @@ export default function ExamTakingPage() {
           <div className="exam-taking__footer-nav">
             <button className="btn btn--ghost" disabled={current === 0}
               onClick={() => setCurrent((c) => c - 1)}>
-              ← Câu trước
+              <ArrowLeft size={16} className="ico" /> Câu trước
             </button>
             <button className="btn btn--ghost" disabled={current === total - 1}
               onClick={() => setCurrent((c) => c + 1)}>
-              Câu sau →
+              Câu sau <ArrowRight size={16} className="ico" />
             </button>
           </div>
         </main>

@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { examApi } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import Pagination from '../components/Pagination'
+import SubjectIcon from '../components/SubjectIcon'
+import { ArrowRight, FileText, ChartColumn, Trophy, Flame, ClipboardList, Search } from 'lucide-react'
 
 const PAGE_SIZE = 10
 
@@ -45,23 +47,31 @@ export default function PracticePage() {
 
   return (
     <div className="container practice-page">
-      <h1 className="page-title">Quản lý luyện tập</h1>
+      <div className="page-banner">
+        <h1 className="page-banner__title">Quản lý luyện tập</h1>
+        <p className="page-banner__desc">Theo dõi lịch sử làm bài và tiến bộ của bạn qua từng lần luyện.</p>
+        <Link to="/exams" className="btn btn--primary page-banner__btn">Làm thêm đề <ArrowRight size={16} className="ico" /></Link>
+      </div>
 
       {stats && (
         <div className="practice-stats">
-          <div className="practice-stat-card">
+          <div className="practice-stat-card practice-stat-card--blue">
+            <em><FileText size={22} /></em>
             <strong>{stats.totalAttempts}</strong>
             <span>Lần làm bài</span>
           </div>
-          <div className="practice-stat-card">
+          <div className="practice-stat-card practice-stat-card--amber">
+            <em><ChartColumn size={22} /></em>
             <strong>{stats.totalAttempts ? `${stats.avgPercent}%` : '—'}</strong>
             <span>Điểm trung bình</span>
           </div>
-          <div className="practice-stat-card">
+          <div className="practice-stat-card practice-stat-card--green">
+            <em><Trophy size={22} /></em>
             <strong>{stats.totalAttempts ? `${stats.bestPercent}%` : '—'}</strong>
             <span>Điểm cao nhất</span>
           </div>
-          <div className="practice-stat-card">
+          <div className="practice-stat-card practice-stat-card--red">
+            <em><Flame size={22} /></em>
             <strong>{stats.bySubject[0]?.subjectName || '—'}</strong>
             <span>Môn luyện nhiều nhất</span>
           </div>
@@ -72,7 +82,7 @@ export default function PracticePage() {
 
       {!loading && !hasHistory ? (
         <div className="empty-state">
-          <div className="empty-state__icon">📝</div>
+          <div className="empty-state__icon"><ClipboardList size={40} /></div>
           <p>Bạn chưa làm bài nào. Vào kho đề thi để bắt đầu luyện tập nhé.</p>
           <Link to="/exams" className="btn btn--primary">Đến kho đề thi</Link>
         </div>
@@ -99,7 +109,7 @@ export default function PracticePage() {
             </div>
           ) : data?.items.length === 0 ? (
             <div className="empty-state">
-              <div className="empty-state__icon">🔍</div>
+              <div className="empty-state__icon"><Search size={40} /></div>
               <p>Chưa có lần làm bài nào ở môn này.</p>
               <button className="btn btn--ghost" onClick={() => update({ subject: '' })}>Xoá bộ lọc</button>
             </div>
@@ -127,6 +137,7 @@ function AttemptRow({ attempt: a }) {
 
   return (
     <div className="practice-row">
+      <SubjectIcon code={a.subjectCode} className="subject-art--tile" />
       <div className="practice-row__main">
         <span className="tag tag--muted">{a.subjectName}</span>
         <Link to={`/exams/${a.examId}`} className="practice-row__title">{a.examTitle}</Link>
@@ -135,16 +146,21 @@ function AttemptRow({ attempt: a }) {
         </span>
       </div>
       <div className="practice-row__stats">
-        <div>
-          <strong className={percent >= 50 ? 'text-success' : 'text-danger'}>{a.score}</strong>
-          <span className="text-muted">/{a.totalScore}đ</span>
+        <div className="practice-row__score">
+          <div>
+            <strong className={percent >= 50 ? 'text-success' : 'text-danger'}>{a.score}</strong>
+            <span className="text-muted">/{a.totalScore}đ</span>
+          </div>
+          <div className="practice-row__bar">
+            <span className={percent >= 50 ? 'is-pass' : 'is-fail'} style={{ width: `${percent}%` }} />
+          </div>
         </div>
         <div className="practice-row__meta">
           <span>{a.correctCount}/{a.totalQuestions} câu đúng</span>
           <span>{minutes}p{String(seconds).padStart(2, '0')}s</span>
         </div>
       </div>
-      <Link to={`/exams/${a.examId}/results/${a.attemptId}`} className="btn btn--ghost btn--sm">
+      <Link to={`/exams/${a.examId}/results/${a.attemptId}`} className="btn btn--ghost btn--sm practice-row__btn">
         Xem lại
       </Link>
     </div>

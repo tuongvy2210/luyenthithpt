@@ -149,7 +149,7 @@ export default function RegisterPage() {
             <div className="form-group">
               <label className="checkbox">
                 <input type="checkbox" name="agree" checked={form.agree} onChange={onChange} />
-                <span>Tôi đồng ý với <a href="#">Điều khoản sử dụng</a> và <a href="#">Chính sách bảo mật</a></span>
+                <span>Tôi đồng ý với <a href="/terms" target="_blank" rel="noreferrer">Điều khoản sử dụng</a> và <a href="/privacy" target="_blank" rel="noreferrer">Chính sách bảo mật</a></span>
               </label>
               {errors.agree && <span className="field-error">{errors.agree}</span>}
             </div>

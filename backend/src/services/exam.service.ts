@@ -5,8 +5,8 @@ import * as questionModel from '../models/question.model';
 import { pool } from '../config/db';
 import { RowDataPacket } from 'mysql2';
 
-export async function getSubjects() {
-  return subjectModel.findAll();
+export async function getSubjects(params?: { sortBy?: string; sortOrder?: string }) {
+  return subjectModel.findAll(params);
 }
 
 export async function getExams(params: examModel.ExamQueryParams) {
@@ -98,20 +98,26 @@ export async function deleteExam(id: number) {
   await examModel.deleteExam(id);
 }
 
+const MAX_QUESTIONS_PART_I = 60;
+const MAX_QUESTIONS_PART_II = 20;
+const MAX_QUESTIONS_PART_III = 20;
+
 export async function importQuestions(examId: number, source: questionModel.QuestionImportSource) {
   const existing = await examModel.findByIdAny(examId);
   if (!existing) {
     throw new ApiError(404, 'Không tìm thấy đề thi');
   }
 
-  // Validate so cau theo dung contract: Phan I=12, II=4, III=6
+  // Mỗi phần có thể ít/nhiều câu tuỳ môn (vd. Tiếng Anh chỉ có Phần I, Sử/Địa/GDCD không có Phần III);
+  // chỉ cần có ít nhất 1 câu và không vượt giới hạn mỗi phần.
   const countI  = (source.I  ?? []).length;
   const countII = (source.II ?? []).length;
   const countIII= (source.III ?? []).length;
   const countErrors: string[] = [];
-  if (countI  !== 12) countErrors.push(`Phần I cần đúng 12 câu, file hiện có ${countI} câu`);
-  if (countII !==  4) countErrors.push(`Phần II cần đúng 4 câu, file hiện có ${countII} câu`);
-  if (countIII!==  6) countErrors.push(`Phần III cần đúng 6 câu, file hiện có ${countIII} câu`);
+  if (countI + countII + countIII === 0) countErrors.push('Đề thi cần có ít nhất 1 câu hỏi');
+  if (countI   > MAX_QUESTIONS_PART_I)   countErrors.push(`Phần I tối đa ${MAX_QUESTIONS_PART_I} câu, file hiện có ${countI} câu`);
+  if (countII  > MAX_QUESTIONS_PART_II)  countErrors.push(`Phần II tối đa ${MAX_QUESTIONS_PART_II} câu, file hiện có ${countII} câu`);
+  if (countIII > MAX_QUESTIONS_PART_III) countErrors.push(`Phần III tối đa ${MAX_QUESTIONS_PART_III} câu, file hiện có ${countIII} câu`);
   if (countErrors.length > 0) {
     throw new ApiError(400, countErrors.join('; '));
   }

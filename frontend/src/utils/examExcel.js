@@ -4,6 +4,10 @@
 // Dinh dang file Excel nhap cau hoi: 3 sheet ung voi 3 phan cua de thi THPT,
 // moi sheet co dong tieu de co dinh + 1 dong vi du de nguoi dung biet cach dien.
 const SHEET_I = 'PhanI_TracNghiem'
+// Giới hạn số câu mỗi phần (khớp với BE)
+const MAX_I = 60
+const MAX_II = 20
+const MAX_III = 20
 const SHEET_II = 'PhanII_DungSai'
 const SHEET_III = 'PhanIII_TraLoiNgan'
 
@@ -13,7 +17,7 @@ const SHEET_III = 'PhanIII_TraLoiNgan'
 const DIFFICULTY_LABELS = ['Dễ', 'Trung bình', 'Khó']
 const DIFFICULTY_CODES = { 'dễ': 'EASY', de: 'EASY', 'trung bình': 'MEDIUM', 'trung binh': 'MEDIUM', khó: 'HARD', kho: 'HARD' }
 
-const TAIL_HEADER = ['Chủ đề', 'Độ khó (Dễ/Trung bình/Khó)']
+const TAIL_HEADER = ['Chủ đề', 'Độ khó (Dễ/Trung bình/Khó)', 'Link ảnh minh họa (tùy chọn)']
 
 const HEADER_I = ['STT', 'Nội dung câu hỏi', 'Phương án A', 'Phương án B', 'Phương án C', 'Phương án D', 'Đáp án đúng (A/B/C/D)', ...TAIL_HEADER]
 const HEADER_II = ['STT', 'Nội dung câu hỏi (đoạn dẫn)', 'Ý a)', 'Đúng/Sai a', 'Ý b)', 'Đúng/Sai b', 'Ý c)', 'Đúng/Sai c', 'Ý d)', 'Đúng/Sai d', ...TAIL_HEADER]
@@ -32,9 +36,9 @@ function sampleTopic(topics) {
 export async function downloadTemplate(topics = []) {
   const XLSX = await import('xlsx')
   const t = sampleTopic(topics)
-  const sampleI = [1, 'Số nào sau đây là số nguyên tố?', '4', '6', '7', '9', 'C', t, 'Dễ']
-  const sampleII = [1, 'Cho hình chữ nhật ABCD có AB = 4, AD = 6.', 'AB = CD', 'Đúng', 'AC = BD', 'Đúng', 'AB song song CD', 'Đúng', 'Chu vi ABCD bằng 24', 'Sai', t, 'Trung bình']
-  const sampleIII = [1, 'Tính giá trị biểu thức 2 + 3 x 4', '14', t, 'Khó']
+  const sampleI = [1, 'Số nào sau đây là số nguyên tố?', '4', '6', '7', '9', 'C', t, 'Dễ', '']
+  const sampleII = [1, 'Cho hình chữ nhật ABCD có AB = 4, AD = 6.', 'AB = CD', 'Đúng', 'AC = BD', 'Đúng', 'AB song song CD', 'Đúng', 'Chu vi ABCD bằng 24', 'Sai', t, 'Trung bình', '']
+  const sampleIII = [1, 'Tính giá trị biểu thức 2 + 3 x 4', '14', t, 'Khó', '']
 
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_I, sampleI]), SHEET_I)
@@ -97,30 +101,38 @@ export async function readWorkbookFile(file) {
 export async function parseExamWorkbook(workbook, topics = []) {
   const XLSX = await import('xlsx')
   const errors = []
-  const rowsI = rowsOf(XLSX, workbook, SHEET_I)
-  const rowsII = rowsOf(XLSX, workbook, SHEET_II)
-  const rowsIII = rowsOf(XLSX, workbook, SHEET_III)
+  const rowsIRaw = rowsOf(XLSX, workbook, SHEET_I)
+  const rowsIIRaw = rowsOf(XLSX, workbook, SHEET_II)
+  const rowsIIIRaw = rowsOf(XLSX, workbook, SHEET_III)
 
-  if (!rowsI) errors.push(`Thiếu sheet "${SHEET_I}"`)
-  if (!rowsII) errors.push(`Thiếu sheet "${SHEET_II}"`)
-  if (!rowsIII) errors.push(`Thiếu sheet "${SHEET_III}"`)
-  if (errors.length) return { errors }
-
-  if (rowsI.length !== 12) errors.push(`Phần I cần đúng 12 câu, file hiện có ${rowsI.length} câu`)
-  if (rowsII.length !== 4) errors.push(`Phần II cần đúng 4 câu, file hiện có ${rowsII.length} câu`)
-  if (rowsIII.length !== 6) errors.push(`Phần III cần đúng 6 câu, file hiện có ${rowsIII.length} câu`)
+  // Mỗi phần là tuỳ chọn (sheet thiếu hoặc để trống = môn không có phần đó), nhưng đề cần ít nhất 1 câu
+  const rowsI = rowsIRaw || []
+  const rowsII = rowsIIRaw || []
+  const rowsIII = rowsIIIRaw || []
+  if (rowsI.length + rowsII.length + rowsIII.length === 0) {
+    return { errors: ['File không có câu hỏi nào. Hãy điền ít nhất một câu vào một trong các sheet.'] }
+  }
+  if (rowsI.length > MAX_I) errors.push(`Phần I tối đa ${MAX_I} câu, file hiện có ${rowsI.length} câu`)
+  if (rowsII.length > MAX_II) errors.push(`Phần II tối đa ${MAX_II} câu, file hiện có ${rowsII.length} câu`)
+  if (rowsIII.length > MAX_III) errors.push(`Phần III tối đa ${MAX_III} câu, file hiện có ${rowsIII.length} câu`)
 
   const I = rowsI.map((r, idx) => {
-    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw] = r
+    const [, content, a, b, c, d, correctLetter, topicRaw, difficultyRaw, imageRaw] = r
     const correctIdx = OPTION_KEYS.indexOf(cell(correctLetter).toUpperCase())
     if (!cell(content)) errors.push(`Phần I, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     if (correctIdx === -1) errors.push(`Phần I, câu ${idx + 1}: cột "Đáp án đúng" phải là A, B, C hoặc D`)
     const tail = parseTail(topicRaw, difficultyRaw, `Phần I, câu ${idx + 1}`, topics, errors)
-    return { content: cell(content), options: [a, b, c, d].map(cell), correct: correctIdx, ...tail }
+    return {
+      content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
+      options: [a, b, c, d].map(cell),
+      correct: correctIdx,
+      ...tail,
+    }
   })
 
   const II = rowsII.map((r, idx) => {
-    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw] = r
+    const [, content, ta, ca, tb, cb, tc, cc, td, cd, topicRaw, difficultyRaw, imageRaw] = r
     if (!cell(content)) errors.push(`Phần II, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     ;[ta, tb, tc, td].forEach((t, i) => {
       if (!cell(t)) errors.push(`Phần II, câu ${idx + 1}, ý ${'abcd'[i]}): thiếu nội dung`)
@@ -128,6 +140,7 @@ export async function parseExamWorkbook(workbook, topics = []) {
     const tail = parseTail(topicRaw, difficultyRaw, `Phần II, câu ${idx + 1}`, topics, errors)
     return {
       content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
       statements: [
         { text: cell(ta), correct: toBool(ca) },
         { text: cell(tb), correct: toBool(cb) },
@@ -139,11 +152,16 @@ export async function parseExamWorkbook(workbook, topics = []) {
   })
 
   const III = rowsIII.map((r, idx) => {
-    const [, content, answer, topicRaw, difficultyRaw] = r
+    const [, content, answer, topicRaw, difficultyRaw, imageRaw] = r
     if (!cell(content)) errors.push(`Phần III, câu ${idx + 1}: thiếu nội dung câu hỏi`)
     if (!cell(answer)) errors.push(`Phần III, câu ${idx + 1}: thiếu đáp án`)
     const tail = parseTail(topicRaw, difficultyRaw, `Phần III, câu ${idx + 1}`, topics, errors)
-    return { content: cell(content), answer: cell(answer), ...tail }
+    return {
+      content: cell(content),
+      imageUrl: cell(imageRaw) || undefined,
+      answer: cell(answer),
+      ...tail,
+    }
   })
 
   if (errors.length) return { errors }

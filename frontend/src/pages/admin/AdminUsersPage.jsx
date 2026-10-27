@@ -6,7 +6,10 @@ import { useAuth } from '../../context/AuthContext'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Avatar from '../../components/Avatar'
+import { IconEdit, IconLock, IconUnlock, IconTrash } from '../../components/AdminIcons'
 
 const PAGE_SIZE = 10
 const ROLES = [
@@ -102,6 +105,11 @@ export default function AdminUsersPage() {
     }
   }
 
+  const { sorted: userRows, sort, toggle } = useSort(data?.items, {
+    name: (u) => u.fullName, phone: (u) => u.phone, grade: (u) => u.grade, role: (u) => u.role,
+    status: (u) => (u.isActive ? 1 : 0), created: (u) => new Date(u.createdAt).getTime(),
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -128,49 +136,54 @@ export default function AdminUsersPage() {
         <table className="table">
           <thead>
             <tr>
-              <th>Họ tên</th>
-              <th>Email</th>
-              <th>SĐT</th>
-              <th>Lớp</th>
-              <th>Vai trò</th>
-              <th>Trạng thái</th>
-              <th>Ngày tham gia</th>
+              <SortTh label="Người dùng" sortKey="name" sort={sort} onSort={toggle} />
+              <SortTh label="SĐT" sortKey="phone" sort={sort} onSort={toggle} />
+              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+              <SortTh label="Vai trò" sortKey="role" sort={sort} onSort={toggle} />
+              <SortTh label="Trạng thái" sortKey="status" sort={sort} onSort={toggle} />
+              <SortTh label="Ngày tham gia" sortKey="created" sort={sort} onSort={toggle} />
               <th></th>
             </tr>
           </thead>
           <tbody>
             {loading && !data ? (
-              <tr><td colSpan={8} className="table__empty">Đang tải...</td></tr>
+              <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
             ) : data?.items.length === 0 ? (
-              <tr><td colSpan={8} className="table__empty">Không có người dùng nào</td></tr>
+              <tr><td colSpan={7} className="table__empty">Không có người dùng nào</td></tr>
             ) : (
-              data?.items.map((u) => {
+              userRows?.map((u) => {
                 const isSelf = u.id === currentUser?.id
                 return (
                   <tr key={u.id}>
                     <td>
                       <div className="table-user-cell">
-                        <Avatar user={u} size={32} />
-                        <span>{u.fullName}</span>
+                        <Avatar user={u} size={38} />
+                        <div className="table-user-cell__text">
+                          <strong>{u.fullName}{isSelf && <span className="table-user-cell__me">Bạn</span>}</strong>
+                          <span>{u.email}</span>
+                        </div>
                       </div>
                     </td>
-                    <td>{u.email}</td>
                     <td>{u.phone || '—'}</td>
                     <td>{u.grade || '—'}</td>
-                    <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : ''}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                    <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
                     <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
                     <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
                     <td className="table__actions">
-                      <button className="table-action-btn" onClick={() => setEditingUser(u)}>
-                        Sửa
+                      <button className="icon-btn" title="Sửa thông tin" aria-label="Sửa thông tin"
+                        onClick={() => setEditingUser(u)}>
+                        <IconEdit />
                       </button>
-                      <button className="table-action-btn" disabled={isSelf || statusTogglingId === u.id}
+                      <button className="icon-btn" disabled={isSelf || statusTogglingId === u.id}
+                        title={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
+                        aria-label={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
                         onClick={() => onToggleStatus(u)}>
-                        {statusTogglingId === u.id ? 'Đang lưu...' : u.isActive ? 'Khoá' : 'Mở khoá'}
+                        {u.isActive ? <IconLock /> : <IconUnlock />}
                       </button>
-                      <button className="table-action-btn table-action-btn--danger" disabled={isSelf}
+                      <button className="icon-btn icon-btn--danger" disabled={isSelf} title="Xoá người dùng"
+                        aria-label="Xoá người dùng"
                         onClick={() => { setConfirmDeleteUser(u); setDeleteError('') }}>
-                        Xoá
+                        <IconTrash />
                       </button>
                     </td>
                   </tr>

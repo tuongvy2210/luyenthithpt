@@ -562,7 +562,7 @@ Request:
 - Gọi lại API này sẽ **thay thế toàn bộ** câu hỏi cũ của đề bằng bộ câu hỏi mới gửi lên (không phải thêm nối tiếp).
 - `topicName`/`difficulty` (`EASY`/`MEDIUM`/`HARD`): **mới thêm, BE hiện chưa lưu 2 trường này** — xem phần "Quản lý chủ đề" bên dưới để biết lý do và việc cần làm.
 
-Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Lỗi **400** nếu thiếu đủ 12/4/6 câu hoặc thiếu nội dung/đáp án ở câu nào đó.
+Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Số câu mỗi phần **linh hoạt** (không còn bắt buộc 12/4/6): mỗi phần có thể trống (vd. Tiếng Anh chỉ có Phần I; Sử/Địa/GDCD không có Phần III), tối đa 60 câu Phần I, 20 câu Phần II, 20 câu Phần III, và đề cần ít nhất 1 câu. Sau khi nhập, `question_count` và `total_score` của đề được cập nhật = tổng điểm các câu (mặc định Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ; 12/4/6 → 10đ, 40 câu MCQ → 10đ, 24 MCQ + 4 đúng/sai → 10đ). Lỗi **400** nếu vượt giới hạn, đề rỗng, hoặc thiếu nội dung/đáp án ở câu nào đó.
 
 ---
 
@@ -685,3 +685,63 @@ Bản rút gọn của `weakTopics` ở trên, dùng cho widget nhỏ không c�
 
 Response **200**: mảng `TopicMastery` (chỉ `level: "WEAK"`), sắp xếp tăng dần theo `accuracy`
 (yếu nhất lên đầu).
+
+---
+
+# Recommendation Engine (rule-based)
+
+Cần đăng nhập. Tính từ lịch sử trả lời thật của người dùng, không cần thêm bảng hay trường hồ sơ.
+
+## `GET /api/learning/recommendations?subject=TOAN`
+
+Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp xếp `priorityScore` giảm dần:
+
+```json
+{
+  "topicId": 3, "topicName": "Hàm số bậc hai và đồ thị",
+  "priorityScore": 66,
+  "recommendationType": "REVIEW_THEORY",
+  "recommendationLabel": "Ôn lại kiến thức nền",
+  "accuracy": 27, "totalAnswered": 22,
+  "suggestedQuestions": 20, "suggestedDifficulty": "EASY",
+  "reasons": ["Mức thành thạo mới đạt 27%, thấp hơn ngưỡng 50%."]
+}
+```
+
+- `recommendationType`: `REVIEW_THEORY` (<50%), `PRACTICE` (50–70%), `CHALLENGE` (≥70%), `EXPLORE` (chưa làm câu nào, `accuracy: null`).
+- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. Mastery được làm mịn (kéo về 50% khi < 5 câu) để tránh kết luận vội. Chủ đề chưa làm có điểm cố định 45.
+
+## `POST /api/learning/generate-plan`
+
+Body `{ "subject": "TOAN" }`. Trả lộ trình 7 ngày (không lưu DB, FE tự lưu trạng thái hoàn thành):
+`{ subjectCode, totalDays: 7, days: [{ day, topicId, topicName, activity, questionCount, difficulty }] }`.
+Ngày 7 là "Tổng hợp" (`topicId: null`, `difficulty: null`).
+
+Mở rộng sau (cần thêm trường hồ sơ): điểm mục tiêu và ngày thi vào `priorityScore`.
+
+## Luyện tập theo chủ đề (có lưu, tính vào phân tích)
+
+Cần đăng nhập. Dùng cho nút "Luyện ngay" ở thẻ khuyến nghị.
+
+- `GET /api/learning/practice?topic=3&difficulty=EASY&count=10` — bốc ngẫu nhiên tối đa `count` (mặc định 10, tối đa 30) câu của chủ đề, ưu tiên đúng `difficulty` (`EASY|MEDIUM|HARD`, tùy chọn), thiếu thì bổ sung từ độ khó khác. Trả `{ topic: {id,name,subjectCode}, difficulty, questions: [{id, order, type, content, options?, statements?}] }`. **Không** kèm đáp án đúng/lời giải. `404` nếu chủ đề không có câu hỏi.
+- `POST /api/learning/practice/check` — body `{ topicId, questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Chỉ chấm các câu thuộc `topicId`. Trả `{ sessionId, totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
+- Kết quả được lưu vào 2 bảng MỚI `practice_sessions` + `practice_answers` (đã thêm vào cuối `sql/schema.sql`, tạo bằng `CREATE TABLE IF NOT EXISTS` nên `npm run db:init` chạy lại an toàn). Không sửa bảng cũ vì `exam_attempts.exam_id` bắt buộc gắn đề thi.
+- `learning.model.ts` (analytics) và `recommendation.model.ts` đọc câu trả lời từ `UNION ALL` của `attempt_answers` và `practice_answers`, nên luyện theo chủ đề cập nhật mức thành thạo và khuyến nghị.
+
+## Tiến bộ theo thời gian
+
+`GET /api/learning/progress?subject=TOAN` (cần đăng nhập). Gộp câu trả lời của bài làm đề và luyện theo chủ đề.
+
+```json
+{
+  "subjectCode": "TOAN", "totalAnswered": 38,
+  "daily": [{ "date": "2026-10-17", "answered": 22, "correct": 6, "accuracy": 27, "cumulativeAccuracy": 27 }],
+  "improvements": [{
+    "topicId": 3, "topicName": "…", "beforeAccuracy": 27, "beforeAnswered": 22,
+    "afterAccuracy": 50, "afterAnswered": 16, "delta": 23, "sessions": 1
+  }]
+}
+```
+
+- `daily`: theo ngày (tối đa 60 ngày gần nhất); `cumulativeAccuracy` là % đúng tích lũy từ đầu đến hết ngày đó.
+- `improvements`: chỉ các chủ đề đã luyện riêng. `before*` = kết quả khi làm đề **trước** lượt luyện chủ đề đầu tiên (`null` nếu chưa có), `after*` = kết quả trong các lượt luyện chủ đề, `delta = after - before` (điểm %).

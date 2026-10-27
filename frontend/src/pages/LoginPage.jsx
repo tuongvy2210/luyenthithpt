@@ -3,6 +3,13 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import GoogleButton from '../components/GoogleButton'
+import { Check } from 'lucide-react'
+
+const GOOGLE_ERROR_MESSAGES = {
+  google_denied: 'Bạn đã huỷ đăng nhập bằng Google.',
+  account_locked: 'Tài khoản này đã bị khoá, vui lòng liên hệ quản trị viên.',
+  google_failed: 'Không thể đăng nhập bằng Google, vui lòng thử lại.',
+}
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -11,9 +18,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
-  const [error, setError] = useState(
-    searchParams.get('error') === 'google_denied' ? 'Bạn đã huỷ đăng nhập bằng Google.' : ''
-  )
+  const [error, setError] = useState(GOOGLE_ERROR_MESSAGES[searchParams.get('error')] || '')
   const [loading, setLoading] = useState(false)
 
   const onChange = (e) => {
@@ -50,7 +55,7 @@ export default function LoginPage() {
         <AuthAside />
         <div className="auth-card__form">
           <h1 className="auth-title">Đăng nhập</h1>
-          <p className="auth-subtitle">Chào mừng bạn quay lại với DOL THPT 👋</p>
+          <p className="auth-subtitle">Chào mừng bạn quay lại với DOL THPT</p>
 
           {location.state?.notice && !error && (
             <div className="alert alert--success">{location.state.notice}</div>
@@ -125,10 +130,10 @@ export function AuthAside() {
       </div>
       <h2>Luyện thi tốt nghiệp THPT và ĐGNL miễn phí</h2>
       <ul className="auth-benefits">
-        <li>✔ Kho đề thi phong phú, cập nhật liên tục</li>
-        <li>✔ Thi thử đúng format, chấm điểm tức thì</li>
-        <li>✔ Lộ trình học cá nhân hóa</li>
-        <li>✔ Theo dõi tiến độ luyện tập</li>
+        <li><Check size={16} className="ico" /> Kho đề thi phong phú, cập nhật liên tục</li>
+        <li><Check size={16} className="ico" /> Thi thử đúng format, chấm điểm tức thì</li>
+        <li><Check size={16} className="ico" /> Lộ trình học cá nhân hóa</li>
+        <li><Check size={16} className="ico" /> Theo dõi tiến độ luyện tập</li>
       </ul>
     </div>
   )

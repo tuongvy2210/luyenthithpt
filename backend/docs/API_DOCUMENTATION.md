@@ -46,6 +46,7 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
    - [API_EXAM_08: PUT /api/exams/{id}](#78-api-admin-cập-nhật-đề-thi)
    - [API_EXAM_09: DELETE /api/exams/{id}](#79-api-admin-xóa-đề-thi)
    - [API_EXAM_10: POST /api/exams/{id}/questions/import](#710-api-admin-nhập-câu-hỏi-từ-excel)
+   - [API_EXAM_11: POST /api/exams/questions/upload-image](#711-api-admin-tải-hình-ảnh-cho-câu-hỏi)
 8. [Nhóm API Làm bài & Luyện tập (Practice & Attempts)](#8-nhóm-api-làm-bài--luyện-tập)
    - [API_PRACTICE_01: GET /api/exams/{id}/questions](#81-api-lấy-đề-bài-để-làm-ẩn-đáp-án)
    - [API_PRACTICE_02: POST /api/exams/{id}/submit](#82-api-nộp-bài-thi-chấm-điểm-tự-động)
@@ -692,14 +693,18 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 |---|---|
 | **Mã API** | `API_ADMIN_01` |
 | **Phương thức** | `GET` |
-| **Endpoint** | `/api/users?page=1&limit=20&role=STUDENT` |
+| **Endpoint** | `/api/users?page=1&limit=20&role=STUDENT&sortBy=createdAt&sortOrder=DESC` |
 | **Quyền truy cập** | Admin (`ADMIN`) |
 | **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
 
 #### 📥 Dữ liệu đầu vào (Query Parameters)
-- `page`: Số trang (mặc định: `1`)
-- `limit`: Số lượng bản ghi/trang (mặc định: `20`)
-- `role`: Lọc theo vai trò (`STUDENT` hoặc `ADMIN`)
+- `page`: Số trang (mặc định: `1`).
+- `limit`: Số lượng bản ghi/trang (mặc định: `20`, tối đa: `100`).
+- `role`: Lọc theo vai trò (`STUDENT` hoặc `ADMIN`).
+- `keyword`: Tìm kiếm theo họ tên, email hoặc số điện thoại.
+- `isActive`: Lọc theo trạng thái hoạt động (`true` hoặc `false`).
+- `sortBy`: Trường cần sắp xếp. Hỗ trợ toàn bộ các trường: `id`, `fullName`, `email`, `phone`, `birthDate`, `gender`, `grade`, `school`, `province`, `targetExam`, `role`, `isActive`, `createdAt`, `updatedAt` (chấp nhận cả dạng camelCase lẫn snake_case). Mặc định: `id`.
+- `sortOrder`: Thứ tự sắp xếp (`ASC` - tăng dần hoặc `DESC` - giảm dần, không phân biệt hoa thường). Mặc định: `DESC`.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -1003,12 +1008,13 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 |---|---|
 | **Mã API** | `API_EXAM_01` |
 | **Phương thức** | `GET` |
-| **Endpoint** | `/api/subjects` |
+| **Endpoint** | `/api/subjects?sortBy=orderIndex&sortOrder=ASC` |
 | **Quyền truy cập** | Public (Không cần Token) |
 | **Headers** | Không có |
 
-#### 📥 Dữ liệu đầu vào (Request Body)
-*Không có Body.*
+#### 📥 Dữ liệu đầu vào (Query Parameters)
+- `sortBy` *(tùy chọn)*: Trường cần sắp xếp. Hỗ trợ toàn bộ các trường: `orderIndex` / `order_index`, `code`, `name`, `hot` / `isHot` / `is_hot`, `examCount` / `exam_count`, `id`, `createdAt` / `created_at`. Mặc định: `orderIndex`.
+- `sortOrder` *(tùy chọn)*: Thứ tự sắp xếp (`ASC` - tăng dần hoặc `DESC` - giảm dần). Mặc định: `ASC`.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -1082,7 +1088,7 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 |---|---|
 | **Mã API** | `API_EXAM_02` |
 | **Phương thức** | `GET` |
-| **Endpoint** | `/api/exams` |
+| **Endpoint** | `/api/exams?subject=TOAN&page=0&size=12&sortBy=createdAt&sortOrder=DESC` |
 | **Quyền truy cập** | Public (Không cần Token) |
 | **Headers** | Không có |
 
@@ -1093,6 +1099,8 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 - `keyword`: Từ khóa tìm kiếm theo tiêu đề đề thi.
 - `page`: Số thứ tự trang, bắt đầu từ **`0`** (mặc định: `0`).
 - `size`: Số lượng đề mỗi trang (mặc định: `12`).
+- `sortBy`: Trường cần sắp xếp. Hỗ trợ toàn bộ các trường: `title`, `subjectCode` / `subject_code`, `subjectName` / `subject_name` / `subject`, `grade`, `examType` / `exam_type`, `durationMinutes` / `duration_minutes`, `totalScore` / `total_score`, `questionCount` / `question_count`, `attemptCount` / `attempt_count`, `isPublished` / `is_published`, `createdAt` / `created_at`, `updatedAt` / `updated_at`, `id`. Mặc định: `createdAt`.
+- `sortOrder`: Thứ tự sắp xếp (`ASC` - tăng dần hoặc `DESC` - giảm dần, không phân biệt hoa thường). Mặc định: `DESC`.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -1448,6 +1456,43 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 | **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` / `"Access token has expired"` |
 | **403** | Tài khoản không có quyền Admin | `"Access denied: insufficient permissions"` |
 | **404** | Đề thi không tồn tại theo `:id` | `"Không tìm thấy đề thi"` |
+
+---
+
+### 7.11. API Admin Tải hình ảnh cho câu hỏi
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Mã API** | `API_EXAM_11` |
+| **Phương thức** | `POST` |
+| **Endpoint** | `/api/exams/questions/upload-image` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>` |
+| **Content-Type** | `multipart/form-data` |
+
+#### 📥 Dữ liệu đầu vào (Multipart Form-Data)
+- `file`: File ảnh câu hỏi (định dạng: JPEG, PNG, WEBP, SVG, GIF; dung lượng tối đa 5MB).
+
+#### 📤 Phản hồi thành công (201 Created)
+```json
+{
+  "success": true,
+  "message": "Tải ảnh câu hỏi thành công",
+  "data": {
+    "imageUrl": "/uploads/questions/q_7f8d689b-0dc2-4e08-9df5-6e4cb73f1a23.png"
+  }
+}
+```
+
+#### ❌ Phản hồi lỗi
+| Mã HTTP | Tình huống | Thông điệp phản hồi (`message`) |
+|---|---|---|
+| **400** | Không chọn file ảnh | `"Vui lòng chọn file ảnh để tải lên"` |
+| **400** | Định dạng không được hỗ trợ | `"Chỉ chấp nhận file ảnh (JPEG, PNG, WEBP, SVG, GIF)"` |
+| **413** | File vượt quá 5MB | `"Ảnh câu hỏi tối đa 5MB"` |
+| **401** | Chưa đăng nhập hoặc Token hết hạn | `"Access token is required"` |
+| **403** | Không phải tài khoản Admin | `"Access denied: insufficient permissions"` |
 
 ---
 
@@ -1844,12 +1889,14 @@ Chủ đề (Topic) phân loại kiến thức theo từng môn học, là nền
 |---|---|
 | **Mã API** | `API_TOPIC_01` |
 | **Phương thức** | `GET` |
-| **Endpoint** | `/api/topics` |
+| **Endpoint** | `/api/topics?subject=TOAN&sortBy=name&sortOrder=ASC` |
 | **Quyền truy cập** | Public (Không cần Token) |
 | **Headers** | Không có |
 
 #### 📥 Dữ liệu đầu vào (Query Parameters)
 - `subject` *(tùy chọn)*: Mã môn học (ví dụ: `TOAN`, `LY`, `HOA`, `SINH`, `VAN`, `ANH`, `SU`, `DIA`, `GDCD`). Nếu không truyền tham số này, API sẽ trả về tất cả chủ đề của mọi môn học.
+- `sortBy` *(tùy chọn)*: Trường cần sắp xếp. Hỗ trợ toàn bộ các trường: `name`, `subjectCode` / `subject_code`, `id`, `createdAt` / `created_at`. Mặc định: `name` (nếu lọc theo môn) hoặc `subjectCode`.
+- `sortOrder` *(tùy chọn)*: Thứ tự sắp xếp (`ASC` - tăng dần hoặc `DESC` - giảm dần). Mặc định: `ASC`.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json

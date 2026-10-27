@@ -7,7 +7,8 @@
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
-    "db:init": "tsx scripts/init-db.ts"
+    "db:init": "tsx scripts/init-db.ts",
+    "seed:topics": "tsx scripts/seed-missing-topics.ts"
   },
   "engines": {
     "node": ">=18"

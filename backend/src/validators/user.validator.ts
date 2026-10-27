@@ -24,6 +24,8 @@ export const listUsers = [
   query('role').optional().isIn(ROLES),
   query('keyword').optional().isString().trim(),
   query('isActive').optional().isBoolean().toBoolean(),
+  query('sortBy').optional().isString().trim(),
+  query('sortOrder').optional().isIn(['ASC', 'DESC', 'asc', 'desc']),
 ];
 
 export const getUserById = [

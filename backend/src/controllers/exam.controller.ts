@@ -4,10 +4,11 @@ import { success } from '../utils/response';
 import ApiError from '../utils/ApiError';
 import * as examService from '../services/exam.service';
 import * as attemptService from '../services/attempt.service';
+import * as questionModel from '../models/question.model';
 import { parseExamExcelBuffer } from '../utils/excelParser.util';
 
 export const getExams = asyncHandler(async (req: Request, res: Response) => {
-  const { subject, subjectCode, grade, examType, keyword, page, size } = req.query;
+  const { subject, subjectCode, grade, examType, keyword, page, size, sortBy, sortOrder } = req.query;
   const filterSubject = subject || subjectCode;
   const data = await examService.getExams({
     subject: filterSubject ? String(filterSubject) : undefined,
@@ -16,6 +17,8 @@ export const getExams = asyncHandler(async (req: Request, res: Response) => {
     keyword: keyword ? String(keyword) : undefined,
     page: page !== undefined ? Number(page) : undefined,
     size: size !== undefined ? Number(size) : undefined,
+    sortBy: sortBy ? String(sortBy) : undefined,
+    sortOrder: sortOrder as ('ASC' | 'DESC' | 'asc' | 'desc') | undefined,
   });
   success(res, data);
 });
@@ -72,3 +75,56 @@ export const importQuestions = asyncHandler(async (req: Request, res: Response) 
   const data = await examService.importQuestions(id, source);
   success(res, data, 'Nhập câu hỏi thành công');
 });
+
+export const uploadQuestionImage = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) {
+    throw new ApiError(400, 'Vui lòng chọn file ảnh để tải lên');
+  }
+  const imageUrl = `/uploads/questions/${req.file.filename}`;
+  success(res, { imageUrl }, 'Tải ảnh câu hỏi thành công', 201);
+});
+
+export const setQuestionImage = asyncHandler(async (req: Request, res: Response) => {
+  const questionId = Number(req.params.questionId);
+  let imageUrl: string | null = null;
+
+  if (req.file) {
+    imageUrl = `/uploads/questions/${req.file.filename}`;
+  } else if (req.body && 'imageUrl' in req.body) {
+    imageUrl = req.body.imageUrl || null;
+  }
+
+  const updated = await questionModel.updateQuestionImage(questionId, imageUrl);
+  if (!updated) {
+    throw new ApiError(404, 'Không tìm thấy câu hỏi');
+  }
+
+  success(res, { imageUrl }, imageUrl ? 'Cập nhật ảnh câu hỏi thành công' : 'Đã xoá ảnh câu hỏi');
+});
+
+export const removeQuestionImage = asyncHandler(async (req: Request, res: Response) => {
+  const questionId = Number(req.params.questionId);
+  const updated = await questionModel.updateQuestionImage(questionId, null);
+  if (!updated) {
+    throw new ApiError(404, 'Không tìm thấy câu hỏi');
+  }
+  success(res, { imageUrl: null }, 'Đã xoá ảnh câu hỏi');
+});
+
+export const getExamQuestionsForAdmin = asyncHandler(async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  const questions = await questionModel.findInternalQuestionsByExamId(id);
+  success(res, questions);
+});
+
+export const updateQuestion = asyncHandler(async (req: Request, res: Response) => {
+  const questionId = Number(req.params.questionId);
+  const updated = await questionModel.updateQuestion(questionId, req.body);
+  if (!updated) {
+    throw new ApiError(404, 'Không tìm thấy câu hỏi');
+  }
+  success(res, updated, 'Cập nhật câu hỏi thành công');
+});
+
+
+

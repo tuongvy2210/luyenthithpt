@@ -152,6 +152,10 @@ async function main(): Promise<void> {
     } catch (err: any) { if (err.code !== 'ER_TABLE_EXISTS_ERROR') throw err; }
 
     try {
+      await conn.query(`ALTER TABLE questions ADD COLUMN image_url VARCHAR(500) NULL AFTER content`);
+    } catch (err: any) { if (err.code !== 'ER_DUP_FIELDNAME') throw err; }
+
+    try {
       await conn.query(`ALTER TABLE questions ADD COLUMN topic_id INT UNSIGNED NULL AFTER points`);
     } catch (err: any) { if (err.code !== 'ER_DUP_FIELDNAME') throw err; }
 
@@ -189,7 +193,29 @@ async function main(): Promise<void> {
           'Quan hệ song song trong không gian', 'Quan hệ vuông góc trong không gian',
           'Hàm số mũ - Hàm số lôgarit', 'Ứng dụng đạo hàm để khảo sát hàm số',
           'Nguyên hàm - Tích phân', 'Vectơ và hệ toạ độ trong không gian',
-          'Phương trình mặt phẳng - đường thẳng - mặt cầu', 'Thống kê', 'Xác suất'
+          'Phương trình mặt phẳng - đường thẳng - mặt cầu', 'Thống kê', 'Xác suất',
+          // Bổ sung các chủ đề chi tiết theo đề thi thử THPT
+          'Phương trình mũ',
+          'Tích phân – Ứng dụng tính diện tích',
+          'Cấp số nhân',
+          'Phương pháp tọa độ trong không gian – Mặt cầu',
+          'Ứng dụng đạo hàm – Tính đơn điệu',
+          'Hình học không gian – Thể tích khối chóp',
+          'Phương pháp tọa độ trong không gian – Mặt phẳng',
+          'Nguyên hàm',
+          'Thống kê – Số liệu ghép nhóm',
+          'Tổ hợp',
+          'Vectơ trong không gian – Tích vô hướng',
+          'Hình học không gian – Góc giữa đường thẳng và mặt phẳng',
+          'Ứng dụng tích phân – Bài toán thực tế',
+          'Khảo sát hàm số – Hàm phân thức',
+          'Xác suất có điều kiện – Công thức xác suất toàn phần, Bayes',
+          'Phương pháp tọa độ trong không gian – Góc giữa hai đường thẳng',
+          'Ứng dụng đạo hàm – Bài toán tối ưu thực tế',
+          'Quy hoạch tuyến tính – Bài toán thực tế',
+          'Tổ hợp – Xác suất',
+          'Ứng dụng tích phân – Diện tích hình phẳng',
+          'Hình học không gian – Khoảng cách'
         ],
         LY: [
           'Mở đầu Vật lý - Các đại lượng vật lý', 'Động học', 'Động lực học',
@@ -252,10 +278,8 @@ async function main(): Promise<void> {
 
       if (topicRowsToInsert.length > 0) {
         await conn.query('INSERT IGNORE INTO topics (subject_code, name) VALUES ?', [topicRowsToInsert]);
-        console.log(`✔ Đã seed ${topicRowsToInsert.length} chủ đề mặc định vào CSDL`);
+        console.log(`✔ Đã đồng bộ ${topicRowsToInsert.length} chủ đề chuẩn vào CSDL (bỏ qua nếu đã tồn tại)`);
       }
-    } else {
-      console.log(`• Đã có ${existingTopicsCount} chủ đề trong CSDL, bỏ qua seed topics`);
     }
   } finally {
     await conn.end();

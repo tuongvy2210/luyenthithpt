@@ -24,20 +24,20 @@ export async function getTopicMasteryByUserAndSubject(
     `SELECT 
        t.id AS topic_id,
        t.name AS topic_name,
-       COUNT(aa.id) AS total_answered,
-       SUM(aa.is_correct) AS correct_answered,
-       ROUND(AVG(aa.is_correct) * 100) AS accuracy
-     FROM attempt_answers aa
-     JOIN exam_attempts ea ON aa.attempt_id = ea.id
-     JOIN exams e ON ea.exam_id = e.id
-     JOIN questions q ON aa.question_id = q.id
+       COUNT(*) AS total_answered,
+       SUM(ua.is_correct) AS correct_answered,
+       ROUND(AVG(ua.is_correct) * 100) AS accuracy
+     FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
+        FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+        UNION ALL
+        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+     JOIN questions q ON ua.question_id = q.id
      JOIN topics t ON q.topic_id = t.id
-     WHERE ea.user_id = ? 
-       AND e.subject_code = ? 
+     WHERE ua.user_id = ?
        AND t.subject_code = ?
      GROUP BY t.id, t.name
      ORDER BY accuracy ASC, t.id ASC`,
-    [userId, subjectCode.trim().toUpperCase(), subjectCode.trim().toUpperCase()]
+    [userId, subjectCode.trim().toUpperCase()]
   );
   return rows;
 }
@@ -49,15 +49,17 @@ export async function getDifficultyPerformanceByUserAndSubject(
   const [rows] = await pool.query<DifficultyDbRow[]>(
     `SELECT 
        q.difficulty,
-       COUNT(aa.id) AS total_answered,
-       SUM(aa.is_correct) AS correct_answered,
-       ROUND(AVG(aa.is_correct) * 100) AS accuracy
-     FROM attempt_answers aa
-     JOIN exam_attempts ea ON aa.attempt_id = ea.id
-     JOIN exams e ON ea.exam_id = e.id
-     JOIN questions q ON aa.question_id = q.id
-     WHERE ea.user_id = ? 
-       AND e.subject_code = ? 
+       COUNT(*) AS total_answered,
+       SUM(ua.is_correct) AS correct_answered,
+       ROUND(AVG(ua.is_correct) * 100) AS accuracy
+     FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
+        FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+        UNION ALL
+        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+     JOIN questions q ON ua.question_id = q.id
+     JOIN topics t ON q.topic_id = t.id
+     WHERE ua.user_id = ?
+       AND t.subject_code = ?
        AND q.difficulty IS NOT NULL
      GROUP BY q.difficulty`,
     [userId, subjectCode.trim().toUpperCase()]

@@ -4,9 +4,14 @@ import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import SortTh from '../../components/SortTh'
+import { useSort } from '../../utils/useSort'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
+import QuestionImageManagerModal from '../../components/QuestionImageManagerModal'
+import ExamQuestionsEditor from '../../components/ExamQuestionsEditor'
+import { FileSpreadsheet, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react'
 
 const PAGE_SIZE = 10
 
@@ -27,6 +32,7 @@ export default function AdminExamsPage() {
   const [confirmDeleteExam, setConfirmDeleteExam] = useState(null) // null = dong, object = de dang cho xac nhan xoa
   const [deleteError, setDeleteError] = useState('')
   const [importingExam, setImportingExam] = useState(null) // null = dong, object = de dang nhap cau hoi
+  const [managingQuestionsExam, setManagingQuestionsExam] = useState(null) // null = dong, object = de dang quan ly cau hoi va anh
 
   useEffect(() => {
     examAdminApi.subjects().then(setSubjects).catch(() => {})
@@ -74,6 +80,11 @@ export default function AdminExamsPage() {
     }
   }
 
+  const { sorted: examRows, sort, toggle } = useSort(data?.items, {
+    title: (e) => e.title, subject: (e) => e.subjectName, grade: (e) => e.grade, type: (e) => EXAM_TYPE_LABELS[e.examType],
+    duration: (e) => e.durationMinutes, attempts: (e) => e.attemptCount,
+  })
+
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -105,23 +116,23 @@ export default function AdminExamsPage() {
       <div className="card admin-panel">
         <table className="table table--fixed">
           <colgroup>
-            <col style={{ width: '26%' }} />
+            <col style={{ width: '34%' }} />
             <col style={{ width: '11%' }} />
-            <col style={{ width: '7%' }} />
-            <col style={{ width: '14%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '13%' }} />
             <col style={{ width: '10%' }} />
             <col style={{ width: '9%' }} />
-            <col style={{ width: '23%' }} />
+            <col style={{ width: '15%' }} />
           </colgroup>
           <thead>
             <tr>
-              <th>Tên đề thi</th>
-              <th>Môn</th>
-              <th>Lớp</th>
-              <th>Loại đề</th>
-              <th>Thời lượng</th>
-              <th>Lượt làm</th>
-              <th></th>
+              <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
+              <SortTh label="Môn" sortKey="subject" sort={sort} onSort={toggle} />
+              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+              <SortTh label="Loại đề" sortKey="type" sort={sort} onSort={toggle} />
+              <SortTh label="Thời lượng" sortKey="duration" sort={sort} onSort={toggle} />
+              <SortTh label="Lượt làm" sortKey="attempts" sort={sort} onSort={toggle} />
+              <th style={{ textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -130,7 +141,7 @@ export default function AdminExamsPage() {
             ) : data?.items.length === 0 ? (
               <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
             ) : (
-              data?.items.map((e) => (
+              examRows?.map((e) => (
                 <tr key={e.id}>
                   <td className="table__title-cell">{e.title}</td>
                   <td><span className="tag tag--primary">{e.subjectName}</span></td>
@@ -139,11 +150,37 @@ export default function AdminExamsPage() {
                   <td>{e.durationMinutes} phút</td>
                   <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
                   <td className="table__actions">
-                    <button className="table-action-btn" onClick={() => setImportingExam(e)}>Nhập câu hỏi</button>
-                    <button className="table-action-btn" onClick={() => setEditingExam(e)}>Sửa</button>
-                    <button className="table-action-btn table-action-btn--danger"
-                      onClick={() => { setConfirmDeleteExam(e); setDeleteError('') }}>
-                      Xoá
+                    <button
+                      className="icon-btn icon-btn--image"
+                      onClick={() => setManagingQuestionsExam(e)}
+                      title="Quản lý hình ảnh câu hỏi"
+                      aria-label="Quản lý hình ảnh câu hỏi"
+                    >
+                      <ImageIcon size={15} />
+                    </button>
+                    <button
+                      className="icon-btn icon-btn--excel"
+                      onClick={() => setImportingExam(e)}
+                      title="Nhập câu hỏi từ file Excel"
+                      aria-label="Nhập câu hỏi từ file Excel"
+                    >
+                      <FileSpreadsheet size={15} />
+                    </button>
+                    <button
+                      className="icon-btn"
+                      onClick={() => setEditingExam(e)}
+                      title="Chỉnh sửa thông tin đề thi"
+                      aria-label="Chỉnh sửa thông tin đề thi"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      className="icon-btn icon-btn--danger"
+                      onClick={() => { setConfirmDeleteExam(e); setDeleteError('') }}
+                      title="Xoá đề thi"
+                      aria-label="Xoá đề thi"
+                    >
+                      <Trash2 size={15} />
                     </button>
                   </td>
                 </tr>
@@ -163,7 +200,18 @@ export default function AdminExamsPage() {
 
       {importingExam && (
         <ImportQuestionsModal exam={importingExam} onClose={() => setImportingExam(null)}
-          onImported={() => setImportingExam(null)} />
+          onImported={() => {
+            const currentExam = importingExam
+            setImportingExam(null)
+            setManagingQuestionsExam(currentExam)
+          }} />
+      )}
+
+      {managingQuestionsExam && (
+        <QuestionImageManagerModal
+          exam={managingQuestionsExam}
+          onClose={() => setManagingQuestionsExam(null)}
+        />
       )}
 
       {confirmDeleteExam && (
@@ -240,7 +288,7 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
       <div className="form-group" style={{ marginBottom: 0 }}>
         <label htmlFor="importFile">Chọn file Excel đã điền (.xlsx)</label>
         <input id="importFile" type="file" accept=".xlsx,.xls" className="input" onChange={onFileChange} />
-        {fileName && <span className="import-filename">📄 {fileName}</span>}
+        {fileName && <span className="import-filename"><FileSpreadsheet size={14} className="ico" /> {fileName}</span>}
       </div>
 
       {reading && <div className="alert alert--info">Đang đọc file...</div>}
@@ -267,6 +315,7 @@ const empty = { title: '', subjectCode: '', grade: '12', examType: 'THPT', durat
 
 function ExamFormModal({ exam, subjects, onClose, onSaved }) {
   const isEdit = !!exam.id
+  const [activeTab, setActiveTab] = useState('INFO') // 'INFO' | 'QUESTIONS'
   const [form, setForm] = useState(() => isEdit ? {
     title: exam.title,
     subjectCode: exam.subjectCode,
@@ -324,75 +373,102 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
   }
 
   return (
-    <Modal title={isEdit ? 'Sửa đề thi' : 'Thêm đề thi mới'} onClose={onClose}>
-      <form onSubmit={onSubmit} noValidate>
-        {error && <div className="alert alert--error">{error}</div>}
-
-        <div className="form-group">
-          <label htmlFor="title">Tên đề thi *</label>
-          <input id="title" name="title" className={`input ${errors.title ? 'input--error' : ''}`}
-            value={form.title} onChange={onChange} autoFocus />
-          {errors.title && <span className="field-error">{errors.title}</span>}
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="subjectCode">Môn học *</label>
-            <select id="subjectCode" name="subjectCode" className="input" value={form.subjectCode} onChange={onChange}>
-              {subjects.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-            </select>
-            {errors.subjectCode && <span className="field-error">{errors.subjectCode}</span>}
-          </div>
-          <div className="form-group">
-            <label htmlFor="grade">Lớp</label>
-            <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
-              <option value="10">Lớp 10</option>
-              <option value="11">Lớp 11</option>
-              <option value="12">Lớp 12</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="examType">Loại đề</label>
-            <select id="examType" name="examType" className="input" value={form.examType} onChange={onChange}>
-              {Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="form-group">
-            <label htmlFor="durationMinutes">Thời lượng (phút)</label>
-            <input id="durationMinutes" name="durationMinutes" type="number" min="1" className="input"
-              value={form.durationMinutes} onChange={onChange} />
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="description">Mô tả</label>
-          <textarea id="description" name="description" className="input" rows={3}
-            value={form.description} onChange={onChange} />
-        </div>
-
-        {!isEdit && (
-          <div className="form-group">
-            <label>Nội dung câu hỏi (tuỳ chọn)</label>
-            <p className="import-hint">
-              Có thể nhập sẵn 22 câu hỏi (12 Phần I, 4 Phần II, 6 Phần III) từ Excel ngay khi tạo đề.
-              Bỏ qua bước này thì đề sẽ được tạo với nội dung mặc định, nhập sau cũng được.
-            </p>
-            <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} topics={topics} />
-          </div>
-        )}
-
-        <div className="form-actions">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Hủy</button>
-          <button type="submit" className="btn btn--primary" disabled={saving}>
-            {saving ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo đề thi'}
+    <Modal
+      title={isEdit ? (activeTab === 'QUESTIONS' ? `Nội dung câu hỏi - ${exam.title}` : 'Sửa thông tin đề thi') : 'Thêm đề thi mới'}
+      onClose={onClose}
+      size={isEdit && activeTab === 'QUESTIONS' ? 'lg' : undefined}
+    >
+      {isEdit && (
+        <div className="qimg-tabs" style={{ marginBottom: '16px' }}>
+          <button
+            type="button"
+            className={`qimg-tab ${activeTab === 'INFO' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('INFO')}
+          >
+            Thông tin đề thi
+          </button>
+          <button
+            type="button"
+            className={`qimg-tab ${activeTab === 'QUESTIONS' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('QUESTIONS')}
+          >
+            Nội dung câu hỏi ({exam.questionCount || 0})
           </button>
         </div>
-      </form>
+      )}
+
+      {isEdit && activeTab === 'QUESTIONS' ? (
+        <ExamQuestionsEditor examId={exam.id} />
+      ) : (
+        <form onSubmit={onSubmit} noValidate>
+          {error && <div className="alert alert--error">{error}</div>}
+
+          <div className="form-group">
+            <label htmlFor="title">Tên đề thi *</label>
+            <input id="title" name="title" className={`input ${errors.title ? 'input--error' : ''}`}
+              value={form.title} onChange={onChange} autoFocus />
+            {errors.title && <span className="field-error">{errors.title}</span>}
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="subjectCode">Môn học *</label>
+              <select id="subjectCode" name="subjectCode" className="input" value={form.subjectCode} onChange={onChange}>
+                {subjects.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+              </select>
+              {errors.subjectCode && <span className="field-error">{errors.subjectCode}</span>}
+            </div>
+            <div className="form-group">
+              <label htmlFor="grade">Lớp</label>
+              <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
+                <option value="10">Lớp 10</option>
+                <option value="11">Lớp 11</option>
+                <option value="12">Lớp 12</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="examType">Loại đề</label>
+              <select id="examType" name="examType" className="input" value={form.examType} onChange={onChange}>
+                {Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="durationMinutes">Thời lượng (phút)</label>
+              <input id="durationMinutes" name="durationMinutes" type="number" min="1" className="input"
+                value={form.durationMinutes} onChange={onChange} />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="description">Mô tả</label>
+            <textarea id="description" name="description" className="input" rows={3}
+              value={form.description} onChange={onChange} />
+          </div>
+
+          {!isEdit && (
+            <div className="form-group">
+              <label>Nội dung câu hỏi (tuỳ chọn)</label>
+              <p className="import-hint">
+                Có thể nhập sẵn câu hỏi từ Excel ngay khi tạo đề (Phần I trắc nghiệm, Phần II đúng/sai, Phần III trả lời ngắn).
+                Bỏ qua bước này thì đề sẽ được tạo với nội dung mặc định, nhập sau cũng được.
+              </p>
+              <ExcelQuestionPicker source={questionSource} onChange={setQuestionSource} onPendingChange={setFilePending} topics={topics} />
+            </div>
+          )}
+
+          <div className="form-actions">
+            <button type="button" className="btn btn--ghost" onClick={onClose}>Hủy</button>
+            <button type="submit" className="btn btn--primary" disabled={saving}>
+              {saving ? 'Đang lưu...' : isEdit ? 'Lưu thay đổi' : 'Tạo đề thi'}
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
   )
 }
@@ -424,8 +500,9 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
   return (
     <Modal title={`Nhập câu hỏi cho "${exam.title}"`} onClose={onClose}>
       <p className="import-hint">
-        Tải file mẫu, điền đủ 12 câu Phần I, 4 câu Phần II và 6 câu Phần III theo đúng cấu trúc,
-        sau đó tải file lên để thay thế toàn bộ nội dung câu hỏi của đề này.
+        Tải file mẫu và điền câu hỏi vào các sheet. Môn không có phần nào thì để trống sheet đó (ví dụ Tiếng Anh chỉ có Phần I,
+        Sử/Địa/GDCD không có Phần III); xoá dòng mẫu ở sheet không dùng. Tổng điểm đề bằng tổng điểm các câu
+        (mỗi câu Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ). Tải file lên sẽ thay toàn bộ câu hỏi của đề này.
       </p>
 
       <ExcelQuestionPicker source={source} onChange={setSource} topics={topics} />

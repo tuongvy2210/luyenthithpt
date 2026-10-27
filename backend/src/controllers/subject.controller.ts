@@ -3,8 +3,12 @@ import asyncHandler from '../utils/asyncHandler';
 import { success } from '../utils/response';
 import * as examService from '../services/exam.service';
 
-export const getSubjects = asyncHandler(async (_req: Request, res: Response) => {
-  const data = await examService.getSubjects();
+export const getSubjects = asyncHandler(async (req: Request, res: Response) => {
+  const { sortBy, sortOrder } = req.query;
+  const data = await examService.getSubjects({
+    sortBy: sortBy ? String(sortBy) : undefined,
+    sortOrder: sortOrder ? String(sortOrder) : undefined,
+  });
   success(res, data);
 });
 

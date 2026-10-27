@@ -49,7 +49,32 @@ export interface ListParams {
   role?: string;
   keyword?: string;
   isActive?: boolean;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC' | 'asc' | 'desc';
 }
+
+const USER_SORT_MAP: Record<string, string> = {
+  id: 'id',
+  email: 'email',
+  phone: 'phone',
+  fullName: 'full_name',
+  full_name: 'full_name',
+  birthDate: 'birth_date',
+  birth_date: 'birth_date',
+  gender: 'gender',
+  grade: 'grade',
+  school: 'school',
+  province: 'province',
+  targetExam: 'target_exam',
+  target_exam: 'target_exam',
+  role: 'role',
+  isActive: 'is_active',
+  is_active: 'is_active',
+  createdAt: 'created_at',
+  created_at: 'created_at',
+  updatedAt: 'updated_at',
+  updated_at: 'updated_at',
+};
 
 export interface ListResult {
   rows: UserRow[];
@@ -141,7 +166,7 @@ export async function updateProfile(id: number | string, data: UpdateProfileData
   await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
 }
 
-export async function list({ page, limit, role, keyword, isActive }: ListParams): Promise<ListResult> {
+export async function list({ page, limit, role, keyword, isActive, sortBy, sortOrder }: ListParams): Promise<ListResult> {
   const conditions: string[] = [];
   const params: unknown[] = [];
 
@@ -167,8 +192,12 @@ export async function list({ page, limit, role, keyword, isActive }: ListParams)
     `SELECT COUNT(*) AS total FROM users ${where}`,
     params
   );
+
+  const sortColumn = (sortBy && USER_SORT_MAP[sortBy]) ? USER_SORT_MAP[sortBy] : 'id';
+  const sortDir = (sortOrder && String(sortOrder).toUpperCase() === 'ASC') ? 'ASC' : 'DESC';
+
   const [rows] = await pool.query<UserRow[]>(
-    `SELECT * FROM users ${where} ORDER BY id DESC LIMIT ? OFFSET ?`,
+    `SELECT * FROM users ${where} ORDER BY ${sortColumn} ${sortDir}, id DESC LIMIT ? OFFSET ?`,
     [...params, limit, (page - 1) * limit]
   );
   return { rows, total };

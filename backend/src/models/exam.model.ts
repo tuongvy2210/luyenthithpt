@@ -41,7 +41,36 @@ export interface ExamQueryParams {
   keyword?: string;
   page?: number;
   size?: number;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC' | 'asc' | 'desc';
 }
+
+const EXAM_SORT_MAP: Record<string, string> = {
+  id: 'e.id',
+  title: 'e.title',
+  subject: 'subject_name',
+  subjectCode: 'e.subject_code',
+  subject_code: 'e.subject_code',
+  subjectName: 'subject_name',
+  subject_name: 'subject_name',
+  grade: 'e.grade',
+  examType: 'e.exam_type',
+  exam_type: 'e.exam_type',
+  durationMinutes: 'e.duration_minutes',
+  duration_minutes: 'e.duration_minutes',
+  totalScore: 'e.total_score',
+  total_score: 'e.total_score',
+  attemptCount: 'e.attempt_count',
+  attempt_count: 'e.attempt_count',
+  questionCount: 'e.question_count',
+  question_count: 'e.question_count',
+  isPublished: 'e.is_published',
+  is_published: 'e.is_published',
+  createdAt: 'e.created_at',
+  created_at: 'e.created_at',
+  updatedAt: 'e.updated_at',
+  updated_at: 'e.updated_at',
+};
 
 export interface PaginatedExams {
   items: ExamSummary[];
@@ -116,13 +145,16 @@ export async function findExams(params: ExamQueryParams): Promise<PaginatedExams
     return { items: [], page, size, totalItems: 0, totalPages: 0 };
   }
 
+  const sortCol = (params.sortBy && EXAM_SORT_MAP[params.sortBy]) ? EXAM_SORT_MAP[params.sortBy] : 'e.created_at';
+  const sortDir = (params.sortOrder && String(params.sortOrder).toUpperCase() === 'ASC') ? 'ASC' : 'DESC';
+
   // Lấy danh sách kèm tên môn
   const [rows] = await pool.query<ExamRow[]>(
     `SELECT e.*, s.name AS subject_name
      FROM exams e
      LEFT JOIN subjects s ON s.code = e.subject_code
      ${whereClause}
-     ORDER BY e.created_at DESC, e.id DESC
+     ORDER BY ${sortCol} ${sortDir}, e.id DESC
      LIMIT ? OFFSET ?`,
     [...values, size, offset]
   );

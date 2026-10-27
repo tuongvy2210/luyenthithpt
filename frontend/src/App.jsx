@@ -5,6 +5,7 @@ import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
 import AdminRoute from './components/AdminRoute'
+import AuthModalLayout from './components/AuthModalLayout'
 import AdminLayout from './layouts/AdminLayout'
 import { useAuth } from './context/AuthContext'
 import HomePage from './pages/HomePage'
@@ -15,6 +16,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ProfilePage from './pages/ProfilePage'
 import PracticePage from './pages/PracticePage'
+import TopicPracticePage from './pages/TopicPracticePage'
 import ExamListPage from './pages/ExamListPage'
 import ExamDetailPage from './pages/ExamDetailPage'
 import ExamTakingPage from './pages/ExamTakingPage'
@@ -26,6 +28,10 @@ import AdminExamsPage from './pages/admin/AdminExamsPage'
 import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
 import AdminTopicsPage from './pages/admin/AdminTopicsPage'
 import GoogleCallbackPage from './pages/GoogleCallbackPage'
+import { AboutPage, PrivacyPage, TermsPage, ContactPage } from './pages/InfoPages'
+
+// Cac trang xac thuc hien dang modal noi tren trang chu
+const AUTH_PATHS = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
 
 export default function App() {
   const location = useLocation()
@@ -35,6 +41,7 @@ export default function App() {
   const isTakingExam = location.pathname.endsWith('/take')
   const isAdminArea = location.pathname.startsWith('/admin')
   const hideSiteChrome = isTakingExam || isAdminArea
+  const isAuthRoute = AUTH_PATHS.includes(location.pathname)
 
   // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh.
   // Dieu huong bang effect (khong return som o day) de khong lam mat trang (header/nen) khi chuyen huong,
@@ -47,21 +54,19 @@ export default function App() {
     <div className="app">
       {!hideSiteChrome && <Header />}
       <main className="main">
-        <Routes>
+        <Routes location={isAuthRoute ? { pathname: '/' } : location}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/contact" element={<ContactPage />} />
           <Route path="/exams" element={<ExamListPage />} />
           <Route path="/exams/:id" element={<ExamDetailPage />} />
           <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
-          <Route element={<GuestRoute />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/verify-otp" element={<VerifyOtpPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-          </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/practice" element={<PracticePage />} />
+            <Route path="/practice/topic/:topicId" element={<TopicPracticePage />} />
             <Route path="/analytics" element={<LearningAnalyticsPage />} />
             <Route path="/exams/:id/take" element={<ExamTakingPage />} />
             <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
@@ -78,6 +83,19 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {isAuthRoute && (
+        <Routes>
+          <Route element={<AuthModalLayout />}>
+            <Route element={<GuestRoute />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/verify-otp" element={<VerifyOtpPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+            </Route>
+          </Route>
+        </Routes>
+      )}
       {!hideSiteChrome && <Footer />}
     </div>
   )

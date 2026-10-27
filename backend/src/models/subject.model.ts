@@ -17,14 +17,32 @@ export interface SubjectResponse {
   hot: boolean;
 }
 
-export async function findAll(): Promise<SubjectResponse[]> {
+const SUBJECT_SORT_MAP: Record<string, string> = {
+  id: 's.id',
+  code: 's.code',
+  name: 's.name',
+  hot: 's.is_hot',
+  isHot: 's.is_hot',
+  is_hot: 's.is_hot',
+  orderIndex: 's.order_index',
+  order_index: 's.order_index',
+  examCount: 'exam_count',
+  exam_count: 'exam_count',
+  createdAt: 's.created_at',
+  created_at: 's.created_at',
+};
+
+export async function findAll(params?: { sortBy?: string; sortOrder?: string }): Promise<SubjectResponse[]> {
+  const sortCol = (params?.sortBy && SUBJECT_SORT_MAP[params.sortBy]) ? SUBJECT_SORT_MAP[params.sortBy] : 's.order_index';
+  const sortDir = (params?.sortOrder && String(params.sortOrder).toUpperCase() === 'DESC') ? 'DESC' : 'ASC';
+
   const [rows] = await pool.query<SubjectRow[]>(
     `SELECT s.id, s.code, s.name, s.is_hot, s.order_index,
             COUNT(e.id) AS exam_count
      FROM subjects s
      LEFT JOIN exams e ON e.subject_code = s.code AND e.is_published = 1
      GROUP BY s.id, s.code, s.name, s.is_hot, s.order_index
-     ORDER BY s.order_index ASC, s.id ASC`
+     ORDER BY ${sortCol} ${sortDir}, s.id ASC`
   );
 
   return rows.map((r) => ({

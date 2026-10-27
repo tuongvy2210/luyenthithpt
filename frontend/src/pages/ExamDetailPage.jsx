@@ -4,6 +4,9 @@ import { examApi, EXAM_TYPE_LABELS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
+import SubjectIcon from '../components/SubjectIcon'
+import { subjectGradient } from '../utils/subjectVisuals'
+import { ArrowLeft, FileText, Clock, Trophy, Users } from 'lucide-react'
 
 export default function ExamDetailPage() {
   const { id } = useParams()
@@ -41,29 +44,32 @@ export default function ExamDetailPage() {
     return (
       <div className="container exam-detail">
         <div className="alert alert--error">{error}</div>
-        <Link to="/exams" className="btn btn--ghost">← Về kho đề thi</Link>
+        <Link to="/exams" className="btn btn--ghost"><ArrowLeft size={16} className="ico" /> Về kho đề thi</Link>
       </div>
     )
   }
 
   return (
     <div className="container exam-detail">
-      <Link to="/exams" className="back-link">← Kho đề thi</Link>
+      <Link to="/exams" className="back-link"><ArrowLeft size={16} className="ico" /> Kho đề thi</Link>
 
       <div className="card exam-detail__card">
-        <div className="exam-card__tags">
+        <div className="exam-detail__cover" style={{ background: subjectGradient(exam.subjectCode) }}>
+          <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
+        </div>
+        <div className="exam-card__tags exam-detail__tags">
           <span className="tag tag--primary">{exam.subjectName}</span>
           <span className="tag">Lớp {exam.grade}</span>
           <span className="tag">{EXAM_TYPE_LABELS[exam.examType]}</span>
         </div>
         <h1 className="exam-detail__title">{exam.title}</h1>
-        <p className="exam-detail__desc">{exam.description}</p>
+        {exam.description && <p className="exam-detail__desc">{exam.description}</p>}
 
         <div className="exam-detail__stats">
-          <div><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
-          <div><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
-          <div><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
-          <div><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
+          <div><em><FileText size={20} /></em><strong>{exam.questionCount}</strong><span>Câu hỏi</span></div>
+          <div><em><Clock size={20} /></em><strong>{exam.durationMinutes}</strong><span>Phút</span></div>
+          <div><em><Trophy size={20} /></em><strong>{exam.totalScore}</strong><span>Điểm tối đa</span></div>
+          <div><em><Users size={20} /></em><strong>{exam.attemptCount.toLocaleString('vi-VN')}</strong><span>Lượt làm</span></div>
         </div>
 
         <button className="btn btn--primary btn--lg" onClick={onStart}>
