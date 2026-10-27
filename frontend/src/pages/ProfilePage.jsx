@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { userApi } from '../api/authApi'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import Avatar from '../components/Avatar'
+import { Eye, EyeOff } from 'lucide-react'
 
 const TARGET_EXAMS = [
   { value: 'THPT', label: 'Tốt nghiệp THPT' },
@@ -264,6 +265,7 @@ function ProfileForm({ user, onSaved }) {
 function ChangePasswordForm() {
   const empty = { currentPassword: '', newPassword: '', confirmPassword: '' }
   const [form, setForm] = useState(empty)
+  const [showFields, setShowFields] = useState({})
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -299,14 +301,35 @@ function ChangePasswordForm() {
     }
   }
 
-  const input = (name, label, autoComplete) => (
-    <div className="form-group">
-      <label htmlFor={name}>{label}</label>
-      <input id={name} name={name} type="password" autoComplete={autoComplete}
-        className={`input ${errors[name] ? 'input--error' : ''}`} value={form[name]} onChange={onChange} />
-      {errors[name] && <span className="field-error">{errors[name]}</span>}
-    </div>
-  )
+  const input = (name, label, autoComplete) => {
+    const isVisible = Boolean(showFields[name])
+    return (
+      <div className="form-group">
+        <label htmlFor={name}>{label}</label>
+        <div className="input-password">
+          <input
+            id={name}
+            name={name}
+            type={isVisible ? 'text' : 'password'}
+            autoComplete={autoComplete}
+            className={`input ${errors[name] ? 'input--error' : ''}`}
+            value={form[name]}
+            onChange={onChange}
+          />
+          <button
+            type="button"
+            className="input-password__toggle"
+            onClick={() => setShowFields((prev) => ({ ...prev, [name]: !prev[name] }))}
+            aria-label={isVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            title={isVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          >
+            {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+        {errors[name] && <span className="field-error">{errors[name]}</span>}
+      </div>
+    )
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="password-form">

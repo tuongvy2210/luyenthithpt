@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import GoogleButton from '../components/GoogleButton'
-import { Check } from 'lucide-react'
+import { Check, Eye, EyeOff } from 'lucide-react'
 
 const GOOGLE_ERROR_MESSAGES = {
   google_denied: 'Bạn đã huỷ đăng nhập bằng Google.',
@@ -94,9 +94,14 @@ export default function LoginPage() {
                   onChange={onChange}
                   autoComplete="current-password"
                 />
-                <button type="button" className="input-password__toggle"
-                  onClick={() => setShowPassword((s) => !s)}>
-                  {showPassword ? 'Ẩn' : 'Hiện'}
+                <button
+                  type="button"
+                  className="input-password__toggle"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
               {errors.password && <span className="field-error">{errors.password}</span>}
