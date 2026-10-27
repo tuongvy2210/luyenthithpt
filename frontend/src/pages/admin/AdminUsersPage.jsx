@@ -10,6 +10,7 @@ import SortTh from '../../components/SortTh'
 import { useSort } from '../../utils/useSort'
 import Avatar from '../../components/Avatar'
 import { IconEdit, IconLock, IconUnlock, IconTrash } from '../../components/AdminIcons'
+import { Eye, EyeOff } from 'lucide-react'
 
 const PAGE_SIZE = 10
 const ROLES = [
@@ -222,6 +223,7 @@ export default function AdminUsersPage() {
 
 function CreateUserModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ fullName: '', email: '', password: '', role: 'STUDENT' })
+  const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -273,8 +275,26 @@ function CreateUserModal({ onClose, onCreated }) {
 
         <div className="form-group">
           <label htmlFor="password">Mật khẩu *</label>
-          <input id="password" name="password" type="password" className={`input ${errors.password ? 'input--error' : ''}`}
-            value={form.password} onChange={onChange} placeholder="Tối thiểu 8 ký tự" />
+          <div className="input-password">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              className={`input ${errors.password ? 'input--error' : ''}`}
+              value={form.password}
+              onChange={onChange}
+              placeholder="Tối thiểu 8 ký tự"
+            />
+            <button
+              type="button"
+              className="input-password__toggle"
+              onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
           {errors.password && <span className="field-error">{errors.password}</span>}
         </div>
 

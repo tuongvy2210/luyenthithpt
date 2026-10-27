@@ -253,11 +253,12 @@ button { font: inherit; cursor: pointer; }
 .input[type="password"]::-ms-clear { display: none; }
 
 .input-password { position: relative; }
-.input-password .input { padding-right: 64px; }
+.input-password .input { padding-right: 44px; }
 .input-password__toggle {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
   background: none; border: none; color: var(--text-muted); padding: 4px; border-radius: 8px;
+  cursor: pointer; transition: color .15s ease, background-color .15s ease;
 }
 .input-password__toggle:hover { color: var(--primary); background: var(--primary-light); }
 .checkbox { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; font-weight: 400 !important; cursor: pointer; }

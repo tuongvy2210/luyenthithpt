@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
+import { Eye, EyeOff } from 'lucide-react'
 
 export default function ResetPasswordPage() {
   const { resetPassword } = useAuth()
@@ -11,6 +12,8 @@ export default function ResetPasswordPage() {
   const email = location.state?.email
 
   const [form, setForm] = useState({ code: '', newPassword: '', confirmPassword: '' })
+  const [showNew, setShowNew] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -71,17 +74,53 @@ export default function ResetPasswordPage() {
 
             <div className="form-group">
               <label htmlFor="newPassword">Mật khẩu mới</label>
-              <input id="newPassword" name="newPassword" type="password" autoComplete="new-password"
-                className={`input ${errors.newPassword ? 'input--error' : ''}`}
-                value={form.newPassword} onChange={onChange} placeholder="Tối thiểu 6 ký tự" />
+              <div className="input-password">
+                <input
+                  id="newPassword"
+                  name="newPassword"
+                  type={showNew ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  className={`input ${errors.newPassword ? 'input--error' : ''}`}
+                  value={form.newPassword}
+                  onChange={onChange}
+                  placeholder="Tối thiểu 6 ký tự"
+                />
+                <button
+                  type="button"
+                  className="input-password__toggle"
+                  onClick={() => setShowNew((s) => !s)}
+                  aria-label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               {errors.newPassword && <span className="field-error">{errors.newPassword}</span>}
             </div>
 
             <div className="form-group">
               <label htmlFor="confirmPassword">Xác nhận mật khẩu mới</label>
-              <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password"
-                className={`input ${errors.confirmPassword ? 'input--error' : ''}`}
-                value={form.confirmPassword} onChange={onChange} placeholder="Nhập lại mật khẩu mới" />
+              <div className="input-password">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirm ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  className={`input ${errors.confirmPassword ? 'input--error' : ''}`}
+                  value={form.confirmPassword}
+                  onChange={onChange}
+                  placeholder="Nhập lại mật khẩu mới"
+                />
+                <button
+                  type="button"
+                  className="input-password__toggle"
+                  onClick={() => setShowConfirm((s) => !s)}
+                  aria-label={showConfirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showConfirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
               {errors.confirmPassword && <span className="field-error">{errors.confirmPassword}</span>}
             </div>
 

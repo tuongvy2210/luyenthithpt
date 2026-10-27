@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import { AuthAside } from './LoginPage'
 import GoogleButton from '../components/GoogleButton'
+import { Eye, EyeOff } from 'lucide-react'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const PHONE_RE = /^0[35789][0-9]{8}$/
@@ -17,24 +18,6 @@ const initialForm = {
   agree: false,
 }
 
-function EyeIcon({ off }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      {off ? (
-        <>
-          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-          <line x1="1" y1="1" x2="23" y2="23" />
-        </>
-      ) : (
-        <>
-          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      )}
-    </svg>
-  )
-}
 
 export default function RegisterPage() {
   const { register } = useAuth()
@@ -118,9 +101,14 @@ export default function RegisterPage() {
           onChange={onChange}
           autoComplete="new-password"
         />
-        <button type="button" className="input-password__toggle" onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
-          <EyeIcon off={show} />
+        <button
+          type="button"
+          className="input-password__toggle"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          title={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        >
+          {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
       {errors[name] && <span className="field-error">{errors[name]}</span>}
