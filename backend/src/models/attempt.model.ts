@@ -126,19 +126,21 @@ export async function createAttempt(params: CreateAttemptParams): Promise<number
 
     const attemptId = attemptResult.insertId;
 
-    for (const ans of params.answers) {
+    if (params.answers.length > 0) {
+      const answerValues = params.answers.map((ans) => [
+        attemptId,
+        ans.questionId,
+        ans.userAnswer !== undefined ? JSON.stringify(ans.userAnswer) : null,
+        ans.isCorrect ? 1 : 0,
+        ans.correctSubCount ?? null,
+        ans.earnedPoints,
+        ans.maxPoints,
+      ]);
+
       await conn.query(
         `INSERT INTO attempt_answers (attempt_id, question_id, user_answer_json, is_correct, correct_sub_count, earned_points, max_points)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          attemptId,
-          ans.questionId,
-          ans.userAnswer !== undefined ? JSON.stringify(ans.userAnswer) : null,
-          ans.isCorrect ? 1 : 0,
-          ans.correctSubCount ?? null,
-          ans.earnedPoints,
-          ans.maxPoints,
-        ]
+         VALUES ?`,
+        [answerValues]
       );
     }
 
@@ -266,17 +268,33 @@ export async function findUserAttempts(
 }
 
 export async function getUserStats(userId: number): Promise<PracticeStats> {
-  const [rows] = await pool.query<AttemptRow[]>(
-    `SELECT ea.score, ea.total_score, e.subject_code, s.name AS subject_name
-     FROM exam_attempts ea
-     JOIN exams e ON e.id = ea.exam_id
-     LEFT JOIN subjects s ON s.code = e.subject_code
-     WHERE ea.user_id = ?
-     ORDER BY ea.submitted_at DESC`,
-    [userId]
-  );
+  const [[summaryRow], [subjectRows]] = await Promise.all([
+    pool.query<RowDataPacket[]>(
+      `SELECT
+         COUNT(*) AS totalAttempts,
+         ROUND(AVG(ea.score / COALESCE(NULLIF(ea.total_score, 0), 10)) * 100) AS avgPercent,
+         ROUND(MAX(ea.score / COALESCE(NULLIF(ea.total_score, 0), 10)) * 100) AS bestPercent
+       FROM exam_attempts ea
+       WHERE ea.user_id = ?`,
+      [userId]
+    ),
+    pool.query<RowDataPacket[]>(
+      `SELECT
+         e.subject_code AS subjectCode,
+         COALESCE(MAX(s.name), e.subject_code) AS subjectName,
+         COUNT(*) AS count
+       FROM exam_attempts ea
+       JOIN exams e ON e.id = ea.exam_id
+       LEFT JOIN subjects s ON s.code = e.subject_code
+       WHERE ea.user_id = ?
+       GROUP BY e.subject_code
+       ORDER BY count DESC`,
+      [userId]
+    ),
+  ]);
 
-  if (rows.length === 0) {
+  const totalAttempts = Number(summaryRow[0]?.totalAttempts) || 0;
+  if (totalAttempts === 0) {
     return {
       totalAttempts: 0,
       avgPercent: 0,
@@ -285,31 +303,14 @@ export async function getUserStats(userId: number): Promise<PracticeStats> {
     };
   }
 
-  const totalAttempts = rows.length;
-  const percents = rows.map((r) => {
-    const total = Number(r.total_score) || 10;
-    const score = Number(r.score) || 0;
-    return score / total;
-  });
-
-  const avgPercent = Math.round((percents.reduce((sum, p) => sum + p, 0) / totalAttempts) * 100);
-  const bestPercent = Math.round(Math.max(...percents) * 100);
-
-  const subjectMap = new Map<string, { subjectCode: string; subjectName: string; count: number }>();
-  for (const r of rows) {
-    const code = r.subject_code;
-    const name = r.subject_name || code;
-    const existing = subjectMap.get(code) || { subjectCode: code, subjectName: name, count: 0 };
-    existing.count += 1;
-    subjectMap.set(code, existing);
-  }
-
-  const bySubject = Array.from(subjectMap.values()).sort((a, b) => b.count - a.count);
-
   return {
     totalAttempts,
-    avgPercent,
-    bestPercent,
-    bySubject,
+    avgPercent: Number(summaryRow[0]?.avgPercent) || 0,
+    bestPercent: Number(summaryRow[0]?.bestPercent) || 0,
+    bySubject: subjectRows.map((r) => ({
+      subjectCode: String(r.subjectCode),
+      subjectName: String(r.subjectName || r.subjectCode),
+      count: Number(r.count) || 0,
+    })),
   };
 }

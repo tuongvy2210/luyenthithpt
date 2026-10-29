@@ -105,7 +105,6 @@ const QUESTION_ALLOWED_MIME_TYPES: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
-  'image/svg+xml': '.svg',
   'image/gif': '.gif',
 };
 
@@ -122,10 +121,10 @@ const questionStorage = multer.diskStorage({
 
 const questionFileFilter = (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
   if (!QUESTION_ALLOWED_MIME_TYPES[file.mimetype]) {
-    return cb(new ApiError(400, 'Chỉ chấp nhận file ảnh (JPEG, PNG, WEBP, SVG, GIF)'));
+    return cb(new ApiError(400, 'Chỉ chấp nhận file ảnh (JPEG, PNG, WEBP, GIF)'));
   }
   const ext = path.extname(file.originalname).toLowerCase();
-  const validExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif'];
+  const validExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
   if (!validExtensions.includes(ext)) {
     return cb(new ApiError(400, 'Định dạng file không hợp lệ'));
   }

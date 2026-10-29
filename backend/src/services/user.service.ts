@@ -5,6 +5,7 @@ import env from '../config/env';
 import ApiError from '../utils/ApiError';
 import { pool } from '../config/db';
 import * as userModel from '../models/user.model';
+import * as refreshTokenModel from '../models/refreshToken.model';
 import { AVATAR_UPLOAD_DIR } from '../middlewares/upload.middleware';
 import { normalizePhone } from '../utils/phone.util';
 import logger from '../utils/logger';
@@ -122,6 +123,10 @@ export async function changePassword(userId: number, { currentPassword, newPassw
     throw new ApiError(404, 'Tài khoản không tồn tại');
   }
 
+  if (!user.password_hash) {
+    throw new ApiError(400, 'Tài khoản đăng nhập qua Google chưa thiết lập mật khẩu. Vui lòng dùng chức năng Quên mật khẩu để đặt mật khẩu');
+  }
+
   const matches = await bcrypt.compare(currentPassword, user.password_hash);
   if (!matches) {
     throw new ApiError(400, 'Mật khẩu hiện tại không chính xác');
@@ -133,6 +138,7 @@ export async function changePassword(userId: number, { currentPassword, newPassw
 
   const newHash = await bcrypt.hash(newPassword, env.bcryptRounds);
   await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, userId]);
+  await refreshTokenModel.revokeAllByUser(userId);
 }
 
 export async function updateAvatar(userId: number, filename: string) {

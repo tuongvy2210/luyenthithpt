@@ -116,7 +116,7 @@ export const googleCallback = asyncHandler(async (req: Request, res: Response) =
     // Redirect về frontend chỉ kèm mã trao đổi code, hoàn toàn không có JWT token trên URL
     return res.redirect(`${frontendUrl}/auth/google/callback?code=${encodeURIComponent(exchangeCode)}`);
   } catch (err: any) {
-    const errorParam = err?.status === 403 ? 'account_locked' : 'google_failed';
+    const errorParam = (err?.statusCode === 403 || err?.status === 403) ? 'account_locked' : 'google_failed';
     return res.redirect(`${frontendUrl}/login?error=${errorParam}`);
   }
 });

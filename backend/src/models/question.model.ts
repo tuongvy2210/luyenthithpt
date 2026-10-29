@@ -448,6 +448,15 @@ export async function updateQuestion(
       `UPDATE questions SET ${updates.join(', ')} WHERE id = ?`,
       params
     );
+
+    if (data.points !== undefined) {
+      await pool.query(
+        `UPDATE exams
+         SET total_score = LEAST(99.99, COALESCE((SELECT ROUND(SUM(points), 2) FROM questions WHERE exam_id = ?), 10.00))
+         WHERE id = ?`,
+        [existing.examId, existing.examId]
+      );
+    }
   }
 
   return findQuestionById(id);

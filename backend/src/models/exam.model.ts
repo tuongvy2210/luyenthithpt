@@ -315,25 +315,22 @@ export interface AdminStats {
 }
 
 export async function getAdminStats(): Promise<AdminStats> {
-  const [[examsCount]] = await pool.query<RowDataPacket[]>(
-    'SELECT COUNT(*) AS total FROM exams'
-  );
-
-  const [[attemptsCount]] = await pool.query<RowDataPacket[]>(
-    'SELECT COALESCE(SUM(attempt_count), 0) AS total FROM exams'
-  );
-
-  const [bySubjectRows] = await pool.query<RowDataPacket[]>(
-    `SELECT s.code, s.name, COUNT(e.id) AS count
-     FROM subjects s
-     LEFT JOIN exams e ON e.subject_code = s.code
-     GROUP BY s.code, s.name
-     ORDER BY count DESC, s.order_index ASC`
-  );
+  const [[[totals]], [bySubjectRows]] = await Promise.all([
+    pool.query<RowDataPacket[]>(
+      'SELECT COUNT(*) AS totalExams, COALESCE(SUM(attempt_count), 0) AS totalAttempts FROM exams'
+    ),
+    pool.query<RowDataPacket[]>(
+      `SELECT s.code, s.name, COUNT(e.id) AS count
+       FROM subjects s
+       LEFT JOIN exams e ON e.subject_code = s.code
+       GROUP BY s.code, s.name
+       ORDER BY count DESC, s.order_index ASC`
+    ),
+  ]);
 
   return {
-    totalExams: Number(examsCount?.total) || 0,
-    totalAttempts: Number(attemptsCount?.total) || 0,
+    totalExams: Number(totals?.totalExams) || 0,
+    totalAttempts: Number(totals?.totalAttempts) || 0,
     bySubject: bySubjectRows.map((r) => ({
       code: r.code,
       name: r.name,

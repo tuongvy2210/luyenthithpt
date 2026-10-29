@@ -12,6 +12,7 @@ const router = Router();
 // User profile endpoints
 router.get('/me', authenticate, ctrl.me);
 router.put('/me', authenticate, v.updateProfile, validate, ctrl.updateMe);
+router.put('/me/password', authenticate, v.changePassword, validate, ctrl.changePassword);
 router.post('/me/avatar', authenticate, handleAvatarUpload, ctrl.uploadAvatar);
 
 // Admin management endpoints
