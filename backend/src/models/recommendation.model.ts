@@ -17,13 +17,16 @@ export async function getAnswerHistory(userId: number, subjectCode: string): Pro
     `SELECT q.topic_id, q.difficulty, ua.is_correct, ua.answered_at AS submitted_at
      FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
            FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+           WHERE ea.user_id = ?
            UNION ALL
-           SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+           SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at
+           FROM practice_answers pa
+           WHERE pa.user_id = ?) ua
      JOIN questions q ON ua.question_id = q.id
      JOIN topics t ON q.topic_id = t.id
-     WHERE ua.user_id = ? AND t.subject_code = ?
+     WHERE t.subject_code = ?
      ORDER BY ua.answered_at ASC`,
-    [userId, subjectCode]
+    [userId, userId, subjectCode]
   );
   return rows;
 }

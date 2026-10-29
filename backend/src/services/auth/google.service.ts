@@ -65,6 +65,10 @@ export async function getGoogleUserFromCode(code: string): Promise<GoogleUserInf
     throw new ApiError(400, 'Không lấy được thông tin người dùng từ Google');
   }
 
+  if (payload.email_verified === false) {
+    throw new ApiError(400, 'Email tài khoản Google chưa được xác minh');
+  }
+
   return {
     googleId: payload.sub,
     email: payload.email.toLowerCase(),

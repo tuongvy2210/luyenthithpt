@@ -67,8 +67,8 @@ export function gradeSingleQuestion(
       }
     }
 
-    const earnedPoints = TF_SCALE[correctCount] ?? 0;
     const maxPoints = Number(q.points) || 1.0;
+    const earnedPoints = Math.round((TF_SCALE[correctCount] ?? 0) * maxPoints * 100) / 100;
     return {
       selected,
       isCorrect: correctCount === 4,

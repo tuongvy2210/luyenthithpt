@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { Request, Response } from 'express';
 import asyncHandler from '../utils/asyncHandler';
 import { success } from '../utils/response';
@@ -5,7 +7,23 @@ import ApiError from '../utils/ApiError';
 import * as examService from '../services/exam.service';
 import * as attemptService from '../services/attempt.service';
 import * as questionModel from '../models/question.model';
+import { QUESTION_UPLOAD_DIR } from '../middlewares/upload.middleware';
 import { parseExamExcelBuffer } from '../utils/excelParser.util';
+import logger from '../utils/logger';
+
+function cleanupOldQuestionImage(oldImageUrl?: string | null, newImageUrl?: string | null): void {
+  if (!oldImageUrl || oldImageUrl === newImageUrl) return;
+  if (!oldImageUrl.startsWith('/uploads/questions/')) return;
+  const oldFilename = path.basename(oldImageUrl);
+  const oldPath = path.join(QUESTION_UPLOAD_DIR, oldFilename);
+  try {
+    if (fs.existsSync(oldPath)) {
+      fs.unlinkSync(oldPath);
+    }
+  } catch (err) {
+    logger.error('Không thể xóa ảnh câu hỏi cũ', err, { oldPath });
+  }
+}
 
 export const getExams = asyncHandler(async (req: Request, res: Response) => {
   const { subject, subjectCode, grade, examType, keyword, page, size, sortBy, sortOrder } = req.query;
@@ -86,6 +104,11 @@ export const uploadQuestionImage = asyncHandler(async (req: Request, res: Respon
 
 export const setQuestionImage = asyncHandler(async (req: Request, res: Response) => {
   const questionId = Number(req.params.questionId);
+  const existing = await questionModel.findQuestionById(questionId);
+  if (!existing) {
+    throw new ApiError(404, 'Không tìm thấy câu hỏi');
+  }
+
   let imageUrl: string | null = null;
 
   if (req.file) {
@@ -94,20 +117,21 @@ export const setQuestionImage = asyncHandler(async (req: Request, res: Response)
     imageUrl = req.body.imageUrl || null;
   }
 
-  const updated = await questionModel.updateQuestionImage(questionId, imageUrl);
-  if (!updated) {
-    throw new ApiError(404, 'Không tìm thấy câu hỏi');
-  }
+  await questionModel.updateQuestionImage(questionId, imageUrl);
+  cleanupOldQuestionImage(existing.imageUrl, imageUrl);
 
   success(res, { imageUrl }, imageUrl ? 'Cập nhật ảnh câu hỏi thành công' : 'Đã xoá ảnh câu hỏi');
 });
 
 export const removeQuestionImage = asyncHandler(async (req: Request, res: Response) => {
   const questionId = Number(req.params.questionId);
-  const updated = await questionModel.updateQuestionImage(questionId, null);
-  if (!updated) {
+  const existing = await questionModel.findQuestionById(questionId);
+  if (!existing) {
     throw new ApiError(404, 'Không tìm thấy câu hỏi');
   }
+
+  await questionModel.updateQuestionImage(questionId, null);
+  cleanupOldQuestionImage(existing.imageUrl, null);
   success(res, { imageUrl: null }, 'Đã xoá ảnh câu hỏi');
 });
 

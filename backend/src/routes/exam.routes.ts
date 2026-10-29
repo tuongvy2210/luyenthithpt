@@ -47,6 +47,8 @@ router.put(
   '/questions/:questionId',
   authenticate,
   authorize('ADMIN'),
+  v.updateQuestion,
+  validate,
   examController.updateQuestion
 );
 

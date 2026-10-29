@@ -29,15 +29,17 @@ export async function getTopicMasteryByUserAndSubject(
        ROUND(AVG(ua.is_correct) * 100) AS accuracy
      FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
         FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+        WHERE ea.user_id = ?
         UNION ALL
-        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at
+        FROM practice_answers pa
+        WHERE pa.user_id = ?) ua
      JOIN questions q ON ua.question_id = q.id
      JOIN topics t ON q.topic_id = t.id
-     WHERE ua.user_id = ?
-       AND t.subject_code = ?
+     WHERE t.subject_code = ?
      GROUP BY t.id, t.name
      ORDER BY accuracy ASC, t.id ASC`,
-    [userId, subjectCode.trim().toUpperCase()]
+    [userId, userId, subjectCode.trim().toUpperCase()]
   );
   return rows;
 }
@@ -54,15 +56,17 @@ export async function getDifficultyPerformanceByUserAndSubject(
        ROUND(AVG(ua.is_correct) * 100) AS accuracy
      FROM (SELECT ea.user_id, aa.question_id, aa.is_correct, ea.submitted_at AS answered_at
         FROM attempt_answers aa JOIN exam_attempts ea ON aa.attempt_id = ea.id
+        WHERE ea.user_id = ?
         UNION ALL
-        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at FROM practice_answers pa) ua
+        SELECT pa.user_id, pa.question_id, pa.is_correct, pa.answered_at
+        FROM practice_answers pa
+        WHERE pa.user_id = ?) ua
      JOIN questions q ON ua.question_id = q.id
      JOIN topics t ON q.topic_id = t.id
-     WHERE ua.user_id = ?
-       AND t.subject_code = ?
+     WHERE t.subject_code = ?
        AND q.difficulty IS NOT NULL
      GROUP BY q.difficulty`,
-    [userId, subjectCode.trim().toUpperCase()]
+    [userId, userId, subjectCode.trim().toUpperCase()]
   );
   return rows;
 }

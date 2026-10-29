@@ -141,3 +141,37 @@ export const importQuestions = [
     .withMessage('ID đề thi không hợp lệ')
     .toInt(),
 ];
+
+export const updateQuestion = [
+  param('questionId')
+    .isInt({ min: 1 })
+    .withMessage('ID câu hỏi không hợp lệ')
+    .toInt(),
+  body('content')
+    .optional()
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage('Nội dung câu hỏi không được để trống'),
+  body('imageUrl')
+    .optional({ nullable: true })
+    .isString()
+    .isLength({ max: 500 })
+    .withMessage('Đường dẫn ảnh không hợp lệ'),
+  body('options')
+    .optional()
+    .isArray()
+    .withMessage('Danh sách phương án phải là mảng'),
+  body('statements')
+    .optional()
+    .isArray()
+    .withMessage('Danh sách mệnh đề phải là mảng'),
+  body('points')
+    .optional()
+    .isFloat({ min: 0, max: 10 })
+    .withMessage('Điểm câu hỏi phải từ 0 đến 10')
+    .toFloat(),
+  body('explanation')
+    .optional({ nullable: true })
+    .isString(),
+];

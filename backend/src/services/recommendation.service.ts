@@ -174,7 +174,7 @@ const DEFAULT_DAYS = 7;
  * ngày 4 đánh giá lại, ngày 6 luyện chủ đề yếu nhất, ngày cuối làm đề tổng hợp.
  */
 export async function generatePlan(userId: number, rawSubjectCode: string): Promise<StudyPlan> {
-  const subjectCode = await assertSubject(rawSubjectCode);
+  const subjectCode = rawSubjectCode?.trim().toUpperCase();
   const recs = await getRecommendations(userId, subjectCode);
   if (recs.length === 0) {
     throw new ApiError(400, 'Môn học này chưa có chủ đề nào để lập lộ trình');
