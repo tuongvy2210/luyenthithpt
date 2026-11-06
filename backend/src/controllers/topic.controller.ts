@@ -3,11 +3,37 @@ import asyncHandler from '../utils/asyncHandler';
 import { success } from '../utils/response';
 import * as topicService from '../services/topic.service';
 
-/** GET /api/topics?subject=TOAN (công khai) */
+/** GET /api/topics?subject=TOAN (công khai; hỗ trợ phân trang khi có page/limit) */
 export const getTopics = asyncHandler(async (req: Request, res: Response) => {
   const subject = req.query.subject ? String(req.query.subject) : undefined;
+  const keyword = req.query.keyword ? String(req.query.keyword) : undefined;
   const sortBy = req.query.sortBy ? String(req.query.sortBy) : undefined;
   const sortOrder = req.query.sortOrder ? String(req.query.sortOrder) : undefined;
+
+  // Nếu có truyền page hoặc limit thì trả về định dạng phân trang
+  if (req.query.page !== undefined || req.query.limit !== undefined) {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.max(1, Number(req.query.limit) || 10);
+    const { rows, total } = await topicService.getTopicsPaginated({
+      page,
+      limit,
+      subjectCode: subject,
+      keyword,
+      sortBy,
+      sortOrder,
+    });
+    return success(res, {
+      items: rows,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  }
+
+  // Mặc định không truyền page thì trả về mảng Topic[] đầy đủ để tương thích các nơi khác
   const data = await topicService.getTopics(subject, { sortBy, sortOrder });
   success(res, data);
 });

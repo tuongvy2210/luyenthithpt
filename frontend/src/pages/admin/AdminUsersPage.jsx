@@ -7,16 +7,22 @@ import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
 import SortTh from '../../components/SortTh'
+import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
+import { useDebounce } from '../../utils/useDebounce'
 import Avatar from '../../components/Avatar'
-import { IconEdit, IconLock, IconUnlock, IconTrash } from '../../components/AdminIcons'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Lock, LockOpen, Pencil, Trash2 } from 'lucide-react'
 
 const PAGE_SIZE = 10
 const ROLES = [
-  { value: '', label: 'Tất cả' },
+  { value: '', label: 'Tất cả vai trò' },
   { value: 'STUDENT', label: 'Học sinh' },
   { value: 'ADMIN', label: 'Quản trị' },
+]
+const STATUSES = [
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'true', label: 'Hoạt động' },
+  { value: 'false', label: 'Đã khoá' },
 ]
 const ROLE_LABELS = { STUDENT: 'Học sinh', ADMIN: 'Quản trị' }
 const GENDERS = [
@@ -37,11 +43,15 @@ export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
   const [params, setParams] = useSearchParams()
   const role = params.get('role') || ''
+  const status = params.get('status') || ''
+  const keyword = params.get('keyword') || ''
   const page = Math.max(0, Number(params.get('page')) || 0) // 0-based o URL, API dung 1-based
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [search, setSearch] = useState(keyword)
+  const debouncedSearch = useDebounce(search)
   const [showCreate, setShowCreate] = useState(false)
   const [editingUser, setEditingUser] = useState(null) // null = dong, object = user dang sua
   const [reloadTick, setReloadTick] = useState(0)
@@ -51,22 +61,57 @@ export default function AdminUsersPage() {
   const [deletingId, setDeletingId] = useState(null)
   const [deleteError, setDeleteError] = useState('')
 
+  const { sorted: userRows, sort, toggle } = useSort(data?.items, {
+    fullName: (u) => u.fullName,
+    phone: (u) => u.phone,
+    grade: (u) => u.grade,
+    role: (u) => u.role,
+    isActive: (u) => (u.isActive ? 1 : 0),
+    createdAt: (u) => new Date(u.createdAt).getTime(),
+  })
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError('')
-    userApi.list({ page: page + 1, limit: PAGE_SIZE, role: role || undefined })
+    userApi.list({
+      page: page + 1,
+      limit: PAGE_SIZE,
+      role: role || undefined,
+      isActive: status || undefined,
+      keyword: keyword || undefined,
+      sortBy: sort.key || undefined,
+      sortOrder: sort.key ? sort.dir : undefined,
+    })
       .then((res) => !cancelled && setData(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [role, page, reloadTick])
+  }, [role, status, keyword, page, sort.key, sort.dir, reloadTick])
 
   const update = (changes) => {
-    const next = new URLSearchParams(params)
-    Object.entries(changes).forEach(([k, v]) => (v === '' || v == null ? next.delete(k) : next.set(k, v)))
-    if (!('page' in changes)) next.delete('page')
-    setParams(next)
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      Object.entries(changes).forEach(([k, v]) => (v === '' || v == null ? next.delete(k) : next.set(k, v)))
+      if (!('page' in changes)) next.delete('page')
+      return next
+    }, { replace: true })
+  }
+
+  useEffect(() => {
+    setSearch(keyword)
+  }, [keyword])
+
+  // Tim kiem phia server: dong bo tu khoa (da debounce) len URL
+  useEffect(() => {
+    const kw = debouncedSearch.trim()
+    if (kw !== keyword) update({ keyword: kw })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const resetFilters = () => {
+    setSearch('')
+    setParams(new URLSearchParams(), { replace: true })
   }
 
   const onCreated = () => {
@@ -106,11 +151,6 @@ export default function AdminUsersPage() {
     }
   }
 
-  const { sorted: userRows, sort, toggle } = useSort(data?.items, {
-    name: (u) => u.fullName, phone: (u) => u.phone, grade: (u) => u.grade, role: (u) => u.role,
-    status: (u) => (u.isActive ? 1 : 0), created: (u) => new Date(u.createdAt).getTime(),
-  })
-
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -121,78 +161,82 @@ export default function AdminUsersPage() {
         <button className="btn btn--primary" onClick={() => setShowCreate(true)}>+ Tạo tài khoản</button>
       </div>
 
-      <div className="chip-group" style={{ marginBottom: 16 }}>
-        {ROLES.map((r) => (
-          <button key={r.value} className={`chip ${role === r.value ? 'is-active' : ''}`}
-            onClick={() => update({ role: r.value })}>
-            {r.label}
-          </button>
-        ))}
-      </div>
-
       {error && <div className="alert alert--error">{error}</div>}
       {statusError && <div className="alert alert--error">{statusError}</div>}
 
       <div className="card admin-panel">
-        <table className="table">
-          <thead>
-            <tr>
-              <SortTh label="Người dùng" sortKey="name" sort={sort} onSort={toggle} />
-              <SortTh label="SĐT" sortKey="phone" sort={sort} onSort={toggle} />
-              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
-              <SortTh label="Vai trò" sortKey="role" sort={sort} onSort={toggle} />
-              <SortTh label="Trạng thái" sortKey="status" sort={sort} onSort={toggle} />
-              <SortTh label="Ngày tham gia" sortKey="created" sort={sort} onSort={toggle} />
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && !data ? (
-              <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
-            ) : data?.items.length === 0 ? (
-              <tr><td colSpan={7} className="table__empty">Không có người dùng nào</td></tr>
-            ) : (
-              userRows?.map((u) => {
-                const isSelf = u.id === currentUser?.id
-                return (
-                  <tr key={u.id}>
-                    <td>
-                      <div className="table-user-cell">
-                        <Avatar user={u} size={38} />
-                        <div className="table-user-cell__text">
-                          <strong>{u.fullName}{isSelf && <span className="table-user-cell__me">Bạn</span>}</strong>
-                          <span>{u.email}</span>
+        <TableToolbar
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Tìm theo tên, email, SĐT..."
+          filters={[
+            { key: 'role', label: 'Vai trò', value: role, options: ROLES, onChange: (v) => update({ role: v }) },
+            { key: 'status', label: 'Trạng thái', value: status, options: STATUSES, onChange: (v) => update({ status: v }) },
+          ]}
+          onReset={resetFilters}
+          meta={data ? `${data.pagination.total} người dùng` : null}
+        />
+        <div className="table-responsive">
+          <table className="table">
+            <thead>
+              <tr>
+                <SortTh label="Người dùng" sortKey="fullName" sort={sort} onSort={toggle} />
+                <SortTh label="SĐT" sortKey="phone" sort={sort} onSort={toggle} />
+                <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+                <SortTh label="Vai trò" sortKey="role" sort={sort} onSort={toggle} />
+                <SortTh label="Trạng thái" sortKey="isActive" sort={sort} onSort={toggle} />
+                <SortTh label="Ngày tham gia" sortKey="createdAt" sort={sort} onSort={toggle} />
+                <th className="table__actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && !data ? (
+                <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
+              ) : data?.items.length === 0 ? (
+                <tr><td colSpan={7} className="table__empty">Không có người dùng nào</td></tr>
+              ) : (
+                userRows?.map((u) => {
+                  const isSelf = u.id === currentUser?.id
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div className="table-user-cell">
+                          <Avatar user={u} size={38} />
+                          <div className="table-user-cell__text">
+                            <strong>{u.fullName}{isSelf && <span className="table-user-cell__me">Bạn</span>}</strong>
+                            <span>{u.email}</span>
+                          </div>
                         </div>
-                      </div>
-                    </td>
-                    <td>{u.phone || '—'}</td>
-                    <td>{u.grade || '—'}</td>
-                    <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
-                    <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
-                    <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
-                    <td className="table__actions">
-                      <button className="icon-btn" title="Sửa thông tin" aria-label="Sửa thông tin"
-                        onClick={() => setEditingUser(u)}>
-                        <IconEdit />
-                      </button>
-                      <button className="icon-btn" disabled={isSelf || statusTogglingId === u.id}
-                        title={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
-                        aria-label={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
-                        onClick={() => onToggleStatus(u)}>
-                        {u.isActive ? <IconLock /> : <IconUnlock />}
-                      </button>
-                      <button className="icon-btn icon-btn--danger" disabled={isSelf} title="Xoá người dùng"
-                        aria-label="Xoá người dùng"
-                        onClick={() => { setConfirmDeleteUser(u); setDeleteError('') }}>
-                        <IconTrash />
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
+                      </td>
+                      <td>{u.phone || '—'}</td>
+                      <td>{u.grade || '—'}</td>
+                      <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                      <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
+                      <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                      <td className="table__actions">
+                        <button className="icon-btn" title="Sửa thông tin" aria-label="Sửa thông tin"
+                          onClick={() => setEditingUser(u)}>
+                          <Pencil size={15} />
+                        </button>
+                        <button className="icon-btn" disabled={isSelf || statusTogglingId === u.id}
+                          title={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
+                          aria-label={u.isActive ? 'Khoá tài khoản' : 'Mở khoá tài khoản'}
+                          onClick={() => onToggleStatus(u)}>
+                          {u.isActive ? <Lock size={15} /> : <LockOpen size={15} />}
+                        </button>
+                        <button className="icon-btn icon-btn--danger" disabled={isSelf} title="Xoá người dùng"
+                          aria-label="Xoá người dùng"
+                          onClick={() => { setConfirmDeleteUser(u); setDeleteError('') }}>
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {data && (

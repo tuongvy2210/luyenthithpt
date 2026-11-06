@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { examApi } from '../api/examApi'
 import SubjectIcon from '../components/SubjectIcon'
+import { subjectImage } from '../utils/subjectVisuals'
 import { Zap, ListChecks, Target, ArrowRight, ChartColumn, Compass } from 'lucide-react'
 
 const STEPS = [
@@ -19,14 +20,14 @@ export default function HomePage() {
   const heroRef = useRef(null)
 
   useEffect(() => {
-    examApi.subjects().then(setSubjects).catch(() => {})
+    examApi.subjects().then(setSubjects).catch(() => { })
     // Khong co san API tong hop, nen tu tinh tu danh sach de that (toi da 200 de, du dung thuc te)
     examApi.exams({ size: 200 }).then((res) => {
       setStats({
         totalExams: res.totalItems,
         totalQuestions: res.items.reduce((sum, e) => sum + e.questionCount, 0),
       })
-    }).catch(() => {})
+    }).catch(() => { })
   }, [])
 
   // Hieu ung "den pin" o nen hoa tiet cham: cham gan con tro sang len (kieu fervid.vn)
@@ -39,7 +40,7 @@ export default function HomePage() {
   }
 
   return (
-    <>
+    <div className="home-page">
       <section className="hero" ref={heroRef} onMouseMove={onHeroMouseMove}>
         <div className="container hero__inner">
           {isAuthenticated && <p className="hero__greeting">Xin chào, {user.fullName}!</p>}
@@ -92,14 +93,30 @@ export default function HomePage() {
           <p>Chọn môn bạn muốn luyện, đề được cập nhật liên tục.</p>
         </div>
         <div className="subject-grid">
-          {subjects.map((s) => (
-            <Link key={s.code} to={`/exams?subject=${s.code}`} className="subject-card">
-              {s.hot && <span className="subject-card__hot">HOT</span>}
-              <SubjectIcon code={s.code} className="subject-art--tile" />
-              <strong>{s.name}</strong>
-              <span className="subject-card__count">{s.examCount} đề thi</span>
-            </Link>
-          ))}
+          {subjects.map((s) => {
+            const imgSrc = subjectImage(s.code, s.name)
+            return (
+              <Link key={s.code} to={`/exams?subject=${s.code}`} className="subject-card">
+                {s.hot && <span className="subject-card__hot">HOT</span>}
+                <div className="subject-card__media">
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={s.name}
+                      className="subject-card__img"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <SubjectIcon code={s.code} className="subject-art--tile" />
+                  )}
+                </div>
+                <div className="subject-card__body">
+                  <strong className="subject-card__name">{s.name}</strong>
+                  <span className="subject-card__count">{s.examCount} đề thi</span>
+                </div>
+              </Link>
+            )
+          })}
         </div>
         <div className="section-more">
           <Link to="/exams" className="btn btn--ghost btn--lg">Xem tất cả đề thi <ArrowRight size={16} className="ico" /></Link>
@@ -151,6 +168,6 @@ export default function HomePage() {
           </div>
         </section>
       )}
-    </>
+    </div>
   )
 }

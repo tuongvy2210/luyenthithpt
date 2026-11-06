@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
+import ScrollToTopButton from './components/ScrollToTopButton'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
 import AdminRoute from './components/AdminRoute'
@@ -27,6 +28,7 @@ import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
 import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
 import AdminTopicsPage from './pages/admin/AdminTopicsPage'
+import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 import GoogleCallbackPage from './pages/GoogleCallbackPage'
 import { AboutPage, PrivacyPage, TermsPage, ContactPage } from './pages/InfoPages'
 
@@ -42,6 +44,7 @@ export default function App() {
   const isAdminArea = location.pathname.startsWith('/admin')
   const hideSiteChrome = isTakingExam || isAdminArea
   const isAuthRoute = AUTH_PATHS.includes(location.pathname)
+  const isHomePage = location.pathname === '/' || isAuthRoute
 
   // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh.
   // Dieu huong bang effect (khong return som o day) de khong lam mat trang (header/nen) khi chuyen huong,
@@ -51,7 +54,7 @@ export default function App() {
   }, [isAdmin, isAdminArea, navigate])
 
   return (
-    <div className="app">
+    <div className={`app ${isHomePage ? 'app--home' : ''}`}>
       {!hideSiteChrome && <Header />}
       <main className="main">
         <Routes location={isAuthRoute ? { pathname: '/' } : location}>
@@ -78,6 +81,7 @@ export default function App() {
               <Route path="exams" element={<AdminExamsPage />} />
               <Route path="subjects" element={<AdminSubjectsPage />} />
               <Route path="topics" element={<AdminTopicsPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -97,6 +101,7 @@ export default function App() {
         </Routes>
       )}
       {!hideSiteChrome && <Footer />}
+      {!isTakingExam && <ScrollToTopButton />}
     </div>
   )
 }

@@ -26,7 +26,7 @@ export const examApi = {
 // Dung cho khu vuc quan tri (Quan ly de thi / Quan ly mon hoc): BE da co day du API
 // tao/sua/xoa mon hoc va de thi + nhap cau hoi tu Excel (nguoi dung role ADMIN).
 export const examAdminApi = {
-  subjects: () => client.get('/api/subjects').then((r) => r.data),
+  subjects: (params) => client.get('/api/subjects', { params }).then((r) => r.data),
   exams: (params) => client.get('/api/exams', { params }).then((r) => r.data),
   adminStats: () => client.get('/api/admin/stats').then((r) => r.data),
 

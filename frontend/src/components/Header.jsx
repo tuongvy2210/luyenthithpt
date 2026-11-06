@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, LayoutDashboard, LogOut, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Avatar from './Avatar'
 
@@ -9,7 +10,17 @@ export default function Header() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const menuRef = useRef(null)
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 10)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     const onClickOutside = (e) => {
@@ -31,11 +42,14 @@ export default function Header() {
   }
 
   return (
-    <header className="header">
+    <header className={`header ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="container header__inner">
-        <Link to="/" className="logo">
-          <span className="logo__mark">BEST</span>
-          <span className="logo__text">THPT</span>
+        <Link to="/" className="logo" aria-label="ÔnThi THPT">
+          <img
+            src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
+            alt="ÔnThi THPT"
+            className="logo__img"
+          />
         </Link>
 
         <nav className={`nav ${navOpen ? 'is-open' : ''}`}>
@@ -58,27 +72,41 @@ export default function Header() {
 
         {isAuthenticated ? (
           <div className="user-menu" ref={menuRef}>
-            <button className="user-menu__trigger" onClick={() => setMenuOpen((o) => !o)}>
-              <Avatar user={user} size={36} />
-              <span className="user-menu__name">{user.fullName}</span>
-              <span className="user-menu__caret">▾</span>
+            <button
+              type="button"
+              className="user-menu__trigger"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              title={user?.fullName || 'Tài khoản cá nhân'}
+              aria-label="Tài khoản cá nhân"
+            >
+              <Avatar user={user} size={34} />
+              <span className="user-menu__name">{user?.fullName || 'Học sinh'}</span>
+              <ChevronDown size={14} className={`user-menu__caret ${menuOpen ? 'is-open' : ''}`} />
             </button>
             {menuOpen && (
               <div className="user-menu__dropdown">
                 <div className="user-menu__info">
-                  <strong>{user.fullName}</strong>
-                  <span>{user.email}</span>
+                  <strong>{user?.fullName || 'Người dùng'}</strong>
+                  <span>{user?.email}</span>
                 </div>
                 <Link to="/profile" className="user-menu__item" onClick={() => setMenuOpen(false)}>
-                  Hồ sơ cá nhân
+                  <User size={15} />
+                  <span>Hồ sơ cá nhân</span>
                 </Link>
                 {isAdmin && (
                   <Link to="/admin" className="user-menu__item" onClick={() => setMenuOpen(false)}>
-                    Trang quản trị
+                    <LayoutDashboard size={15} />
+                    <span>Trang quản trị</span>
                   </Link>
                 )}
-                <button className="user-menu__item user-menu__item--danger" onClick={handleLogout}>
-                  Đăng xuất
+                <button
+                  type="button"
+                  className="user-menu__item user-menu__item--danger"
+                  onClick={handleLogout}
+                >
+                  <LogOut size={15} />
+                  <span>Đăng xuất</span>
                 </button>
               </div>
             )}

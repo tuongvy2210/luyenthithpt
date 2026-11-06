@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { userApi } from '../api/authApi'
 import { getErrorMessage, getFieldErrors } from '../api/client'
 import Avatar from '../components/Avatar'
+import CustomSelect from '../components/CustomSelect'
 import { Eye, EyeOff } from 'lucide-react'
 
 const TARGET_EXAMS = [
@@ -11,6 +12,18 @@ const TARGET_EXAMS = [
   { value: 'DGNL_HCM', label: 'ĐGNL ĐHQG TP.HCM' },
   { value: 'DGNL_HN', label: 'ĐGNL ĐHQG Hà Nội' },
   { value: 'DGTD_BK', label: 'ĐGTD ĐH Bách khoa Hà Nội' },
+]
+
+const GENDERS = [
+  { value: 'MALE', label: 'Nam' },
+  { value: 'FEMALE', label: 'Nữ' },
+  { value: 'OTHER', label: 'Khác' },
+]
+
+const GRADES = [
+  { value: '10', label: 'Lớp 10' },
+  { value: '11', label: 'Lớp 11' },
+  { value: '12', label: 'Lớp 12' },
 ]
 
 // 34 tinh/thanh pho sau sap nhap 2025
@@ -132,9 +145,26 @@ function ProfileForm({ user, onSaved }) {
   const [message, setMessage] = useState(null)
   const [saving, setSaving] = useState(false)
 
+  // Đồng bộ form khi dữ liệu user từ props thay đổi
+  useEffect(() => {
+    setForm(toForm(user))
+  }, [user])
+
+  // Kiểm tra dữ liệu có bị thay đổi so với dữ liệu gốc không
+  const isDirty = useMemo(() => {
+    const original = toForm(user)
+    return Object.keys(original).some((k) => String(form[k] ?? '') !== String(original[k] ?? ''))
+  }, [form, user])
+
   const onChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value })
     setErrors({ ...errors, [e.target.name]: undefined })
+    setMessage(null)
+  }
+
+  const handleReset = () => {
+    setForm(toForm(user))
+    setErrors({})
     setMessage(null)
   }
 
@@ -202,21 +232,27 @@ function ProfileForm({ user, onSaved }) {
       <div className="form-row">
         <div className="form-group">
           <label htmlFor="gender">Giới tính</label>
-          <select id="gender" name="gender" className="input" value={form.gender} onChange={onChange}>
-            <option value="">-- Chọn --</option>
-            <option value="MALE">Nam</option>
-            <option value="FEMALE">Nữ</option>
-            <option value="OTHER">Khác</option>
-          </select>
+          <CustomSelect
+            id="gender"
+            name="gender"
+            value={form.gender}
+            options={GENDERS}
+            placeholder="-- Chọn giới tính --"
+            onChange={onChange}
+            clearable
+          />
         </div>
         <div className="form-group">
           <label htmlFor="grade">Lớp</label>
-          <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
-            <option value="">-- Chọn --</option>
-            <option value="10">Lớp 10</option>
-            <option value="11">Lớp 11</option>
-            <option value="12">Lớp 12</option>
-          </select>
+          <CustomSelect
+            id="grade"
+            name="grade"
+            value={form.grade}
+            options={GRADES}
+            placeholder="-- Chọn lớp --"
+            onChange={onChange}
+            clearable
+          />
         </div>
       </div>
 
@@ -224,37 +260,44 @@ function ProfileForm({ user, onSaved }) {
         <div className="form-group">
           <label htmlFor="school">Trường THPT</label>
           <input id="school" name="school" className={cls('school')} value={form.school}
-            onChange={onChange} placeholder="VD: THPT Nguyễn Thị Minh Khai" />
+            onChange={onChange} placeholder="THPT Nguyễn Thị Minh Khai" />
           {err('school')}
         </div>
         <div className="form-group">
           <label htmlFor="province">Tỉnh / Thành phố</label>
-          <input id="province" name="province" list="provinces" className="input"
-            value={form.province} onChange={onChange} placeholder="Chọn hoặc nhập" />
-          <datalist id="provinces">
-            {PROVINCES.map((p) => <option key={p} value={p} />)}
-          </datalist>
+          <CustomSelect
+            id="province"
+            name="province"
+            value={form.province}
+            options={PROVINCES}
+            placeholder="-- Chọn Tỉnh / Thành phố --"
+            onChange={onChange}
+            searchable
+            clearable
+          />
         </div>
       </div>
 
       <div className="form-group">
-        <label>Mục tiêu thi</label>
-        <div className="chip-group">
-          {TARGET_EXAMS.map((t) => (
-            <label key={t.value} className={`chip ${form.targetExam === t.value ? 'is-active' : ''}`}>
-              <input type="radio" name="targetExam" value={t.value}
-                checked={form.targetExam === t.value} onChange={onChange} hidden />
-              {t.label}
-            </label>
-          ))}
-        </div>
+        <label htmlFor="targetExam">Mục tiêu thi</label>
+        <CustomSelect
+          id="targetExam"
+          name="targetExam"
+          value={form.targetExam}
+          options={TARGET_EXAMS}
+          placeholder="-- Chọn mục tiêu thi --"
+          onChange={onChange}
+          clearable
+        />
       </div>
 
       <div className="form-actions">
-        <button type="button" className="btn btn--ghost" onClick={() => { setForm(toForm(user)); setErrors({}) }}>
-          Hủy thay đổi
-        </button>
-        <button type="submit" className="btn btn--primary" disabled={saving}>
+        {isDirty && (
+          <button type="button" className="btn btn--ghost" onClick={handleReset}>
+            Hủy thay đổi
+          </button>
+        )}
+        <button type="submit" className="btn btn--primary" disabled={!isDirty || saving}>
           {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>
       </div>

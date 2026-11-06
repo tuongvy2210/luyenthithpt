@@ -8,7 +8,7 @@ import RecommendationSection from '../components/RecommendationSection'
 import ProgressSection from '../components/ProgressSection'
 import { ChartColumn, TriangleAlert, CircleCheck, Target, ArrowRight, Library, Zap } from 'lucide-react'
 
-const LEVEL_COLOR = { WEAK: 'var(--primary)', DEVELOPING: '#f59e0b', STRONG: 'var(--success)' }
+const LEVEL_COLOR = { WEAK: 'var(--danger)', DEVELOPING: '#f59e0b', STRONG: 'var(--success)' }
 const LEVEL_TAG = { WEAK: 'tag--danger', DEVELOPING: 'tag--warning', STRONG: 'tag--success' }
 // Luyện riêng một chủ đề: mức độ khó và số câu đề xuất theo mức thành thạo
 const PRACTICE_PRESET = { WEAK: ['EASY', 20], DEVELOPING: ['MEDIUM', 15], STRONG: ['HARD', 10] }
