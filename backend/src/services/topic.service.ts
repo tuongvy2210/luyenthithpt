@@ -6,6 +6,10 @@ export async function getTopics(subjectCode?: string, sort?: { sortBy?: string; 
   return topicModel.findAll(subjectCode, sort?.sortBy, sort?.sortOrder);
 }
 
+export async function getTopicsPaginated(options: topicModel.TopicListOptions) {
+  return topicModel.listPaginated(options);
+}
+
 export async function createTopic(data: { subjectCode: string; name: string }) {
   const subjectCode = data.subjectCode?.trim().toUpperCase();
   const name = data.name?.trim();

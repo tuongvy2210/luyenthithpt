@@ -5,10 +5,13 @@ export default function Footer() {
     <footer className="footer">
       <div className="container footer__inner">
         <div>
-          <div className="logo logo--light">
-            <span className="logo__mark">BEST</span>
-            <span className="logo__text">THPT</span>
-          </div>
+          <Link to="/" className="logo logo--light" aria-label="ÔnThi THPT">
+            <img
+              src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
+              alt="ÔnThi THPT"
+              className="logo__img"
+            />
+          </Link>
           <p className="footer__desc">Nền tảng luyện thi tốt nghiệp THPT và ĐGNL miễn phí.</p>
         </div>
         <ul className="footer__links">

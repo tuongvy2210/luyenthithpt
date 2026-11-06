@@ -1,75 +1,113 @@
 import { useEffect, useState } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import {
+  ResponsiveContainer,
+  LineChart as RechartsLineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts'
 import { analyticsApi } from '../api/analyticsApi'
 
-// Khung biểu đồ (viewBox) — SVG co giãn theo chiều rộng khung chứa
-const W = 640
-const H = 240
-const PAD = { top: 16, right: 20, bottom: 32, left: 40 }
-const PLOT_W = W - PAD.left - PAD.right
-const PLOT_H = H - PAD.top - PAD.bottom
-
 const formatDay = (iso) => {
-  const [, m, d] = iso.split('-')
-  return `${d}/${m}`
+  if (!iso) return ''
+  const parts = iso.split('-')
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}`
+  return iso
+}
+
+function ChartTooltip({ active, payload }) {
+  if (!active || !payload || !payload.length) return null
+  const data = payload[0]?.payload
+  if (!data) return null
+
+  return (
+    <div className="prog-tooltip is-recharts">
+      <div className="prog-tooltip__date">{formatDay(data.date)}</div>
+      <div className="prog-tooltip__item prog-tooltip__item--primary">
+        <span className="prog-tooltip__dot" />
+        <span>Mức tích lũy:</span>
+        <b>{data.cumulativeAccuracy}%</b>
+      </div>
+      <div className="prog-tooltip__item prog-tooltip__item--muted">
+        <span className="prog-tooltip__dot" />
+        <span>Trong ngày:</span>
+        <b>{data.accuracy}%</b>
+        {data.answered > 0 && (
+          <small>({data.correct}/{data.answered} câu)</small>
+        )}
+      </div>
+    </div>
+  )
 }
 
 function LineChart({ daily }) {
-  const [hover, setHover] = useState(null)
-  const x = (i) => PAD.left + (daily.length === 1 ? PLOT_W / 2 : (i / (daily.length - 1)) * PLOT_W)
-  const y = (v) => PAD.top + PLOT_H - (v / 100) * PLOT_H
-  const path = (key) => daily.map((d, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`).join(' ')
-
-  const onMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const px = ((e.clientX - rect.left) / rect.width) * W
-    let best = 0
-    daily.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i })
-    setHover(best)
-  }
-
-  const active = hover !== null ? daily[hover] : null
-  const tickEvery = Math.max(1, Math.ceil(daily.length / 6))
-
   return (
     <div className="prog-chart">
       <div className="prog-legend">
         <span><i className="prog-legend__line prog-legend__line--primary" />Mức thành thạo tích lũy</span>
         <span><i className="prog-legend__line prog-legend__line--muted" />Kết quả trong ngày</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Biểu đồ tiến bộ theo ngày"
-        onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-        {[0, 25, 50, 75, 100].map((v) => (
-          <g key={v}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="prog-grid" />
-            <text x={PAD.left - 8} y={y(v) + 4} textAnchor="end" className="prog-axis">{v}%</text>
-          </g>
-        ))}
-        {daily.map((d, i) => (i % tickEvery === 0 || i === daily.length - 1) && (
-          <text key={d.date} x={x(i)} y={H - 10} textAnchor="middle" className="prog-axis">{formatDay(d.date)}</text>
-        ))}
 
-        <path d={path('accuracy')} className="prog-line prog-line--muted" />
-        <path d={path('cumulativeAccuracy')} className="prog-line prog-line--primary" />
-        {daily.map((d, i) => (
-          <g key={d.date}>
-            <circle cx={x(i)} cy={y(d.accuracy)} r="4" className="prog-dot prog-dot--muted" />
-            <circle cx={x(i)} cy={y(d.cumulativeAccuracy)} r="5" className="prog-dot prog-dot--primary" />
-          </g>
-        ))}
-
-        {active && (
-          <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + PLOT_H} className="prog-cursor" />
-        )}
-      </svg>
-
-      {active && (
-        <div className="prog-tooltip" style={{ left: `${(x(hover) / W) * 100}%` }}>
-          <strong>{formatDay(active.date)}</strong>
-          <span>Tích lũy: <b>{active.cumulativeAccuracy}%</b></span>
-          <span>Trong ngày: <b>{active.accuracy}%</b> ({active.correct}/{active.answered} câu)</span>
-        </div>
-      )}
+      <div className="prog-chart__canvas">
+        <ResponsiveContainer width="100%" height={260}>
+          <RechartsLineChart
+            data={daily}
+            margin={{ top: 16, right: 16, bottom: 8, left: -10 }}
+          >
+            <CartesianGrid
+              strokeDasharray="4 4"
+              stroke="#e2e8f0"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="date"
+              tickFormatter={formatDay}
+              tick={{ fill: '#64748b', fontSize: 12, fontWeight: 500 }}
+              axisLine={{ stroke: '#cbd5e1' }}
+              tickLine={false}
+              dy={6}
+            />
+            <YAxis
+              domain={[0, 100]}
+              ticks={[0, 25, 50, 75, 100]}
+              tickFormatter={(v) => `${v}%`}
+              tick={{ fill: '#64748b', fontSize: 12, fontWeight: 500 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              content={<ChartTooltip />}
+              cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3' }}
+            />
+            <Line
+              type="monotone"
+              dataKey="accuracy"
+              name="Kết quả trong ngày"
+              stroke="#94a3b8"
+              strokeWidth={2}
+              strokeDasharray="5 5"
+              dot={{ r: 4, fill: '#94a3b8', stroke: '#ffffff', strokeWidth: 2 }}
+              activeDot={{ r: 6, fill: '#64748b', stroke: '#ffffff', strokeWidth: 2 }}
+              isAnimationActive={true}
+              animationDuration={600}
+            />
+            <Line
+              type="monotone"
+              dataKey="cumulativeAccuracy"
+              name="Mức thành thạo tích lũy"
+              stroke="var(--primary, #1d4ed8)"
+              strokeWidth={2.8}
+              dot={{ r: 4.5, fill: 'var(--primary, #1d4ed8)', stroke: '#ffffff', strokeWidth: 2 }}
+              activeDot={{ r: 6.5, fill: 'var(--primary, #1d4ed8)', stroke: '#ffffff', strokeWidth: 2 }}
+              isAnimationActive={true}
+              animationDuration={800}
+            />
+          </RechartsLineChart>
+        </ResponsiveContainer>
+      </div>
 
       <table className="sr-only">
         <caption>Tiến bộ theo ngày</caption>

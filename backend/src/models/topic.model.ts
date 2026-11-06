@@ -44,6 +44,50 @@ export async function findAll(subjectCode?: string, sortBy?: string, sortOrder?:
   return rows.map(toTopic);
 }
 
+export interface TopicListOptions {
+  page?: number;
+  limit?: number;
+  subjectCode?: string;
+  keyword?: string;
+  sortBy?: string;
+  sortOrder?: string;
+}
+
+/** Phân trang danh sách chủ đề theo API cho trang quản trị */
+export async function listPaginated(options: TopicListOptions): Promise<{ rows: Topic[]; total: number }> {
+  const { page = 1, limit = 10, subjectCode, keyword, sortBy, sortOrder } = options;
+  const whereClauses: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (subjectCode && subjectCode.trim()) {
+    whereClauses.push('subject_code = ?');
+    params.push(subjectCode.trim().toUpperCase());
+  }
+
+  if (keyword && keyword.trim()) {
+    whereClauses.push('(name LIKE ? OR subject_code LIKE ?)');
+    const kw = `%${keyword.trim()}%`;
+    params.push(kw, kw);
+  }
+
+  const whereSql = whereClauses.length > 0 ? ` WHERE ${whereClauses.join(' AND ')}` : '';
+
+  // Đếm tổng số bản ghi
+  const countSql = `SELECT COUNT(*) as total FROM topics${whereSql}`;
+  const [countRows] = await pool.query<RowDataPacket[]>(countSql, params);
+  const total = Number(countRows[0]?.total || 0);
+
+  // Sắp xếp
+  const sortCol = (sortBy && TOPIC_SORT_MAP[sortBy]) ? TOPIC_SORT_MAP[sortBy] : (subjectCode ? 'name' : 'subject_code');
+  const sortDir = (sortOrder && String(sortOrder).toUpperCase() === 'DESC') ? 'DESC' : 'ASC';
+
+  const offset = Math.max(0, (page - 1) * limit);
+  const dataSql = `SELECT id, subject_code, name, created_at FROM topics${whereSql} ORDER BY ${sortCol} ${sortDir}, id ASC LIMIT ? OFFSET ?`;
+  const [rows] = await pool.query<TopicRow[]>(dataSql, [...params, limit, offset]);
+
+  return { rows: rows.map(toTopic), total };
+}
+
 export async function findById(id: number): Promise<Topic | null> {
   const [rows] = await pool.query<TopicRow[]>(
     'SELECT id, subject_code, name FROM topics WHERE id = ? LIMIT 1',

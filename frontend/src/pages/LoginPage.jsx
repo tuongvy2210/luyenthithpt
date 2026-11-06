@@ -130,8 +130,11 @@ export function AuthAside() {
   return (
     <div className="auth-card__aside">
       <div className="logo logo--light logo--lg">
-        <span className="logo__mark">DOL</span>
-        <span className="logo__text">THPT</span>
+        <img
+          src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
+          alt="ÔnThi THPT"
+          className="logo__img"
+        />
       </div>
       <h2>Luyện thi tốt nghiệp THPT và ĐGNL miễn phí</h2>
       <ul className="auth-benefits">

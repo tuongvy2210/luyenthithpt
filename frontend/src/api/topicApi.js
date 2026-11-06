@@ -4,7 +4,12 @@
 import client from './client'
 
 export const topicApi = {
-  list: (subjectCode) => client.get('/api/topics', { params: { subject: subjectCode } }).then((r) => r.data),
+  list: (subjectOrParams, extraParams) => {
+    const params = typeof subjectOrParams === 'object' && subjectOrParams !== null
+      ? subjectOrParams
+      : { subject: subjectOrParams, ...extraParams }
+    return client.get('/api/topics', { params }).then((r) => r.data)
+  },
   create: (data) => client.post('/api/topics', data).then((r) => r.data),
   update: (id, data) => client.put(`/api/topics/${id}`, data).then((r) => r.data),
   delete: (id) => client.delete(`/api/topics/${id}`).then((r) => r.data),

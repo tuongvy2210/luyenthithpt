@@ -5,19 +5,33 @@ import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
 import SortTh from '../../components/SortTh'
+import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
+import { useDebounce } from '../../utils/useDebounce'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
 import QuestionImageManagerModal from '../../components/QuestionImageManagerModal'
 import ExamQuestionsEditor from '../../components/ExamQuestionsEditor'
-import { FileSpreadsheet, Image as ImageIcon, Pencil, Trash2 } from 'lucide-react'
+import { FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react'
 
 const PAGE_SIZE = 10
+const GRADE_OPTIONS = [
+  { value: '', label: 'Tất cả lớp' },
+  { value: '10', label: 'Lớp 10' },
+  { value: '11', label: 'Lớp 11' },
+  { value: '12', label: 'Lớp 12' },
+]
+const TYPE_OPTIONS = [
+  { value: '', label: 'Tất cả loại đề' },
+  ...Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+]
 
 export default function AdminExamsPage() {
   const [params, setParams] = useSearchParams()
   const subject = params.get('subject') || ''
+  const grade = params.get('grade') || ''
+  const examType = params.get('examType') || ''
   const keyword = params.get('keyword') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
 
@@ -26,6 +40,7 @@ export default function AdminExamsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState(keyword)
+  const debouncedSearch = useDebounce(search)
   const [reloadTick, setReloadTick] = useState(0)
   const [editingExam, setEditingExam] = useState(null) // null = dong, {} = tao moi, object = sua
   const [deletingId, setDeletingId] = useState(null)
@@ -34,31 +49,61 @@ export default function AdminExamsPage() {
   const [importingExam, setImportingExam] = useState(null) // null = dong, object = de dang nhap cau hoi
   const [managingQuestionsExam, setManagingQuestionsExam] = useState(null) // null = dong, object = de dang quan ly cau hoi va anh
 
+  const { sorted: examRows, sort, toggle } = useSort(data?.items, {
+    title: (e) => e.title,
+    subjectName: (e) => e.subjectName,
+    grade: (e) => e.grade,
+    examType: (e) => EXAM_TYPE_LABELS[e.examType],
+    durationMinutes: (e) => e.durationMinutes,
+    attemptCount: (e) => e.attemptCount,
+  })
+
   useEffect(() => {
-    examAdminApi.subjects().then(setSubjects).catch(() => {})
+    examAdminApi.subjects().then(setSubjects).catch(() => { })
   }, [])
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError('')
-    examAdminApi.exams({ subject, keyword, page, size: PAGE_SIZE })
+    examAdminApi.exams({
+      subject: subject || undefined,
+      grade: grade || undefined,
+      examType: examType || undefined,
+      keyword: keyword || undefined,
+      sortBy: sort.key || undefined,
+      sortOrder: sort.key ? sort.dir : undefined,
+      page,
+      size: PAGE_SIZE,
+    })
       .then((res) => !cancelled && setData(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [subject, keyword, page, reloadTick])
+  }, [subject, grade, examType, keyword, page, sort.key, sort.dir, reloadTick])
 
   const update = (changes) => {
-    const next = new URLSearchParams(params)
-    Object.entries(changes).forEach(([k, v]) => (v === '' || v == null ? next.delete(k) : next.set(k, v)))
-    if (!('page' in changes)) next.delete('page')
-    setParams(next)
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      Object.entries(changes).forEach(([k, v]) => (v === '' || v == null ? next.delete(k) : next.set(k, v)))
+      if (!('page' in changes)) next.delete('page')
+      return next
+    }, { replace: true })
   }
 
-  const onSearch = (e) => {
-    e.preventDefault()
-    update({ keyword: search.trim() })
+  useEffect(() => {
+    setSearch(keyword)
+  }, [keyword])
+
+  useEffect(() => {
+    const kw = debouncedSearch.trim()
+    if (kw !== keyword) update({ keyword: kw })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const resetFilters = () => {
+    setSearch('')
+    setParams(new URLSearchParams(), { replace: true })
   }
 
   const onSaved = () => {
@@ -80,11 +125,6 @@ export default function AdminExamsPage() {
     }
   }
 
-  const { sorted: examRows, sort, toggle } = useSort(data?.items, {
-    title: (e) => e.title, subject: (e) => e.subjectName, grade: (e) => e.grade, type: (e) => EXAM_TYPE_LABELS[e.examType],
-    duration: (e) => e.durationMinutes, attempts: (e) => e.attemptCount,
-  })
-
   return (
     <div className="admin-page">
       <div className="admin-page__head">
@@ -92,102 +132,118 @@ export default function AdminExamsPage() {
           <h1 className="page-title">Quản lý đề thi</h1>
           <p className="page-subtitle">Tạo, chỉnh sửa và nhập câu hỏi cho các đề thi trong kho đề.</p>
         </div>
-        <button className="btn btn--primary" onClick={() => setEditingExam({})}>+ Thêm đề thi mới</button>
-      </div>
-
-      <form className="search-bar" onSubmit={onSearch}>
-        <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
-          onChange={(e) => setSearch(e.target.value)} />
-        <button type="submit" className="btn btn--primary">Tìm kiếm</button>
-      </form>
-
-      <div className="chip-group" style={{ margin: '16px 0' }}>
-        <button className={`chip ${!subject ? 'is-active' : ''}`} onClick={() => update({ subject: '' })}>Tất cả môn</button>
-        {subjects.map((s) => (
-          <button key={s.code} className={`chip ${subject === s.code ? 'is-active' : ''}`}
-            onClick={() => update({ subject: s.code })}>
-            {s.name}
-          </button>
-        ))}
+        <button className="btn btn--primary" onClick={() => setEditingExam({})}><Plus size={15} />Thêm đề thi mới</button>
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="card admin-panel">
-        <table className="table table--fixed">
-          <colgroup>
-            <col style={{ width: '34%' }} />
-            <col style={{ width: '11%' }} />
-            <col style={{ width: '8%' }} />
-            <col style={{ width: '13%' }} />
-            <col style={{ width: '10%' }} />
-            <col style={{ width: '9%' }} />
-            <col style={{ width: '15%' }} />
-          </colgroup>
-          <thead>
-            <tr>
-              <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
-              <SortTh label="Môn" sortKey="subject" sort={sort} onSort={toggle} />
-              <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
-              <SortTh label="Loại đề" sortKey="type" sort={sort} onSort={toggle} />
-              <SortTh label="Thời lượng" sortKey="duration" sort={sort} onSort={toggle} />
-              <SortTh label="Lượt làm" sortKey="attempts" sort={sort} onSort={toggle} />
-              <th style={{ textAlign: 'right' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && !data ? (
-              <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
-            ) : data?.items.length === 0 ? (
-              <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
-            ) : (
-              examRows?.map((e) => (
-                <tr key={e.id}>
-                  <td className="table__title-cell">{e.title}</td>
-                  <td><span className="tag tag--primary">{e.subjectName}</span></td>
-                  <td>Lớp {e.grade}</td>
-                  <td>{EXAM_TYPE_LABELS[e.examType]}</td>
-                  <td>{e.durationMinutes} phút</td>
-                  <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
-                  <td className="table__actions">
-                    <button
-                      className="icon-btn icon-btn--image"
-                      onClick={() => setManagingQuestionsExam(e)}
-                      title="Quản lý hình ảnh câu hỏi"
-                      aria-label="Quản lý hình ảnh câu hỏi"
-                    >
-                      <ImageIcon size={15} />
-                    </button>
-                    <button
-                      className="icon-btn icon-btn--excel"
-                      onClick={() => setImportingExam(e)}
-                      title="Nhập câu hỏi từ file Excel"
-                      aria-label="Nhập câu hỏi từ file Excel"
-                    >
-                      <FileSpreadsheet size={15} />
-                    </button>
-                    <button
-                      className="icon-btn"
-                      onClick={() => setEditingExam(e)}
-                      title="Chỉnh sửa thông tin đề thi"
-                      aria-label="Chỉnh sửa thông tin đề thi"
-                    >
-                      <Pencil size={15} />
-                    </button>
-                    <button
-                      className="icon-btn icon-btn--danger"
-                      onClick={() => { setConfirmDeleteExam(e); setDeleteError('') }}
-                      title="Xoá đề thi"
-                      aria-label="Xoá đề thi"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+        <TableToolbar
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Tìm đề thi theo tên..."
+          filters={[
+            {
+              key: 'subject',
+              label: 'Môn học',
+              value: subject,
+              options: [{ value: '', label: 'Tất cả môn' }, ...subjects.map((s) => ({ value: s.code, label: s.name }))],
+              onChange: (v) => update({ subject: v }),
+            },
+            {
+              key: 'grade',
+              label: 'Lớp',
+              value: grade,
+              options: GRADE_OPTIONS,
+              onChange: (v) => update({ grade: v }),
+            },
+            {
+              key: 'examType',
+              label: 'Loại đề',
+              value: examType,
+              options: TYPE_OPTIONS,
+              onChange: (v) => update({ examType: v }),
+            },
+          ]}
+          onReset={resetFilters}
+          meta={data ? `${data.totalItems} đề thi` : null}
+        />
+        <div className="table-responsive">
+          <table className="table table--fixed">
+            <colgroup>
+              <col style={{ width: '34%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '15%' }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
+                <SortTh label="Môn" sortKey="subjectName" sort={sort} onSort={toggle} />
+                <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
+                <SortTh label="Loại đề" sortKey="examType" sort={sort} onSort={toggle} />
+                <SortTh label="Thời lượng" sortKey="durationMinutes" sort={sort} onSort={toggle} />
+                <SortTh label="Lượt làm" sortKey="attemptCount" sort={sort} onSort={toggle} />
+                <th className="table__actions">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && !data ? (
+                <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
+              ) : data?.items.length === 0 ? (
+                <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
+              ) : (
+                examRows?.map((e) => (
+                  <tr key={e.id}>
+                    <td className="table__title-cell">{e.title}</td>
+                    <td><span className="tag tag--primary">{e.subjectName}</span></td>
+                    <td>Lớp {e.grade}</td>
+                    <td>{EXAM_TYPE_LABELS[e.examType]}</td>
+                    <td>{e.durationMinutes} phút</td>
+                    <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
+                    <td className="table__actions">
+                      <button
+                        className="icon-btn icon-btn--image"
+                        onClick={() => setManagingQuestionsExam(e)}
+                        title="Quản lý hình ảnh câu hỏi"
+                        aria-label="Quản lý hình ảnh câu hỏi"
+                      >
+                        <ImageIcon size={15} />
+                      </button>
+                      <button
+                        className="icon-btn icon-btn--excel"
+                        onClick={() => setImportingExam(e)}
+                        title="Nhập câu hỏi từ file Excel"
+                        aria-label="Nhập câu hỏi từ file Excel"
+                      >
+                        <FileSpreadsheet size={15} />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        onClick={() => setEditingExam(e)}
+                        title="Chỉnh sửa thông tin đề thi"
+                        aria-label="Chỉnh sửa thông tin đề thi"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        className="icon-btn icon-btn--danger"
+                        onClick={() => { setConfirmDeleteExam(e); setDeleteError('') }}
+                        title="Xoá đề thi"
+                        aria-label="Xoá đề thi"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {data && (
@@ -334,7 +390,7 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
   useEffect(() => {
     if (!form.subjectCode) { setTopics([]); return }
     let cancelled = false
-    topicApi.list(form.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => {})
+    topicApi.list(form.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => { })
     return () => { cancelled = true }
   }, [form.subjectCode])
 
@@ -376,7 +432,7 @@ function ExamFormModal({ exam, subjects, onClose, onSaved }) {
     <Modal
       title={isEdit ? (activeTab === 'QUESTIONS' ? `Nội dung câu hỏi - ${exam.title}` : 'Sửa thông tin đề thi') : 'Thêm đề thi mới'}
       onClose={onClose}
-      size={isEdit && activeTab === 'QUESTIONS' ? 'lg' : undefined}
+      size={activeTab === 'QUESTIONS' ? 'xl' : 'lg'}
     >
       {isEdit && (
         <div className="qimg-tabs" style={{ marginBottom: '16px' }}>
@@ -481,7 +537,7 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
 
   useEffect(() => {
     let cancelled = false
-    topicApi.list(exam.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => {})
+    topicApi.list(exam.subjectCode).then((res) => !cancelled && setTopics(res.map((t) => t.name))).catch(() => { })
     return () => { cancelled = true }
   }, [exam.subjectCode])
 
@@ -498,7 +554,7 @@ function ImportQuestionsModal({ exam, onClose, onImported }) {
   }
 
   return (
-    <Modal title={`Nhập câu hỏi cho "${exam.title}"`} onClose={onClose}>
+    <Modal title={`Nhập câu hỏi cho "${exam.title}"`} onClose={onClose} size="lg">
       <p className="import-hint">
         Tải file mẫu và điền câu hỏi vào các sheet. Môn không có phần nào thì để trống sheet đó (ví dụ Tiếng Anh chỉ có Phần I,
         Sử/Địa/GDCD không có Phần III); xoá dòng mẫu ở sheet không dùng. Tổng điểm đề bằng tổng điểm các câu
