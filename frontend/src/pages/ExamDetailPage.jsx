@@ -5,7 +5,7 @@ import { getErrorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 import SubjectIcon from '../components/SubjectIcon'
-import { subjectGradient } from '../utils/subjectVisuals'
+import { subjectGradient, subjectImage } from '../utils/subjectVisuals'
 import { ArrowLeft, FileText, Clock, Trophy, Users } from 'lucide-react'
 
 export default function ExamDetailPage() {
@@ -49,17 +49,29 @@ export default function ExamDetailPage() {
     )
   }
 
+  const imgSrc = subjectImage(exam.subjectCode, exam.subjectName)
+
   return (
     <div className="container exam-detail">
       <Link to="/exams" className="back-link"><ArrowLeft size={16} className="ico" /> Kho đề thi</Link>
 
       <div className="card exam-detail__card">
-        <div className="exam-detail__cover" style={{ background: subjectGradient(exam.subjectCode) }}>
-          <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
+        <div
+          className="exam-detail__cover"
+          style={!imgSrc ? { background: subjectGradient(exam.subjectCode) } : undefined}
+        >
+          {imgSrc ? (
+            <img
+              src={imgSrc}
+              alt={exam.subjectName || exam.title}
+              className="exam-detail__cover-img"
+            />
+          ) : (
+            <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
+          )}
         </div>
         <div className="exam-card__tags exam-detail__tags">
           <span className="tag tag--primary">{exam.subjectName}</span>
-          <span className="tag">Lớp {exam.grade}</span>
           <span className="tag">{EXAM_TYPE_LABELS[exam.examType]}</span>
         </div>
         <h1 className="exam-detail__title">{exam.title}</h1>

@@ -58,7 +58,7 @@ export default function AdminTopicsPage() {
   useEffect(() => {
     examAdminApi.subjects()
       .then((res) => setSubjects(res))
-      .catch(() => {})
+      .catch(() => { })
   }, [])
 
   useEffect(() => {
@@ -113,7 +113,6 @@ export default function AdminTopicsPage() {
       <div className="admin-page__head">
         <div>
           <h1 className="page-title">Quản lý chủ đề</h1>
-          <p className="page-subtitle">Chia nhỏ từng môn học thành các chủ đề kiến thức, làm nền tảng để phân tích năng lực học sinh theo từng chủ đề (Topic Mastery).</p>
         </div>
         <button className="btn btn--primary" onClick={() => setEditingTopic({ subjectCode: selectedSubject || subjects[0]?.code || '' })}>
           + Thêm chủ đề
@@ -255,7 +254,7 @@ function TopicFormModal({ topic, subjects, onClose, onSaved }) {
         {error && <div className="alert alert--error">{error}</div>}
 
         <div className="form-group">
-          <label htmlFor="subjectCode">Môn học *</label>
+          <label htmlFor="subjectCode">Môn học <span className="required-mark">*</span></label>
           <select id="subjectCode" name="subjectCode" className="input" value={form.subjectCode}
             onChange={onChange} disabled={isEdit}>
             {subjects.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
@@ -264,7 +263,7 @@ function TopicFormModal({ topic, subjects, onClose, onSaved }) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="name">Tên chủ đề *</label>
+          <label htmlFor="name">Tên chủ đề <span className="required-mark">*</span></label>
           <input id="name" name="name" className={`input ${errors.name ? 'input--error' : ''}`}
             value={form.name} onChange={onChange} placeholder="VD: Mũ - Logarit" autoFocus />
           {errors.name && <span className="field-error">{errors.name}</span>}

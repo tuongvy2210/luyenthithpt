@@ -8,7 +8,6 @@ export interface PublicUser {
   avatarUrl: string | null;
   birthDate: string | null;
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
-  grade: number | null;
   school: string | null;
   province: string | null;
   targetExam: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK' | null;

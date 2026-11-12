@@ -29,7 +29,6 @@ export interface AttemptRow extends RowDataPacket {
   subject_code: string;
   subject_name: string;
   exam_type: string;
-  grade: number;
   score: number | string;
   total_score: number | string;
   correct_count: number;
@@ -65,7 +64,6 @@ export interface UserAttemptSummary {
   subjectCode: string;
   subjectName: string;
   examType: string;
-  grade: number;
   score: number;
   totalScore: number;
   correctCount: number;
@@ -91,18 +89,6 @@ export interface PracticeStats {
     subjectName: string;
     count: number;
   }>;
-}
-
-function parseJsonField<T>(field: unknown): T | null {
-  if (field === null || field === undefined) return null;
-  if (typeof field === 'string') {
-    try {
-      return JSON.parse(field) as T;
-    } catch {
-      return field as unknown as T;
-    }
-  }
-  return field as T;
 }
 
 export async function createAttempt(params: CreateAttemptParams): Promise<number> {
@@ -164,7 +150,7 @@ export async function findAttemptById(attemptId: number): Promise<{
   answers: AttemptAnswerRow[];
 } | null> {
   const [attemptRows] = await pool.query<AttemptRow[]>(
-    `SELECT ea.*, e.title AS exam_title, e.subject_code, s.name AS subject_name, e.exam_type, e.grade
+    `SELECT ea.*, e.title AS exam_title, e.subject_code, s.name AS subject_name, e.exam_type
      FROM exam_attempts ea
      JOIN exams e ON e.id = ea.exam_id
      LEFT JOIN subjects s ON s.code = e.subject_code
@@ -232,7 +218,7 @@ export async function findUserAttempts(
   }
 
   const [rows] = await pool.query<AttemptRow[]>(
-    `SELECT ea.*, e.title AS exam_title, e.subject_code, s.name AS subject_name, e.exam_type, e.grade
+    `SELECT ea.*, e.title AS exam_title, e.subject_code, s.name AS subject_name, e.exam_type
      FROM exam_attempts ea
      JOIN exams e ON e.id = ea.exam_id
      LEFT JOIN subjects s ON s.code = e.subject_code
@@ -249,7 +235,6 @@ export async function findUserAttempts(
     subjectCode: r.subject_code,
     subjectName: r.subject_name || '',
     examType: r.exam_type,
-    grade: r.grade,
     score: Number(r.score),
     totalScore: Number(r.total_score),
     correctCount: r.correct_count,

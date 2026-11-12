@@ -69,11 +69,6 @@ export async function updateProfile(userId: number, data: userModel.UpdateProfil
     sanitized.gender = rawGender === '' ? null : (data.gender as userModel.UpdateProfileData['gender']);
   }
 
-  if (data.grade !== undefined) {
-    const rawGrade = (data.grade as unknown as string) ?? '';
-    sanitized.grade = (rawGrade === '' || data.grade === null) ? null : Number(data.grade);
-  }
-
   if (data.school !== undefined) {
     const rawSchool = typeof data.school === 'string' ? data.school.trim() : null;
     sanitized.school = rawSchool === '' ? null : rawSchool;
@@ -207,11 +202,6 @@ export async function adminUpdateUser(targetId: number, data: userModel.AdminUpd
   if (data.gender !== undefined) {
     const rawGender = (data.gender as unknown as string) ?? '';
     sanitized.gender = rawGender === '' ? null : (data.gender as userModel.UpdateProfileData['gender']);
-  }
-
-  if (data.grade !== undefined) {
-    const rawGrade = (data.grade as unknown as string) ?? '';
-    sanitized.grade = (rawGrade === '' || data.grade === null) ? null : Number(data.grade);
   }
 
   if (data.school !== undefined) {

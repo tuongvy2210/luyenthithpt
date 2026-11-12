@@ -32,7 +32,6 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url    VARCHAR(255) NULL                           COMMENT 'Duong dan anh dai dien: URL Google hoac duong dan file noi bo /uploads/avatars/...',
   birth_date    DATE         NULL                           COMMENT 'Ngay sinh (tuy chon), dinh dang YYYY-MM-DD',
   gender        ENUM('MALE','FEMALE','OTHER') NULL          COMMENT 'Gioi tinh: MALE=Nam | FEMALE=Nu | OTHER=Khac',
-  grade         TINYINT UNSIGNED NULL                       COMMENT 'Khoi lop hien tai: 10, 11 hoac 12',
   school        VARCHAR(150) NULL                           COMMENT 'Ten truong hoc dang theo hoc (tuy chon)',
   province      VARCHAR(100) NULL                           COMMENT 'Tinh/Thanh pho dang sinh song (tuy chon)',
   target_exam   ENUM('THPT','DGNL_HCM','DGNL_HN','DGTD_BK') NULL
@@ -98,7 +97,6 @@ CREATE TABLE IF NOT EXISTS pending_users (
   email         VARCHAR(150) NOT NULL                 COMMENT 'Email dang ky (chua xac nhan); upsert neu gui lai OTP',
   full_name     VARCHAR(100) NOT NULL                 COMMENT 'Ho ten nguoi dung nhap luc dang ky',
   phone         VARCHAR(15)  NULL                     COMMENT 'So dien thoai (tuy chon), dinh dang chuan +84',
-  grade         TINYINT UNSIGNED NULL                 COMMENT 'Khoi lop nguoi dung nhap luc dang ky (10/11/12)',
   password_hash VARCHAR(255) NOT NULL                 COMMENT 'Bam bcrypt mat khau; giu nguyen khi gui lai OTP (khong ghi de)',
   code          VARCHAR(64)  NOT NULL                 COMMENT 'Bam SHA-256 cua ma OTP 6 chu so; NULL hoa sau khi bi vo hieu do nhap sai qua so lan',
   token         VARCHAR(100) NULL                     COMMENT 'Token xac nhan du phong (tuy chon, hien khong su dung)',
@@ -178,9 +176,8 @@ CREATE TABLE IF NOT EXISTS topics (
 -- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS exams (
   id               INT UNSIGNED NOT NULL AUTO_INCREMENT       COMMENT 'Khoa chinh tu tang',
-  title            VARCHAR(255) NOT NULL                      COMMENT 'Tieu de de thi, vi du: "De thi thu lop 11 mon Toan - De so 01"',
+  title            VARCHAR(255) NOT NULL                      COMMENT 'Tieu de de thi, vi du: "De thi thu THPT 2026 mon Toan - De so 01"',
   subject_code     VARCHAR(20)  NOT NULL                      COMMENT 'Khoa ngoai tro den subjects.code (cap nhat cascade)',
-  grade            TINYINT UNSIGNED NOT NULL                  COMMENT 'Khoi lop cua de thi: 10 | 11 | 12',
   exam_type        ENUM('THPT','DGNL_HCM','DGNL_HN','DGTD_BK') NOT NULL DEFAULT 'THPT'
                                                               COMMENT 'Loai ky thi: THPT=Tot nghiep | DGNL_HCM=DH QG HCM | DGNL_HN=DH QG HN | DGTD_BK=Bach Khoa',
   duration_minutes INT          NOT NULL DEFAULT 90           COMMENT 'Thoi gian lam bai tinh bang phut (mac dinh 90 phut)',
@@ -194,7 +191,7 @@ CREATE TABLE IF NOT EXISTS exams (
   updated_at       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                                                               COMMENT 'Thoi diem chinh sua de thi gan nhat (tu dong)',
   PRIMARY KEY (id),
-  KEY        idx_exams_subject_grade (subject_code, grade)    COMMENT 'Index tang toc loc de theo mon + khoi',
+  KEY        idx_exams_subject      (subject_code)            COMMENT 'Index tang toc loc de theo mon hoc',
   KEY        idx_exams_type          (exam_type)              COMMENT 'Index tang toc loc theo loai ky thi',
   KEY        idx_exams_created       (created_at)             COMMENT 'Index tang toc sap xep theo thoi gian tao',
   CONSTRAINT fk_exams_subject FOREIGN KEY (subject_code) REFERENCES subjects (code) ON UPDATE CASCADE
@@ -326,3 +323,20 @@ CREATE TABLE IF NOT EXISTS practice_answers (
   CONSTRAINT fk_practice_answers_question FOREIGN KEY (question_id) REFERENCES questions         (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Dap an tung cau trong luot luyen tap theo chu de';
+
+-- -------------------------------------------------------------
+-- Bang: system_settings
+-- Luu tru cau hinh he thong (branding, thi & cham diem, bao mat, email, he thong)
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS system_settings (
+  `key`        VARCHAR(80)  NOT NULL PRIMARY KEY COMMENT 'Ma dinh danh setting duy nhat',
+  group_name   VARCHAR(40)  NOT NULL DEFAULT 'general' COMMENT 'Nhom cai dat: general | exam | security | email | maintenance',
+  value_type   VARCHAR(20)  NOT NULL DEFAULT 'STRING' COMMENT 'Kieu du lieu: STRING | NUMBER | BOOLEAN | JSON',
+  value        LONGTEXT     NOT NULL COMMENT 'Gia tri setting da duoc serialize',
+  is_public    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1: client cong khai doc duoc | 0: chi admin',
+  description  VARCHAR(255) NULL COMMENT 'Mo ta y nghia setting',
+  updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_system_settings_group (group_name),
+  KEY idx_system_settings_public (is_public)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Cau hinh he thong toan dien';

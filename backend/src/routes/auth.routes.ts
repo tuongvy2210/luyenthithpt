@@ -16,6 +16,7 @@ router.post('/register', otpLimiter, v.register, validate, ctrl.register);
 router.post('/verify', v.verifyRegister, validate, ctrl.verifyRegister);
 router.post('/resend-code', otpLimiter, v.resendCode, validate, ctrl.resendCode);
 router.post('/login', loginLimiter, v.login, validate, ctrl.login);
+router.post('/admin/login', loginLimiter, v.login, validate, ctrl.adminLogin);
 router.post('/forgot-password', forgotPasswordLimiter, v.forgotPassword, validate, ctrl.forgotPassword);
 router.post('/reset-password', forgotPasswordLimiter, v.resetPassword, validate, ctrl.resetPassword);
 router.post('/refresh', v.refreshToken, validate, ctrl.refresh);

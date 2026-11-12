@@ -64,7 +64,6 @@ export default function AdminUsersPage() {
   const { sorted: userRows, sort, toggle } = useSort(data?.items, {
     fullName: (u) => u.fullName,
     phone: (u) => u.phone,
-    grade: (u) => u.grade,
     role: (u) => u.role,
     isActive: (u) => (u.isActive ? 1 : 0),
     createdAt: (u) => new Date(u.createdAt).getTime(),
@@ -156,7 +155,6 @@ export default function AdminUsersPage() {
       <div className="admin-page__head">
         <div>
           <h1 className="page-title">Quản lý người dùng</h1>
-          <p className="page-subtitle">Danh sách tài khoản học sinh và quản trị trong hệ thống.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setShowCreate(true)}>+ Tạo tài khoản</button>
       </div>
@@ -182,7 +180,6 @@ export default function AdminUsersPage() {
               <tr>
                 <SortTh label="Người dùng" sortKey="fullName" sort={sort} onSort={toggle} />
                 <SortTh label="SĐT" sortKey="phone" sort={sort} onSort={toggle} />
-                <SortTh label="Lớp" sortKey="grade" sort={sort} onSort={toggle} />
                 <SortTh label="Vai trò" sortKey="role" sort={sort} onSort={toggle} />
                 <SortTh label="Trạng thái" sortKey="isActive" sort={sort} onSort={toggle} />
                 <SortTh label="Ngày tham gia" sortKey="createdAt" sort={sort} onSort={toggle} />
@@ -191,9 +188,9 @@ export default function AdminUsersPage() {
             </thead>
             <tbody>
               {loading && !data ? (
-                <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
+                <tr><td colSpan={6} className="table__empty">Đang tải...</td></tr>
               ) : data?.items.length === 0 ? (
-                <tr><td colSpan={7} className="table__empty">Không có người dùng nào</td></tr>
+                <tr><td colSpan={6} className="table__empty">Không có người dùng nào</td></tr>
               ) : (
                 userRows?.map((u) => {
                   const isSelf = u.id === currentUser?.id
@@ -209,7 +206,6 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
                       <td>{u.phone || '—'}</td>
-                      <td>{u.grade || '—'}</td>
                       <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
                       <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
                       <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
@@ -304,21 +300,21 @@ function CreateUserModal({ onClose, onCreated }) {
         {error && <div className="alert alert--error">{error}</div>}
 
         <div className="form-group">
-          <label htmlFor="fullName">Họ và tên *</label>
+          <label htmlFor="fullName">Họ và tên <span className="required-mark">*</span></label>
           <input id="fullName" name="fullName" className={`input ${errors.fullName ? 'input--error' : ''}`}
             value={form.fullName} onChange={onChange} autoFocus />
           {errors.fullName && <span className="field-error">{errors.fullName}</span>}
         </div>
 
         <div className="form-group">
-          <label htmlFor="email">Email *</label>
+          <label htmlFor="email">Email <span className="required-mark">*</span></label>
           <input id="email" name="email" type="email" className={`input ${errors.email ? 'input--error' : ''}`}
             value={form.email} onChange={onChange} />
           {errors.email && <span className="field-error">{errors.email}</span>}
         </div>
 
         <div className="form-group">
-          <label htmlFor="password">Mật khẩu *</label>
+          <label htmlFor="password">Mật khẩu <span className="required-mark">*</span></label>
           <div className="input-password">
             <input
               id="password"
@@ -367,7 +363,6 @@ const toEditForm = (u) => ({
   role: u.role || 'STUDENT',
   birthDate: u.birthDate || '',
   gender: u.gender || '',
-  grade: u.grade ? String(u.grade) : '',
   school: u.school || '',
   province: u.province || '',
   targetExam: u.targetExam || '',
@@ -400,7 +395,6 @@ function EditUserModal({ user, onClose, onSaved }) {
         phone: form.phone.trim() || null,
         birthDate: form.birthDate || null,
         gender: form.gender || null,
-        grade: form.grade ? Number(form.grade) : null,
         school: form.school.trim() || null,
         province: form.province.trim() || null,
         targetExam: form.targetExam || null,
@@ -423,7 +417,7 @@ function EditUserModal({ user, onClose, onSaved }) {
 
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="fullName">Họ và tên *</label>
+            <label htmlFor="fullName">Họ và tên <span className="required-mark">*</span></label>
             <input id="fullName" name="fullName" className={cls('fullName')} value={form.fullName}
               onChange={onChange} autoFocus />
             {err('fullName')}
@@ -465,22 +459,11 @@ function EditUserModal({ user, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="grade">Lớp</label>
-            <select id="grade" name="grade" className="input" value={form.grade} onChange={onChange}>
-              <option value="">-- Chọn --</option>
-              <option value="10">Lớp 10</option>
-              <option value="11">Lớp 11</option>
-              <option value="12">Lớp 12</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label htmlFor="targetExam">Mục tiêu thi</label>
-            <select id="targetExam" name="targetExam" className="input" value={form.targetExam} onChange={onChange}>
-              {TARGET_EXAMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </div>
+        <div className="form-group">
+          <label htmlFor="targetExam">Mục tiêu thi</label>
+          <select id="targetExam" name="targetExam" className="input" value={form.targetExam} onChange={onChange}>
+            {TARGET_EXAMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
         </div>
 
         <div className="form-row">

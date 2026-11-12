@@ -26,11 +26,10 @@ function cleanupOldQuestionImage(oldImageUrl?: string | null, newImageUrl?: stri
 }
 
 export const getExams = asyncHandler(async (req: Request, res: Response) => {
-  const { subject, subjectCode, grade, examType, keyword, page, size, sortBy, sortOrder } = req.query;
+  const { subject, subjectCode, examType, keyword, page, size, sortBy, sortOrder } = req.query;
   const filterSubject = subject || subjectCode;
   const data = await examService.getExams({
     subject: filterSubject ? String(filterSubject) : undefined,
-    grade: grade !== undefined ? Number(grade) : undefined,
     examType: examType ? String(examType) : undefined,
     keyword: keyword ? String(keyword) : undefined,
     page: page !== undefined ? Number(page) : undefined,

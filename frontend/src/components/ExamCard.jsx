@@ -1,17 +1,29 @@
 import { Link } from 'react-router-dom'
 import { EXAM_TYPE_LABELS } from '../api/examApi'
 import SubjectIcon from './SubjectIcon'
-import { subjectGradient } from '../utils/subjectVisuals'
+import { subjectGradient, subjectImage } from '../utils/subjectVisuals'
 import { FileText, Clock, Users, Play } from 'lucide-react'
 
 export default function ExamCard({ exam }) {
   const year = new Date(exam.createdAt).getFullYear()
+  const imgSrc = subjectImage(exam.subjectCode, exam.subjectName)
 
   return (
     <Link to={`/exams/${exam.id}`} className="exam-card">
-      <div className="exam-card__cover" style={{ background: subjectGradient(exam.subjectCode) }}>
-        <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
-        <span className="exam-card__cover-grade">Lớp {exam.grade}</span>
+      <div
+        className="exam-card__cover"
+        style={!imgSrc ? { background: subjectGradient(exam.subjectCode) } : undefined}
+      >
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={exam.subjectName || exam.title}
+            className="exam-card__cover-img"
+            loading="lazy"
+          />
+        ) : (
+          <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
+        )}
       </div>
 
       <div className="exam-card__body">

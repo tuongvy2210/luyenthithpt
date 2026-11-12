@@ -168,6 +168,6 @@ export async function importQuestions(examId: number, source: questionModel.Ques
 }
 
 // Thống kê Admin Dashboard
-export async function getAdminStats() {
-  return examModel.getAdminStats();
+export async function getAdminStats(params?: { from?: string; to?: string }) {
+  return examModel.getAdminStats(params);
 }

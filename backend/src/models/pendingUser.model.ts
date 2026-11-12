@@ -6,7 +6,6 @@ export interface PendingUserRow extends RowDataPacket {
   email: string;
   full_name: string;
   phone: string | null;
-  grade: number | null;
   password_hash: string;
   code: string;
   token?: string | null;
@@ -20,7 +19,6 @@ export interface UpsertPendingUserParams {
   fullName: string;
   passwordHash: string;
   phone?: string | null;
-  grade?: number | null;
   code: string;
   token?: string | null;
   expiresAt: Date;
@@ -59,7 +57,6 @@ export async function upsert({
   fullName,
   passwordHash,
   phone = null,
-  grade = null,
   code,
   token = null,
   expiresAt,
@@ -68,19 +65,18 @@ export async function upsert({
   const normalizedEmail = email.trim().toLowerCase();
   const now = lastSentAt || new Date();
   await pool.query(
-    `INSERT INTO pending_users (email, full_name, password_hash, phone, grade, code, token, expires_at, attempts, last_sent_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+    `INSERT INTO pending_users (email, full_name, password_hash, phone, code, token, expires_at, attempts, last_sent_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
      ON DUPLICATE KEY UPDATE
        full_name = VALUES(full_name),
        password_hash = VALUES(password_hash),
        phone = VALUES(phone),
-       grade = VALUES(grade),
        code = VALUES(code),
        token = VALUES(token),
        expires_at = VALUES(expires_at),
        attempts = 0,
        last_sent_at = VALUES(last_sent_at)`,
-    [normalizedEmail, fullName, passwordHash, phone, grade, code, token, expiresAt, now]
+    [normalizedEmail, fullName, passwordHash, phone, code, token, expiresAt, now]
   );
 }
 

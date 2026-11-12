@@ -119,6 +119,11 @@ export async function loginOrRegisterWithGoogle(info: GoogleUserInfo): Promise<A
     throw new ApiError(403, 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên');
   }
 
+  // Google OAuth chỉ dành cho cổng học sinh; từ chối chung để không lộ thông tin tài khoản quản trị
+  if (row.role === 'ADMIN') {
+    throw new ApiError(401, 'Không thể đăng nhập bằng Google');
+  }
+
   const tokens = await issueTokens(row);
   return { user: userModel.toPublic(row), ...tokens };
 }

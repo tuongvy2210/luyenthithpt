@@ -67,13 +67,12 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
 
 // PUT /api/users/me (cần token)
 export const updateMe = asyncHandler(async (req: Request, res: Response) => {
-  const { fullName, phone, birthDate, gender, grade, school, province, targetExam } = req.body;
+  const { fullName, phone, birthDate, gender, school, province, targetExam } = req.body;
   const row = await userService.updateProfile(req.user!.id, {
     fullName,
     phone,
     birthDate,
     gender,
-    grade,
     school,
     province,
     targetExam,

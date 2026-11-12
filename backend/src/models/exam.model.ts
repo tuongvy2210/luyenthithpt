@@ -6,7 +6,6 @@ export interface ExamRow extends RowDataPacket {
   title: string;
   subject_code: string;
   subject_name: string;
-  grade: number;
   exam_type: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
   duration_minutes: number;
   total_score: number | string;
@@ -21,7 +20,6 @@ export interface ExamSummary {
   title: string;
   subjectCode: string;
   subjectName: string;
-  grade: number;
   examType: string;
   questionCount: number;
   durationMinutes: number;
@@ -36,7 +34,6 @@ export interface ExamDetail extends ExamSummary {
 
 export interface ExamQueryParams {
   subject?: string;
-  grade?: number;
   examType?: string;
   keyword?: string;
   page?: number;
@@ -53,7 +50,6 @@ const EXAM_SORT_MAP: Record<string, string> = {
   subject_code: 'e.subject_code',
   subjectName: 'subject_name',
   subject_name: 'subject_name',
-  grade: 'e.grade',
   examType: 'e.exam_type',
   exam_type: 'e.exam_type',
   durationMinutes: 'e.duration_minutes',
@@ -86,7 +82,6 @@ export function toExamSummary(r: ExamRow): ExamSummary {
     title: r.title,
     subjectCode: r.subject_code,
     subjectName: r.subject_name || '',
-    grade: r.grade,
     examType: r.exam_type,
     questionCount: r.question_count,
     durationMinutes: r.duration_minutes,
@@ -114,11 +109,6 @@ export async function findExams(params: ExamQueryParams): Promise<PaginatedExams
   if (params.subject) {
     conditions.push('e.subject_code = ?');
     values.push(params.subject.trim().toUpperCase());
-  }
-
-  if (params.grade) {
-    conditions.push('e.grade = ?');
-    values.push(Number(params.grade));
   }
 
   if (params.examType) {
@@ -207,7 +197,6 @@ export async function incrementAttemptCount(id: number): Promise<void> {
 export interface CreateExamParams {
   title: string;
   subjectCode: string;
-  grade: number;
   examType?: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
   durationMinutes?: number;
   description?: string;
@@ -218,7 +207,6 @@ export interface CreateExamParams {
 export interface UpdateExamParams {
   title?: string;
   subjectCode?: string;
-  grade?: number;
   examType?: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
   durationMinutes?: number;
   description?: string;
@@ -227,12 +215,11 @@ export interface UpdateExamParams {
 
 export async function create(data: CreateExamParams): Promise<ExamSummary> {
   const [result] = await pool.query<any>(
-    `INSERT INTO exams (title, subject_code, grade, exam_type, duration_minutes, description, total_score, question_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO exams (title, subject_code, exam_type, duration_minutes, description, total_score, question_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       data.title.trim(),
       data.subjectCode.trim().toUpperCase(),
-      Number(data.grade),
       data.examType || 'THPT',
       data.durationMinutes ? Number(data.durationMinutes) : 90,
       data.description ? data.description.trim() : '',
@@ -258,11 +245,6 @@ export async function update(id: number, data: UpdateExamParams): Promise<ExamSu
   if (data.subjectCode !== undefined) {
     sets.push('subject_code = ?');
     values.push(data.subjectCode.trim().toUpperCase());
-  }
-
-  if (data.grade !== undefined) {
-    sets.push('grade = ?');
-    values.push(Number(data.grade));
   }
 
   if (data.examType !== undefined) {
@@ -308,33 +290,342 @@ export async function updateQuestionCount(id: number, count: number): Promise<vo
   );
 }
 
-export interface AdminStats {
-  totalExams: number;
-  totalAttempts: number;
-  bySubject: Array<{ code: string; name: string; count: number }>;
+export interface AdminTrendPoint {
+  iso: string;
+  date: string;
+  attempts: number;
+  practice: number;
 }
 
-export async function getAdminStats(): Promise<AdminStats> {
-  const [[[totals]], [bySubjectRows]] = await Promise.all([
+export interface AdminScoreBucket {
+  range: string;
+  label: string;
+  count: number;
+  pct: number;
+  color: string;
+}
+
+export interface AdminScoreDistribution {
+  total: number;
+  buckets: AdminScoreBucket[];
+}
+
+export interface AdminSubjectStat {
+  code: string;
+  name: string;
+  count: number;
+  exams: number;
+  attempts: number;
+  avgScore: number;
+}
+
+export interface AdminTargetExamItem {
+  code: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
+  shortLabel: string;
+  label: string;
+  students: number;
+  pct: number;
+  color: string;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  totalExams: number;
+  totalSubjects: number;
+  totalQuestions: number;
+  totalAttempts: number;
+  avgScore: number;
+  bySubject: AdminSubjectStat[];
+  trend: AdminTrendPoint[];
+  scoreDistribution: AdminScoreDistribution;
+  targetExamBreakdown: AdminTargetExamItem[];
+  recentAttempts: AdminRecentAttempt[];
+  hotExams: AdminHotExam[];
+}
+
+export interface AdminRecentAttempt {
+  id: number;
+  examId: number;
+  studentName: string;
+  examTitle: string;
+  subjectName: string;
+  score: number;
+  totalScore: number;
+  durationSeconds: number;
+  submittedAt: string;
+}
+
+export interface AdminHotExam {
+  id: number;
+  title: string;
+  subject: string;
+  examType: string;
+  attempts: number;
+  avgScore: number;
+}
+
+const TARGET_EXAM_META: Array<{
+  code: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK';
+  shortLabel: string;
+  label: string;
+  color: string;
+}> = [
+  { code: 'THPT', shortLabel: 'THPT QG', label: 'Thi tốt nghiệp THPT', color: '#1e3a8a' },
+  { code: 'DGNL_HCM', shortLabel: 'ĐGNL HCM', label: 'ĐGNL ĐHQG TP.HCM', color: '#1d4ed8' },
+  { code: 'DGNL_HN', shortLabel: 'ĐGNL HN', label: 'ĐGNL ĐHQG Hà Nội', color: '#3b82f6' },
+  { code: 'DGTD_BK', shortLabel: 'ĐGTD BK', label: 'ĐGTD ĐH Bách khoa Hà Nội', color: '#93c5fd' },
+];
+
+function formatLocalIso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseIsoDate(iso?: string): Date | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+    return null;
+  }
+  return dt;
+}
+
+function normalizeDateRange(fromParam?: string, toParam?: string): { fromIso: string; toIso: string; days: string[] } {
+  const today = new Date();
+  let end = parseIsoDate(toParam) || new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let start = parseIsoDate(fromParam) || new Date(end.getFullYear(), end.getMonth(), end.getDate() - 13);
+
+  if (start > end) {
+    const tmp = start;
+    start = end;
+    end = tmp;
+  }
+
+  // Giới hạn tối đa 90 ngày để chuỗi thời gian luôn gọn nhẹ
+  const diffDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+  if (diffDays > 89) {
+    start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 89);
+  }
+
+  const days: string[] = [];
+  const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  while (cur <= end) {
+    days.push(formatLocalIso(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  return {
+    fromIso: formatLocalIso(start),
+    toIso: formatLocalIso(end),
+    days,
+  };
+}
+
+export async function getAdminStats(params?: { from?: string; to?: string }): Promise<AdminStats> {
+  const { fromIso, toIso, days } = normalizeDateRange(params?.from, params?.to);
+
+  const [
+    [[userRow]],
+    [[examTotals]],
+    [[questionRow]],
+    [[attemptStats]],
+    [bySubjectRows],
+    [attemptTrendRows],
+    [practiceTrendRows],
+    [targetExamRows],
+    [recentAttemptRows],
+    [hotExamRows],
+  ] = await Promise.all([
+    pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalUsers FROM users'),
     pool.query<RowDataPacket[]>(
       'SELECT COUNT(*) AS totalExams, COALESCE(SUM(attempt_count), 0) AS totalAttempts FROM exams'
     ),
+    pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalQuestions FROM questions'),
     pool.query<RowDataPacket[]>(
-      `SELECT s.code, s.name, COUNT(e.id) AS count
+      `SELECT
+         COUNT(*) AS attemptCount,
+         COALESCE(ROUND(AVG(score), 2), 0) AS avgScore,
+         COALESCE(SUM(CASE WHEN score < 4 THEN 1 ELSE 0 END), 0) AS b1,
+         COALESCE(SUM(CASE WHEN score >= 4 AND score < 5 THEN 1 ELSE 0 END), 0) AS b2,
+         COALESCE(SUM(CASE WHEN score >= 5 AND score < 6.5 THEN 1 ELSE 0 END), 0) AS b3,
+         COALESCE(SUM(CASE WHEN score >= 6.5 AND score < 8 THEN 1 ELSE 0 END), 0) AS b4,
+         COALESCE(SUM(CASE WHEN score >= 8 THEN 1 ELSE 0 END), 0) AS b5
+       FROM exam_attempts`
+    ),
+    pool.query<RowDataPacket[]>(
+      `SELECT
+         s.code,
+         s.name,
+         COALESCE(ex.examCount, 0) AS count,
+         GREATEST(COALESCE(ex.attemptSum, 0), COALESCE(att.attemptCount, 0)) AS attempts,
+         COALESCE(att.avgScore, 0) AS avgScore
        FROM subjects s
-       LEFT JOIN exams e ON e.subject_code = s.code
-       GROUP BY s.code, s.name
-       ORDER BY count DESC, s.order_index ASC`
+       LEFT JOIN (
+         SELECT subject_code, COUNT(*) AS examCount, COALESCE(SUM(attempt_count), 0) AS attemptSum
+         FROM exams
+         GROUP BY subject_code
+       ) ex ON ex.subject_code = s.code
+       LEFT JOIN (
+         SELECT e.subject_code, COUNT(a.id) AS attemptCount, ROUND(AVG(a.score), 2) AS avgScore
+         FROM exam_attempts a
+         INNER JOIN exams e ON e.id = a.exam_id
+         GROUP BY e.subject_code
+       ) att ON att.subject_code = s.code
+       ORDER BY count DESC, attempts DESC, s.order_index ASC`
+    ),
+    pool.query<RowDataPacket[]>(
+      `SELECT DATE_FORMAT(submitted_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+       FROM exam_attempts
+       WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
+       GROUP BY DATE_FORMAT(submitted_at, '%Y-%m-%d')`,
+      [fromIso, toIso]
+    ),
+    pool
+      .query<RowDataPacket[]>(
+        `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+         FROM practice_sessions
+         WHERE created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)
+         GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')`,
+        [fromIso, toIso]
+      )
+      .catch(() => [[]] as unknown as [RowDataPacket[], any]),
+    pool.query<RowDataPacket[]>(
+      `SELECT COALESCE(target_exam, 'THPT') AS code, COUNT(*) AS students
+       FROM users
+       WHERE role = 'STUDENT'
+       GROUP BY COALESCE(target_exam, 'THPT')`
+    ),
+    // Lượt nộp bài gần đây: 5 bài mới nhất (dùng PK DESC để tận dụng index)
+    pool.query<RowDataPacket[]>(
+      `SELECT a.id, a.exam_id, a.score, a.total_score, a.duration_seconds, a.submitted_at,
+              u.full_name AS student_name,
+              e.title AS exam_title,
+              s.name AS subject_name
+       FROM exam_attempts a
+       INNER JOIN users u ON u.id = a.user_id
+       INNER JOIN exams e ON e.id = a.exam_id
+       LEFT JOIN subjects s ON s.code = e.subject_code
+       ORDER BY a.id DESC
+       LIMIT 5`
+    ),
+    // Đề thi luyện nhiều nhất: top 5 theo số lượt làm, kèm điểm TB thực tế
+    pool.query<RowDataPacket[]>(
+      `SELECT e.id, e.title, e.exam_type, s.name AS subject_name,
+              GREATEST(e.attempt_count, COALESCE(att.cnt, 0)) AS attempts,
+              COALESCE(att.avg_score, 0) AS avg_score
+       FROM exams e
+       LEFT JOIN subjects s ON s.code = e.subject_code
+       LEFT JOIN (
+         SELECT exam_id, COUNT(*) AS cnt, ROUND(AVG(score), 2) AS avg_score
+         FROM exam_attempts
+         GROUP BY exam_id
+       ) att ON att.exam_id = e.id
+       ORDER BY attempts DESC, e.id DESC
+       LIMIT 5`
     ),
   ]);
 
+  const examAttemptsSum = Number(examTotals?.totalAttempts) || 0;
+  const attemptTableCount = Number(attemptStats?.attemptCount) || 0;
+
+  const attemptMap = new Map<string, number>();
+  for (const r of attemptTrendRows) {
+    attemptMap.set(String(r.day), Number(r.count) || 0);
+  }
+
+  const practiceMap = new Map<string, number>();
+  for (const r of practiceTrendRows) {
+    practiceMap.set(String(r.day), Number(r.count) || 0);
+  }
+
+  const trend: AdminTrendPoint[] = days.map((iso) => {
+    const [, mm, dd] = iso.split('-');
+    return {
+      iso,
+      date: `${dd}/${mm}`,
+      attempts: attemptMap.get(iso) || 0,
+      practice: practiceMap.get(iso) || 0,
+    };
+  });
+
+  const b1 = Number(attemptStats?.b1) || 0;
+  const b2 = Number(attemptStats?.b2) || 0;
+  const b3 = Number(attemptStats?.b3) || 0;
+  const b4 = Number(attemptStats?.b4) || 0;
+  const b5 = Number(attemptStats?.b5) || 0;
+  const toPct = (c: number) => (attemptTableCount > 0 ? Number(((c / attemptTableCount) * 100).toFixed(1)) : 0);
+
+  const scoreDistribution: AdminScoreDistribution = {
+    total: attemptTableCount,
+    buckets: [
+      { range: '< 4.0', label: 'Yếu (< 4đ)', count: b1, pct: toPct(b1), color: '#bfdbfe' },
+      { range: '4.0 - 5.0', label: 'TB yếu (4 - 5đ)', count: b2, pct: toPct(b2), color: '#93c5fd' },
+      { range: '5.0 - 6.5', label: 'Trung bình (5 - 6.5đ)', count: b3, pct: toPct(b3), color: '#60a5fa' },
+      { range: '6.5 - 8.0', label: 'Khá (6.5 - 8đ)', count: b4, pct: toPct(b4), color: '#2563eb' },
+      { range: '8.0 - 10', label: 'Giỏi (8 - 10đ)', count: b5, pct: toPct(b5), color: '#1e3a8a' },
+    ],
+  };
+
+  const targetMap = new Map<string, number>();
+  let totalTargetStudents = 0;
+  for (const r of targetExamRows) {
+    const cnt = Number(r.students) || 0;
+    targetMap.set(String(r.code), cnt);
+    totalTargetStudents += cnt;
+  }
+
+  const targetExamBreakdown: AdminTargetExamItem[] = TARGET_EXAM_META.map((meta) => {
+    const students = targetMap.get(meta.code) || 0;
+    const pct = totalTargetStudents > 0 ? Number(((students / totalTargetStudents) * 100).toFixed(1)) : 0;
+    return {
+      ...meta,
+      students,
+      pct,
+    };
+  });
+
   return {
-    totalExams: Number(totals?.totalExams) || 0,
-    totalAttempts: Number(totals?.totalAttempts) || 0,
-    bySubject: bySubjectRows.map((r) => ({
-      code: r.code,
-      name: r.name,
-      count: Number(r.count) || 0,
+    totalUsers: Number(userRow?.totalUsers) || 0,
+    totalExams: Number(examTotals?.totalExams) || 0,
+    totalSubjects: bySubjectRows.length,
+    totalQuestions: Number(questionRow?.totalQuestions) || 0,
+    totalAttempts: Math.max(examAttemptsSum, attemptTableCount),
+    avgScore: Number(attemptStats?.avgScore) || 0,
+    bySubject: bySubjectRows.map((r) => {
+      const count = Number(r.count) || 0;
+      return {
+        code: r.code,
+        name: r.name,
+        count,
+        exams: count,
+        attempts: Number(r.attempts) || 0,
+        avgScore: Number(r.avgScore) || 0,
+      };
+    }),
+    trend,
+    scoreDistribution,
+    targetExamBreakdown,
+    recentAttempts: recentAttemptRows.map((r) => ({
+      id: r.id,
+      examId: r.exam_id,
+      studentName: r.student_name,
+      examTitle: r.exam_title,
+      subjectName: r.subject_name || '',
+      score: Number(r.score) || 0,
+      totalScore: Number(r.total_score) || 10,
+      durationSeconds: Number(r.duration_seconds) || 0,
+      submittedAt: new Date(r.submitted_at).toISOString(),
+    })),
+    hotExams: hotExamRows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      subject: r.subject_name || '',
+      examType: r.exam_type,
+      attempts: Number(r.attempts) || 0,
+      avgScore: Number(r.avg_score) || 0,
     })),
   };
 }

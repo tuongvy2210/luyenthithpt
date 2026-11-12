@@ -22,9 +22,18 @@ export const resendCode = asyncHandler(async (req: Request, res: Response) => {
   success(res, data, 'Mã OTP xác thực đã được gửi lại thành công');
 });
 
+// POST /api/auth/login – Cổng đăng nhập dành cho học sinh
 export const login = asyncHandler(async (req: Request, res: Response) => {
-  const data = await authService.login(req.body);
+  const { identifier, password } = req.body;
+  const data = await authService.login({ identifier, password, portal: 'student' });
   success(res, data, 'Đăng nhập thành công');
+});
+
+// POST /api/auth/admin/login – Cổng đăng nhập riêng dành cho quản trị viên
+export const adminLogin = asyncHandler(async (req: Request, res: Response) => {
+  const { identifier, password } = req.body;
+  const data = await authService.login({ identifier, password, portal: 'admin' });
+  success(res, data, 'Đăng nhập quản trị thành công');
 });
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
@@ -61,13 +70,12 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const updateMe = asyncHandler(async (req: Request, res: Response) => {
-  const { fullName, phone, birthDate, gender, grade, school, province, targetExam } = req.body;
+  const { fullName, phone, birthDate, gender, school, province, targetExam } = req.body;
   const row = await userService.updateProfile(req.user!.id, {
     fullName,
     phone,
     birthDate,
     gender,
-    grade,
     school,
     province,
     targetExam,
@@ -116,7 +124,8 @@ export const googleCallback = asyncHandler(async (req: Request, res: Response) =
     // Redirect về frontend chỉ kèm mã trao đổi code, hoàn toàn không có JWT token trên URL
     return res.redirect(`${frontendUrl}/auth/google/callback?code=${encodeURIComponent(exchangeCode)}`);
   } catch (err: any) {
-    const errorParam = (err?.statusCode === 403 || err?.status === 403) ? 'account_locked' : 'google_failed';
+    let errorParam = 'google_failed';
+    if (err?.statusCode === 403 || err?.status === 403) errorParam = 'account_locked';
     return res.redirect(`${frontendUrl}/login?error=${errorParam}`);
   }
 });

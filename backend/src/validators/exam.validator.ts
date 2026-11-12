@@ -62,12 +62,6 @@ export const createExam = [
     .trim()
     .notEmpty()
     .withMessage('Vui lòng chọn môn học'),
-  body('grade')
-    .notEmpty()
-    .withMessage('Vui lòng chọn khối lớp')
-    .isIn([10, 11, 12, '10', '11', '12'])
-    .withMessage('Khối lớp phải là 10, 11 hoặc 12')
-    .toInt(),
   body('examType')
     .optional()
     .isIn(EXAM_TYPES)
@@ -104,11 +98,6 @@ export const updateExam = [
     .trim()
     .notEmpty()
     .withMessage('Vui lòng chọn môn học'),
-  body('grade')
-    .optional()
-    .isIn([10, 11, 12, '10', '11', '12'])
-    .withMessage('Khối lớp phải là 10, 11 hoặc 12')
-    .toInt(),
   body('examType')
     .optional()
     .isIn(EXAM_TYPES)

@@ -12,6 +12,7 @@ import adminRoutes from './admin.routes';
 import topicRoutes from './topic.routes';
 import learningRoutes from './learning.routes';
 import recommendationRoutes from './recommendation.routes';
+import settingRoutes from './setting.routes';
 
 const router = Router();
 
@@ -33,5 +34,6 @@ router.use('/attempts', attemptRoutes);
 router.use('/admin', adminRoutes);
 router.use('/learning', learningRoutes);
 router.use('/learning', recommendationRoutes);
+router.use('/settings', settingRoutes);
 
 export default router;

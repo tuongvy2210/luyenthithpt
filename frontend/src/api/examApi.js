@@ -28,7 +28,7 @@ export const examApi = {
 export const examAdminApi = {
   subjects: (params) => client.get('/api/subjects', { params }).then((r) => r.data),
   exams: (params) => client.get('/api/exams', { params }).then((r) => r.data),
-  adminStats: () => client.get('/api/admin/stats').then((r) => r.data),
+  adminStats: (params) => client.get('/api/admin/stats', { params }).then((r) => r.data),
 
   createSubject: (data) => client.post('/api/subjects', data).then((r) => r.data),
   updateSubject: (code, data) => client.put(`/api/subjects/${code}`, data).then((r) => r.data),

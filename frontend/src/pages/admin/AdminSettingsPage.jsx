@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { settingsApi } from '../../api/settingsApi'
+import { useSettings } from '../../context/SettingsContext'
 import SortTh from '../../components/SortTh'
 import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
 import {
   Check, Database, Download, Eye, EyeOff, FileCheck2, Globe, Info, Mail,
-  RefreshCw, RotateCcw, Send, Server, ShieldCheck, Trash2,
+  RefreshCw, RotateCcw, Send, Server, ShieldCheck, Trash2, Upload,
 } from 'lucide-react'
 
 const TABS = [
@@ -135,8 +137,10 @@ export default function AdminSettingsPage() {
   const [params, setParams] = useSearchParams()
   const activeTab = TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'general'
 
+  const { updateLocalSettings, refreshSettings } = useSettings()
   const [form, setForm] = useState(INITIAL_SETTINGS)
   const [savedSnapshot, setSavedSnapshot] = useState(INITIAL_SETTINGS)
+  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState(null)
   const [showSmtpPass, setShowSmtpPass] = useState(false)
@@ -148,7 +152,35 @@ export default function AdminSettingsPage() {
   const [backupSearch, setBackupSearch] = useState('')
   const [backupType, setBackupType] = useState('')
 
+  const logoInputRef = useRef(null)
+  const [logoFileName, setLogoFileName] = useState('')
+  const [logoDragOver, setLogoDragOver] = useState(false)
+
   const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(savedSnapshot), [form, savedSnapshot])
+
+  // Tải cài đặt từ backend API khi vào trang
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    settingsApi
+      .getAdminSettings()
+      .then((data) => {
+        if (!cancelled && data && typeof data === 'object') {
+          const merged = { ...INITIAL_SETTINGS, ...data }
+          setForm(merged)
+          setSavedSnapshot(merged)
+        }
+      })
+      .catch(() => {
+        // Giữ INITIAL_SETTINGS nếu chưa có dữ liệu
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // Thông báo tự tắt sau 3,5 giây
   useEffect(() => {
@@ -159,6 +191,30 @@ export default function AdminSettingsPage() {
 
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
   const showToast = (text, type = 'success') => setNotice({ text, type })
+
+  const handleLogoFile = (file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showToast('Vui lòng chọn file hình ảnh (PNG, JPG, WebP, SVG)', 'error')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Kích thước ảnh tối đa 5MB', 'error')
+      return
+    }
+    setLogoFileName(file.name)
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      setField('logoUrl', e.target.result)
+    }
+    reader.readAsDataURL(file)
+  }
+
+  const handleResetLogo = () => {
+    setField('logoUrl', INITIAL_SETTINGS.logoUrl)
+    setLogoFileName('')
+    if (logoInputRef.current) logoInputRef.current.value = ''
+  }
 
   const switchTab = (tabKey) => {
     setParams((prev) => {
@@ -171,15 +227,23 @@ export default function AdminSettingsPage() {
     }, { replace: true })
   }
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e?.preventDefault()
     if (!isDirty || saving) return
     setSaving(true)
-    setTimeout(() => {
-      setSavedSnapshot(form)
+    try {
+      const updated = await settingsApi.updateSettings(form)
+      const merged = { ...INITIAL_SETTINGS, ...(updated || form) }
+      setForm(merged)
+      setSavedSnapshot(merged)
+      updateLocalSettings(merged)
+      await refreshSettings()
+      showToast('Đã lưu cấu hình hệ thống thành công')
+    } catch (err) {
+      showToast('Lỗi lưu cấu hình: ' + (err.response?.data?.message || err.message), 'error')
+    } finally {
       setSaving(false)
-      showToast('Đã lưu cấu hình')
-    }, 350)
+    }
   }
 
   const handleReset = () => {
@@ -202,12 +266,17 @@ export default function AdminSettingsPage() {
     }, 600)
   }
 
-  const handleClearCache = () => {
+  const handleClearCache = async () => {
     setClearingCache(true)
-    setTimeout(() => {
+    try {
+      await settingsApi.clearCache()
+      await refreshSettings()
+      showToast('Đã làm mới bộ nhớ đệm máy chủ thành công')
+    } catch (err) {
+      showToast('Không thể làm mới bộ nhớ đệm: ' + (err.response?.data?.message || err.message), 'error')
+    } finally {
       setClearingCache(false)
-      showToast('Đã làm mới bộ nhớ đệm')
-    }, 450)
+    }
   }
 
   const handleCreateBackup = () => {
@@ -334,15 +403,73 @@ export default function AdminSettingsPage() {
 
                 <Group title="Thương hiệu">
                   <div className="st-grid">
-                    <label className="st-field st-field--full">
-                      <span className="st-label">Logo (đường dẫn công khai)</span>
-                      <span className="st-logo">
-                        <input className="input" value={form.logoUrl} placeholder="/logo/..." onChange={(e) => setField('logoUrl', e.target.value)} />
-                        <span className="st-logo__preview">
-                          {form.logoUrl && <img src={form.logoUrl} alt={form.siteName || 'Logo'} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} onLoad={(e) => { e.currentTarget.style.visibility = 'visible' }} />}
-                        </span>
-                      </span>
-                    </label>
+                    <div className="st-field st-field--full">
+                      <span className="st-label">Logo thương hiệu</span>
+                      <div
+                        className={`st-logo-uploader ${logoDragOver ? 'is-dragover' : ''}`}
+                        onDragOver={(e) => { e.preventDefault(); setLogoDragOver(true) }}
+                        onDragLeave={() => setLogoDragOver(false)}
+                        onDrop={(e) => {
+                          e.preventDefault()
+                          setLogoDragOver(false)
+                          const file = e.dataTransfer.files?.[0]
+                          if (file) handleLogoFile(file)
+                        }}
+                      >
+                        <div className="st-logo-uploader__preview">
+                          {form.logoUrl ? (
+                            <img
+                              src={form.logoUrl}
+                              alt={form.siteName || 'Logo'}
+                              onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
+                              onLoad={(e) => { e.currentTarget.style.visibility = 'visible' }}
+                            />
+                          ) : (
+                            <span className="st-logo-uploader__empty">Chưa có logo</span>
+                          )}
+                        </div>
+
+                        <div className="st-logo-uploader__content">
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            style={{ display: 'none' }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              if (file) handleLogoFile(file)
+                              e.target.value = ''
+                            }}
+                          />
+                          <div className="st-logo-uploader__actions">
+                            <button
+                              type="button"
+                              className="btn btn--primary btn--sm"
+                              onClick={() => logoInputRef.current?.click()}
+                            >
+                              <Upload size={14} className="ico" /> Chọn file từ máy
+                            </button>
+                            {form.logoUrl && form.logoUrl !== INITIAL_SETTINGS.logoUrl && (
+                              <button
+                                type="button"
+                                className="btn btn--ghost btn--sm"
+                                onClick={handleResetLogo}
+                                title="Đặt lại logo mặc định"
+                              >
+                                <RotateCcw size={14} className="ico" /> Đặt lại mặc định
+                              </button>
+                            )}
+                          </div>
+                          <p className="st-logo-uploader__hint">
+                            {logoFileName ? (
+                              <span className="st-logo-uploader__file">Đã chọn: <strong>{logoFileName}</strong></span>
+                            ) : (
+                              'Hỗ trợ định dạng PNG, JPG, WebP, SVG (tối đa 5MB). Có thể kéo thả file trực tiếp vào đây.'
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                     <div className="st-field st-field--full">
                       <span className="st-label">Màu chủ đạo</span>
                       <div className="st-swatches">

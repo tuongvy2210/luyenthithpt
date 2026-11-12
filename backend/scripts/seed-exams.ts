@@ -142,7 +142,6 @@ export async function seedExams(): Promise<void> {
         id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
         title            VARCHAR(255) NOT NULL,
         subject_code     VARCHAR(20) NOT NULL,
-        grade            TINYINT UNSIGNED NOT NULL,
         exam_type        ENUM('THPT', 'DGNL_HCM', 'DGNL_HN', 'DGTD_BK') NOT NULL DEFAULT 'THPT',
         duration_minutes INT NOT NULL DEFAULT 90,
         total_score      DECIMAL(4,2) NOT NULL DEFAULT 10.00,
@@ -153,7 +152,7 @@ export async function seedExams(): Promise<void> {
         created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
-        KEY idx_exams_subject_grade (subject_code, grade),
+        KEY idx_exams_subject (subject_code),
         KEY idx_exams_type (exam_type),
         KEY idx_exams_created (created_at),
         CONSTRAINT fk_exams_subject FOREIGN KEY (subject_code) REFERENCES subjects (code) ON UPDATE CASCADE
@@ -236,19 +235,17 @@ export async function seedExams(): Promise<void> {
       for (let si = 0; si < SUBJECTS.length; si++) {
         const s = SUBJECTS[si];
         for (let n = 1; n <= 6; n++) {
-          const grade = 10 + ((n + si) % 3);
-          const type = grade === 12 ? (n % 4 === 0 ? 'DGNL_HCM' : 'THPT') : 'THPT';
+          const type = n % 4 === 0 ? 'DGNL_HCM' : 'THPT';
           const title = type !== 'THPT'
             ? `Đề ĐGNL ĐHQG TP.HCM - Môn ${s.name} - Đề số ${String(n).padStart(2, '0')}`
-            : `Đề thi thử ${grade === 12 ? 'tốt nghiệp THPT 2026' : `lớp ${grade}`} môn ${s.name} - Đề số ${String(n).padStart(2, '0')}`;
+            : `Đề thi thử tốt nghiệp THPT 2026 môn ${s.name} - Đề số ${String(n).padStart(2, '0')}`;
 
           const [insExamResult] = await conn.query<ResultSetHeader>(
-            `INSERT INTO exams (title, subject_code, grade, exam_type, duration_minutes, total_score, question_count, attempt_count, description)
-             VALUES (?, ?, ?, ?, 90, 10.00, 22, ?, ?)`,
+            `INSERT INTO exams (title, subject_code, exam_type, duration_minutes, total_score, question_count, attempt_count, description)
+             VALUES (?, ?, ?, 90, 10.00, 22, ?, ?)`,
             [
               title,
               s.code,
-              grade,
               type,
               300 + ((n * 137 + si * 71) % 2200),
               `Đề gồm 3 phần theo đúng cấu trúc đề minh hoạ của Bộ GD&ĐT: trắc nghiệm nhiều phương án, trắc nghiệm đúng/sai và trắc nghiệm trả lời ngắn. Làm bài, nộp bài và xem lời giải chi tiết ngay sau khi hoàn thành.`,

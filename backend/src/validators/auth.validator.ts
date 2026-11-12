@@ -21,12 +21,6 @@ export const register = [
     .isString()
     .isLength({ min: 8, max: 64 })
     .withMessage('Mật khẩu phải từ 8 đến 64 ký tự'),
-
-  body('grade')
-    .optional({ nullable: true, checkFalsy: true })
-    .isInt({ min: 10, max: 12 })
-    .withMessage('Khối lớp phải là 10, 11 hoặc 12')
-    .toInt(),
 ];
 
 export const verifyRegister = [

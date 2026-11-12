@@ -47,6 +47,9 @@ export function AuthProvider({ children }) {
   const login = useCallback((identifier, password) =>
     authApi.login({ identifier, password }).then(saveSession), [saveSession])
 
+  const adminLogin = useCallback((identifier, password) =>
+    authApi.adminLogin({ identifier, password }).then(saveSession), [saveSession])
+
   // Dang nhap qua Google: GoogleCallbackPage nhan one-time exchange code tu URL,
   // gui len BE de doi lay tokens va thong tin user.
   const loginWithGoogleCode = useCallback(async (code) => {
@@ -82,9 +85,9 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user, setUser, initializing, isAuthenticated: !!user, isAdmin: user?.role === 'ADMIN',
-      register, verifyRegister, resendCode, login, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword,
+      register, verifyRegister, resendCode, login, adminLogin, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword,
     }),
-    [user, initializing, register, verifyRegister, resendCode, login, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword],
+    [user, initializing, register, verifyRegister, resendCode, login, adminLogin, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
