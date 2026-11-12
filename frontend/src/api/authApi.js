@@ -7,6 +7,8 @@ export const authApi = {
   resendCode: (email) => client.post('/api/auth/resend-code', { email }).then((r) => r.data),
 
   login: (data) => client.post('/api/auth/login', data).then((r) => r.data),
+  // Cong dang nhap rieng cho quan tri vien (BE tu choi tai khoan khong phai ADMIN)
+  adminLogin: (data) => client.post('/api/auth/admin/login', data).then((r) => r.data),
   logout: () => client.post('/api/auth/logout').then((r) => r.data),
   me: () => client.get('/api/auth/me').then((r) => r.data.user),
 

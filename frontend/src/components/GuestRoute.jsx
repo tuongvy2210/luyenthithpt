@@ -10,7 +10,7 @@ export default function GuestRoute() {
   const location = useLocation()
 
   if (initializing) return <div className="page-loading">Đang tải...</div>
-  // Admin dang nhap xong vao thang trang quan tri, bo qua "from" (khong can thay giao dien nguoi dung)
-  if (isAuthenticated) return <Navigate to={isAdmin ? '/admin' : (location.state?.from || '/')} replace />
+  // Form nay chi danh cho hoc sinh; admin da dang nhap thi quay ve trang chu (co the vao trang quan tri tu menu)
+  if (isAuthenticated) return <Navigate to={isAdmin ? '/' : (location.state?.from || '/')} replace />
   return <Outlet />
 }

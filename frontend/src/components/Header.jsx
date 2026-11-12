@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, LayoutDashboard, LogOut, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import Avatar from './Avatar'
 
 export default function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth()
+  const { settings } = useSettings()
   const navigate = useNavigate()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -44,10 +46,10 @@ export default function Header() {
   return (
     <header className={`header ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="container header__inner">
-        <Link to="/" className="logo" aria-label="ÔnThi THPT">
+        <Link to="/" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
           <img
-            src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
-            alt="ÔnThi THPT"
+            src={settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'}
+            alt={settings.siteName || 'ÔnThi THPT'}
             className="logo__img"
           />
         </Link>

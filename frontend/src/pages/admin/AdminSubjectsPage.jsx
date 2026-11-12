@@ -108,7 +108,6 @@ export default function AdminSubjectsPage() {
       <div className="admin-page__head">
         <div>
           <h1 className="page-title">Quản lý môn học</h1>
-          <p className="page-subtitle">Danh sách môn học dùng để phân loại đề thi trong kho đề.</p>
         </div>
         <button className="btn btn--primary" onClick={() => setEditingSubject({})}>+ Thêm môn học</button>
       </div>
@@ -244,7 +243,7 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
         {error && <div className="alert alert--error">{error}</div>}
 
         <div className="form-group">
-          <label htmlFor="code">Mã môn {!isEdit && '*'}</label>
+          <label htmlFor="code">Mã môn {!isEdit && <span className="required-mark">*</span>}</label>
           <input id="code" name="code" className={`input ${errors.code ? 'input--error' : ''}`}
             value={form.code} onChange={onChange} placeholder="VD: GDCD" disabled={isEdit} autoFocus={!isEdit} />
           {errors.code && <span className="field-error">{errors.code}</span>}
@@ -252,7 +251,7 @@ function SubjectFormModal({ subject, onClose, onSaved }) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="name">Tên môn học *</label>
+          <label htmlFor="name">Tên môn học <span className="required-mark">*</span></label>
           <input id="name" name="name" className={`input ${errors.name ? 'input--error' : ''}`}
             value={form.name} onChange={onChange} placeholder="VD: Giáo dục kinh tế & pháp luật" autoFocus={isEdit} />
           {errors.name && <span className="field-error">{errors.name}</span>}

@@ -8,11 +8,10 @@ import { Search } from 'lucide-react'
 
 const PAGE_SIZE = 12
 
-/** Bo loc nam tren URL (?subject=TOAN&grade=12&page=1) de chia se link va bam Back duoc */
+/** Bo loc nam tren URL (?subject=TOAN&page=1) de chia se link va bam Back duoc */
 export default function ExamListPage() {
   const [params, setParams] = useSearchParams()
   const subject = params.get('subject') || ''
-  const grade = params.get('grade') || ''
   const examType = params.get('examType') || ''
   const keyword = params.get('keyword') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
@@ -32,12 +31,12 @@ export default function ExamListPage() {
     setLoading(true)
     setError('')
     examApi
-      .exams({ subject, grade, examType, keyword, page, size: PAGE_SIZE })
+      .exams({ subject, examType, keyword, page, size: PAGE_SIZE })
       .then((res) => !cancelled && setData(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [subject, grade, examType, keyword, page])
+  }, [subject, examType, keyword, page])
 
   const update = (changes) => {
     const next = new URLSearchParams(params)
@@ -51,14 +50,14 @@ export default function ExamListPage() {
     update({ keyword: search.trim() })
   }
 
-  const hasFilter = subject || grade || examType || keyword
+  const hasFilter = subject || examType || keyword
   const clearAll = () => { setSearch(''); setParams({}) }
 
   return (
     <div className="container exam-page">
       <div className="page-banner">
         <h1 className="page-banner__title">Kho đề thi</h1>
-        <p className="page-banner__desc">Chọn đề theo môn, lớp và loại kỳ thi để luyện đúng trọng tâm.</p>
+        <p className="page-banner__desc">Chọn đề theo môn và loại kỳ thi để luyện đúng trọng tâm.</p>
         <form className="search-bar" onSubmit={onSearch}>
           <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
             onChange={(e) => setSearch(e.target.value)} />
@@ -81,19 +80,6 @@ export default function ExamListPage() {
         </div>
 
         <div className="filters__row">
-          <div className="filters__group">
-            <span className="filters__label">Lớp</span>
-            <div className="chip-group">
-              <button className={`chip ${!grade ? 'is-active' : ''}`} onClick={() => update({ grade: '' })}>Tất cả</button>
-              {[10, 11, 12].map((g) => (
-                <button key={g} className={`chip ${grade === String(g) ? 'is-active' : ''}`}
-                  onClick={() => update({ grade: g })}>
-                  Lớp {g}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="filters__group">
             <span className="filters__label">Loại đề</span>
             <select className="input" value={examType} onChange={(e) => update({ examType: e.target.value })}>

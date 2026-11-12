@@ -28,7 +28,6 @@ export interface RegisterParams {
   email: string;
   phone?: string | null;
   password: string;
-  grade?: number | null;
 }
 
 export interface VerifyRegisterParams {
@@ -46,10 +45,9 @@ export interface ResendCodeParams {
  * - Chuẩn hóa số điện thoại theo định dạng chuẩn Việt Nam (+84, 84, ký tự phân cách).
  * - Lưu đăng ký chờ và gửi OTP xác thực có retry.
  */
-export async function register({ fullName, email, phone, password, grade }: RegisterParams): Promise<RegisterResult> {
+export async function register({ fullName, email, phone, password }: RegisterParams): Promise<RegisterResult> {
   const normalizedEmail = email.trim().toLowerCase();
   const cleanPhone = normalizePhone(phone);
-  const cleanGrade = typeof grade === 'number' ? grade : null;
 
   // Thực thi song song các truy vấn kiểm tra trùng lặp email và số điện thoại
   const [existingUser, existingPhoneUser, pendingPhoneUser, pending] = await Promise.all([
@@ -95,7 +93,6 @@ export async function register({ fullName, email, phone, password, grade }: Regi
     fullName,
     passwordHash,
     phone: cleanPhone,
-    grade: cleanGrade,
     code: hashSecret(code),
     expiresAt,
     lastSentAt: now,
@@ -188,8 +185,8 @@ export async function verifyRegister({ email, code }: VerifyRegisterParams): Pro
 
     // Tạo tài khoản người dùng chính thức trong DB
     const [result] = await conn.query<ResultSetHeader>(
-      "INSERT INTO users (full_name, email, password_hash, phone, grade, role) VALUES (?, ?, ?, ?, ?, 'STUDENT')",
-      [pending.full_name, pending.email, pending.password_hash, pending.phone ?? null, pending.grade ?? null]
+      "INSERT INTO users (full_name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, 'STUDENT')",
+      [pending.full_name, pending.email, pending.password_hash, pending.phone ?? null]
     );
     const userId = result.insertId;
 

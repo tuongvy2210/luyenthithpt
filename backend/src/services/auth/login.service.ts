@@ -9,9 +9,13 @@ import { AuthResult, issueTokens } from './token.service';
 // Sinh DUMMY_HASH một lần khi khởi động với cùng work factor/cost env.bcryptRounds để bảo vệ chống tấn công Timing
 export const DUMMY_HASH = bcrypt.hashSync('dummy_timing_protection_password', env.bcryptRounds);
 
+/** Cổng đăng nhập: học sinh (trang người dùng) hoặc quản trị (/admin/login) */
+export type LoginPortal = 'student' | 'admin';
+
 export interface LoginParams {
   identifier: string;
   password: string;
+  portal?: LoginPortal;
 }
 
 /**
@@ -20,7 +24,7 @@ export interface LoginParams {
  * - Tự động chuẩn hóa số điện thoại (+84, 84, ký tự phân cách).
  * - Bảo vệ chống tấn công Timing: Luôn chạy bcrypt.compare với DUMMY_HASH khi không tìm thấy định danh.
  */
-export async function login({ identifier, password }: LoginParams): Promise<AuthResult> {
+export async function login({ identifier, password, portal = 'student' }: LoginParams): Promise<AuthResult> {
   const cleanIdentifier = identifier.trim();
   let row: UserRow | null = null;
 
@@ -34,7 +38,11 @@ export async function login({ identifier, password }: LoginParams): Promise<Auth
   const hashToCompare = row ? row.password_hash : DUMMY_HASH;
   const valid = await bcrypt.compare(password, hashToCompare);
 
-  if (!row || !valid) {
+  const isWrongPortal =
+    (portal === 'admin' && row?.role !== 'ADMIN') ||
+    (portal === 'student' && row?.role === 'ADMIN');
+
+  if (!row || !valid || isWrongPortal) {
     throw new ApiError(401, 'Tài khoản hoặc mật khẩu không chính xác');
   }
   if (!row.is_active) {

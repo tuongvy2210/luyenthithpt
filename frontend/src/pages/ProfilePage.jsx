@@ -20,12 +20,6 @@ const GENDERS = [
   { value: 'OTHER', label: 'Khác' },
 ]
 
-const GRADES = [
-  { value: '10', label: 'Lớp 10' },
-  { value: '11', label: 'Lớp 11' },
-  { value: '12', label: 'Lớp 12' },
-]
-
 // 34 tinh/thanh pho sau sap nhap 2025
 const PROVINCES = [
   'Hà Nội', 'TP. Hồ Chí Minh', 'Hải Phòng', 'Đà Nẵng', 'Cần Thơ', 'Huế',
@@ -40,7 +34,6 @@ const toForm = (u) => ({
   phone: u.phone || '',
   birthDate: u.birthDate || '',
   gender: u.gender || '',
-  grade: u.grade ? String(u.grade) : '',
   school: u.school || '',
   province: u.province || '',
   targetExam: u.targetExam || '',
@@ -63,7 +56,6 @@ export default function ProfilePage() {
         <h2 className="profile-sidebar__name">{user.fullName}</h2>
         <p className="profile-sidebar__email">{user.email}</p>
         <div className="profile-sidebar__meta">
-          {user.grade && <span className="tag">Lớp {user.grade}</span>}
           {user.targetExam && (
             <span className="tag tag--primary">
               {TARGET_EXAMS.find((t) => t.value === user.targetExam)?.label}
@@ -181,7 +173,6 @@ function ProfileForm({ user, onSaved }) {
         fullName: form.fullName.trim(),
         birthDate: form.birthDate || null,
         gender: form.gender || null,
-        grade: form.grade ? Number(form.grade) : null,
       })
       onSaved(updated)
       setForm(toForm(updated))
@@ -243,13 +234,13 @@ function ProfileForm({ user, onSaved }) {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="grade">Lớp</label>
+          <label htmlFor="targetExam">Mục tiêu thi</label>
           <CustomSelect
-            id="grade"
-            name="grade"
-            value={form.grade}
-            options={GRADES}
-            placeholder="-- Chọn lớp --"
+            id="targetExam"
+            name="targetExam"
+            value={form.targetExam}
+            options={TARGET_EXAMS}
+            placeholder="-- Chọn mục tiêu thi --"
             onChange={onChange}
             clearable
           />
@@ -276,19 +267,6 @@ function ProfileForm({ user, onSaved }) {
             clearable
           />
         </div>
-      </div>
-
-      <div className="form-group">
-        <label htmlFor="targetExam">Mục tiêu thi</label>
-        <CustomSelect
-          id="targetExam"
-          name="targetExam"
-          value={form.targetExam}
-          options={TARGET_EXAMS}
-          placeholder="-- Chọn mục tiêu thi --"
-          onChange={onChange}
-          clearable
-        />
       </div>
 
       <div className="form-actions">

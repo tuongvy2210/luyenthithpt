@@ -57,11 +57,6 @@ export const adminUpdateUser = [
     .optional({ nullable: true, checkFalsy: true })
     .isIn(GENDERS)
     .withMessage(`Giới tính phải thuộc: ${GENDERS.join(', ')}`),
-  body('grade')
-    .optional({ nullable: true, checkFalsy: true })
-    .isInt({ min: 10, max: 12 })
-    .withMessage('Khối lớp phải là 10, 11 hoặc 12')
-    .toInt(),
   body('school')
     .optional({ nullable: true, checkFalsy: true })
     .isLength({ max: 150 })
@@ -118,12 +113,6 @@ export const updateProfile = [
     .optional({ nullable: true, checkFalsy: true })
     .isIn(GENDERS)
     .withMessage(`Giới tính phải thuộc: ${GENDERS.join(', ')}`),
-
-  body('grade')
-    .optional({ nullable: true, checkFalsy: true })
-    .isInt({ min: 10, max: 12 })
-    .withMessage('Khối lớp phải là 10, 11 hoặc 12')
-    .toInt(),
 
   body('school')
     .optional({ nullable: true, checkFalsy: true })

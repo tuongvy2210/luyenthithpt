@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useSettings } from '../context/SettingsContext'
 import { userApi } from '../api/authApi'
 import { examApi } from '../api/examApi'
 import { topicApi } from '../api/topicApi'
@@ -33,6 +34,7 @@ const PAGE_TITLES = {
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
+  const { settings } = useSettings()
   const navigate = useNavigate()
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(false)
@@ -90,22 +92,28 @@ export default function AdminLayout() {
     setMenuOpen(false)
     setMobileMenuOpen(false)
     await logout()
-    navigate('/login')
+    navigate('/admin/login')
   }
 
   const isMoreActive = MORE_NAV.some(({ to, end }) =>
     end ? location.pathname === to : location.pathname.startsWith(to)
   )
 
-  const currentTitle = PAGE_TITLES[location.pathname] || 'Hệ thống quản trị'
+  const currentTitle =
+    PAGE_TITLES[location.pathname] ||
+    (location.pathname.endsWith('/edit') && location.pathname.startsWith('/admin/exams/')
+      ? 'Chỉnh sửa đề thi'
+      : location.pathname.startsWith('/admin/exams/')
+        ? 'Chi tiết đề thi'
+        : 'Hệ thống quản trị')
 
   return (
     <div className="admin-shell">
       <div className="admin-mobilebar">
-        <Link to="/admin" className="logo" aria-label="ÔnThi THPT">
+        <Link to="/admin" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
           <img
-            src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
-            alt="ÔnThi THPT"
+            src={settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'}
+            alt={settings.siteName || 'ÔnThi THPT'}
             className="logo__img"
           />
         </Link>
@@ -163,14 +171,14 @@ export default function AdminLayout() {
 
       <aside className={`admin-sidebar ${collapsed ? 'is-collapsed' : ''}`}>
         <div className="admin-side__brand">
-          <Link to="/admin" className="logo" aria-label="ÔnThi THPT">
+          <Link to="/admin" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
             <img
               src={
                 collapsed
                   ? '/logo/dfe2f346-4ebe-4d58-bb71-335af22dc8bc.png'
-                  : '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'
+                  : settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'
               }
-              alt="ÔnThi THPT"
+              alt={settings.siteName || 'ÔnThi THPT'}
               className={`logo__img ${collapsed ? 'logo__img--compact' : ''}`}
             />
           </Link>
@@ -252,7 +260,7 @@ export default function AdminLayout() {
 
         <div className="admin-side__spacer" />
 
-        <div className="admin-side__art"><AdminSidebarArt /></div>
+        {/* <div className="admin-side__art"><AdminSidebarArt /></div> */}
       </aside>
 
       <div className="admin-main">

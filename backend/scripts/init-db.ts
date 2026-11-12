@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     console.log('✔ Đã tạo/kiểm tra các bảng: users, revoked_tokens, refresh_tokens, pending_users, password_resets');
 
     // Migration cho bảng users (loại bỏ cột cũ, thêm các cột mới)
-    const dropColumns = ['target_score', 'exam_date', 'study_hours_per_week'];
+    const dropColumns = ['target_score', 'exam_date', 'study_hours_per_week', 'grade'];
     for (const col of dropColumns) {
       try {
         await conn.query(`ALTER TABLE users DROP COLUMN ${col}`);
@@ -52,7 +52,6 @@ async function main(): Promise<void> {
       { name: 'avatar_url', type: 'VARCHAR(255) NULL' },
       { name: 'birth_date', type: 'DATE NULL' },
       { name: 'gender', type: "ENUM('MALE', 'FEMALE', 'OTHER') NULL" },
-      { name: 'grade', type: 'TINYINT UNSIGNED NULL' },
       { name: 'school', type: 'VARCHAR(150) NULL' },
       { name: 'province', type: 'VARCHAR(100) NULL' },
       { name: 'target_exam', type: "ENUM('THPT', 'DGNL_HCM', 'DGNL_HN', 'DGTD_BK') NULL" },
@@ -80,9 +79,26 @@ async function main(): Promise<void> {
       if (err.code !== 'ER_DUP_FIELDNAME') throw err;
     }
     try {
-      await conn.query('ALTER TABLE pending_users ADD COLUMN grade TINYINT UNSIGNED NULL');
-    } catch (err: any) {
-      if (err.code !== 'ER_DUP_FIELDNAME') throw err;
+      await conn.query('ALTER TABLE pending_users DROP COLUMN grade');
+    } catch {
+      // Bỏ qua nếu cột không tồn tại
+    }
+
+    // Migration loại bỏ cột grade khỏi bảng exams
+    try {
+      await conn.query('ALTER TABLE exams ADD KEY idx_exams_subject (subject_code)');
+    } catch {
+      // Ignore if already exists
+    }
+    try {
+      await conn.query('ALTER TABLE exams DROP INDEX idx_exams_subject_grade');
+    } catch {
+      // Ignore if index does not exist
+    }
+    try {
+      await conn.query('ALTER TABLE exams DROP COLUMN grade');
+    } catch {
+      // Ignore if column does not exist
     }
     try {
       await conn.query('ALTER TABLE pending_users ADD COLUMN attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT "So lan nhap sai OTP"');
@@ -280,6 +296,68 @@ async function main(): Promise<void> {
         await conn.query('INSERT IGNORE INTO topics (subject_code, name) VALUES ?', [topicRowsToInsert]);
         console.log(`✔ Đã đồng bộ ${topicRowsToInsert.length} chủ đề chuẩn vào CSDL (bỏ qua nếu đã tồn tại)`);
       }
+
+      // Đồng bộ cài đặt hệ thống mặc định vào bảng system_settings
+      const defaultSettingsSeed: [string, string, string, string, number, string][] = [
+        ['siteName', 'general', 'STRING', 'ÔnThi THPT', 1, 'Tên hệ thống hiển thị trên tiêu đề, thanh điều hướng và email'],
+        ['siteTagline', 'general', 'STRING', 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới', 1, 'Khẩu hiệu nền tảng'],
+        ['supportEmail', 'general', 'STRING', 'hotro@onthithpt.edu.vn', 1, 'Email hỗ trợ người dùng'],
+        ['supportPhone', 'general', 'STRING', '1900 636 899', 1, 'Hotline tổng đài tư vấn'],
+        ['address', 'general', 'STRING', 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh', 1, 'Địa chỉ đơn vị vận hành'],
+        ['copyrightText', 'general', 'STRING', '© 2026 ÔnThi THPT. Bảo lưu mọi quyền.', 1, 'Dòng bản quyền chân trang'],
+        ['logoUrl', 'general', 'STRING', '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png', 1, 'Đường dẫn ảnh logo thương hiệu'],
+        ['primaryColor', 'general', 'STRING', '#1d4ed8', 1, 'Màu sắc chủ đạo của giao diện'],
+        ['timezone', 'general', 'STRING', 'Asia/Ho_Chi_Minh', 1, 'Múi giờ hệ thống'],
+        ['bannerEnabled', 'general', 'BOOLEAN', 'true', 1, 'Bật/tắt thanh thông báo nổi đầu trang'],
+        ['bannerType', 'general', 'STRING', 'info', 1, 'Loại thanh thông báo (info, warning, success)'],
+        ['bannerText', 'general', 'STRING', 'Kỳ thi thử Tốt nghiệp THPT Quốc gia đợt 2 năm 2026 đã mở! Tham gia luyện đề ngay.', 1, 'Nội dung thông báo toàn hệ thống'],
+        ['bannerLink', 'general', 'STRING', '/exams', 1, 'Đường dẫn điều hướng khi bấm vào banner'],
+        ['defaultDuration', 'exam', 'NUMBER', '50', 0, 'Thời gian làm bài thi mặc định (phút)'],
+        ['defaultTotalScore', 'exam', 'NUMBER', '10', 0, 'Thang điểm tối đa mặc định'],
+        ['autoSubmitOnTimeout', 'exam', 'BOOLEAN', 'true', 0, 'Tự động thu bài khi hết giờ thi'],
+        ['autoSaveDraftSeconds', 'exam', 'NUMBER', '10', 1, 'Chu kỳ tự động lưu bài làm nháp (giây)'],
+        ['shuffleQuestions', 'exam', 'BOOLEAN', 'false', 0, 'Tự động xáo trộn thứ tự câu hỏi khi bắt đầu thi'],
+        ['showExplanationImmediately', 'exam', 'BOOLEAN', 'true', 0, 'Hiển thị giải thích chi tiết ngay sau khi nộp bài'],
+        ['allowRetakeExam', 'exam', 'BOOLEAN', 'true', 0, 'Cho phép thí sinh làm lại đề thi nhiều lần'],
+        ['masteryThresholdPct', 'exam', 'NUMBER', '75', 0, 'Ngưỡng điểm tỷ lệ để đạt mức Thành thạo AI (%)'],
+        ['weakTopicMinAnswered', 'exam', 'NUMBER', '5', 0, 'Số câu tối thiểu để hệ thống bắt đầu đánh giá chủ đề yếu'],
+        ['part1PointPerQuestion', 'exam', 'NUMBER', '0.25', 0, 'Điểm mỗi câu trắc nghiệm nhiều lựa chọn (Phần 1)'],
+        ['part2Score1Correct', 'exam', 'NUMBER', '0.1', 0, 'Điểm đúng 1 ý phần Đúng/Sai'],
+        ['part2Score2Correct', 'exam', 'NUMBER', '0.25', 0, 'Điểm đúng 2 ý phần Đúng/Sai'],
+        ['part2Score3Correct', 'exam', 'NUMBER', '0.5', 0, 'Điểm đúng 3 ý phần Đúng/Sai'],
+        ['part2Score4Correct', 'exam', 'NUMBER', '1.0', 0, 'Điểm đúng cả 4 ý phần Đúng/Sai'],
+        ['part3PointPerQuestion', 'exam', 'NUMBER', '0.5', 0, 'Điểm mỗi câu trả lời ngắn (Phần 3)'],
+        ['allowRegistration', 'security', 'BOOLEAN', 'true', 1, 'Cho phép đăng ký tài khoản mới'],
+        ['requireEmailOtp', 'security', 'BOOLEAN', 'true', 0, 'Bắt buộc xác thực email qua mã OTP'],
+        ['allowGoogleLogin', 'security', 'BOOLEAN', 'true', 1, 'Cho phép đăng nhập nhanh qua Google OAuth'],
+        ['googleClientId', 'security', 'STRING', '684920194821-bestthpt2026oauth.apps.googleusercontent.com', 1, 'Google OAuth Client ID công khai'],
+        ['minPasswordLength', 'security', 'NUMBER', '8', 1, 'Độ dài tối thiểu của mật khẩu'],
+        ['otpExpireMinutes', 'security', 'NUMBER', '10', 0, 'Thời gian hết hạn mã OTP (phút)'],
+        ['jwtSessionDays', 'security', 'NUMBER', '7', 0, 'Thời hạn phiên đăng nhập JWT (ngày)'],
+        ['maxLoginAttempts', 'security', 'NUMBER', '5', 0, 'Số lần đăng nhập sai tối đa trước khi tạm khóa'],
+        ['lockoutDurationMinutes', 'security', 'NUMBER', '15', 0, 'Thời gian tạm khóa khi nhập sai nhiều lần (phút)'],
+        ['smtpHost', 'email', 'STRING', 'smtp.gmail.com', 0, 'Địa chỉ máy chủ SMTP'],
+        ['smtpPort', 'email', 'NUMBER', '587', 0, 'Cổng kết nối máy chủ SMTP'],
+        ['smtpEncryption', 'email', 'STRING', 'STARTTLS', 0, 'Phương thức mã hóa SMTP'],
+        ['smtpUsername', 'email', 'STRING', 'noreply@bestthpt.edu.vn', 0, 'Tên đăng nhập SMTP'],
+        ['smtpPassword', 'email', 'STRING', 'app-password-xxxx-yyyy-zzzz', 0, 'Mật khẩu ứng dụng SMTP'],
+        ['smtpFromName', 'email', 'STRING', 'BEST THPT - Hệ thống luyện thi', 0, 'Tên người gửi thư hiển thị'],
+        ['notifyOtpEmail', 'email', 'BOOLEAN', 'true', 0, 'Gửi email mã OTP xác thực'],
+        ['notifyWelcomeEmail', 'email', 'BOOLEAN', 'true', 0, 'Gửi thư chào mừng khi hoàn tất đăng ký'],
+        ['notifyWeeklyReport', 'email', 'BOOLEAN', 'false', 0, 'Gửi báo cáo học tập định kỳ hàng tuần'],
+        ['notifyAdminNewUser', 'email', 'BOOLEAN', 'false', 0, 'Thông báo cho admin khi có tài khoản mới'],
+        ['maintenanceMode', 'maintenance', 'BOOLEAN', 'false', 1, 'Kích hoạt chế độ bảo trì hệ thống'],
+        ['maintenanceEndTime', 'maintenance', 'STRING', '2026-11-10T23:00', 1, 'Thời gian dự kiến hoàn tất bảo trì'],
+        ['maintenanceMessage', 'maintenance', 'STRING', 'Hệ thống đang nâng cấp ngân hàng câu hỏi và tối ưu hiệu năng chấm bài. Vui lòng quay lại sau ít phút.', 1, 'Thông điệp gửi tới người dùng khi đang bảo trì'],
+        ['autoBackupDaily', 'maintenance', 'BOOLEAN', 'true', 0, 'Tự động sao lưu CSDL hàng ngày'],
+        ['backupRetentionDays', 'maintenance', 'NUMBER', '30', 0, 'Thời gian lưu giữ file sao lưu (ngày)'],
+      ];
+
+      await conn.query(
+        'INSERT IGNORE INTO system_settings (`key`, group_name, value_type, value, is_public, description) VALUES ?',
+        [defaultSettingsSeed]
+      );
+      console.log(`✔ Đã đồng bộ ${defaultSettingsSeed.length} cài đặt hệ thống chuẩn vào CSDL (system_settings)`);
     }
   } finally {
     await conn.end();

@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom'
+import { useSettings } from '../context/SettingsContext'
 
 export default function Footer() {
+  const { settings } = useSettings()
+
   return (
     <footer className="footer">
       <div className="container footer__inner">
         <div>
-          <Link to="/" className="logo logo--light" aria-label="ÔnThi THPT">
+          <Link to="/" className="logo logo--light" aria-label={settings.siteName || 'ÔnThi THPT'}>
             <img
-              src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
-              alt="ÔnThi THPT"
+              src={settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'}
+              alt={settings.siteName || 'ÔnThi THPT'}
               className="logo__img"
             />
           </Link>
-          <p className="footer__desc">Nền tảng luyện thi tốt nghiệp THPT và ĐGNL miễn phí.</p>
+          <p className="footer__desc">{settings.siteTagline || 'Nền tảng luyện thi tốt nghiệp THPT và ĐGNL miễn phí.'}</p>
         </div>
         <ul className="footer__links">
           <li><Link to="/about">Giới thiệu</Link></li>
@@ -21,7 +24,7 @@ export default function Footer() {
           <li><Link to="/contact">Liên hệ</Link></li>
         </ul>
       </div>
-      <div className="footer__copy">© {new Date().getFullYear()} BEST THPT - Tiểu luận chuyên ngành</div>
+      <div className="footer__copy">{settings.copyrightText || `© ${new Date().getFullYear()} ÔnThi THPT. Bảo lưu mọi quyền.`}</div>
     </footer>
   )
 }

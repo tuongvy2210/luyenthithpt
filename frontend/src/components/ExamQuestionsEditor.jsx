@@ -36,7 +36,7 @@ const PART_LABELS = {
   III: 'Phần III. Trắc nghiệm trả lời ngắn',
 }
 
-export default function ExamQuestionsEditor({ examId }) {
+export default function ExamQuestionsEditor({ examId, fullPage = false }) {
   const [questions, setQuestions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -183,7 +183,10 @@ export default function ExamQuestionsEditor({ examId }) {
           <p>Chưa có câu hỏi nào trong đề thi này.</p>
         </div>
       ) : (
-        <div className="qimg-list" style={{ maxHeight: '55vh', overflowY: 'auto', paddingRight: '4px' }}>
+        <div
+          className="qimg-list"
+          style={fullPage ? undefined : { maxHeight: '55vh', overflowY: 'auto', paddingRight: '4px' }}
+        >
           {filteredQuestions.map((q) => (
             <div key={q.id} className={`qimg-item card ${editingId === q.id ? 'is-editing' : ''}`} style={{ marginBottom: '12px' }}>
               <div className="qimg-item__header">

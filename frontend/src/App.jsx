@@ -1,14 +1,13 @@
-import { useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
+import AnnouncementBanner from './components/AnnouncementBanner'
 import ScrollToTopButton from './components/ScrollToTopButton'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
 import AdminRoute from './components/AdminRoute'
 import AuthModalLayout from './components/AuthModalLayout'
 import AdminLayout from './layouts/AdminLayout'
-import { useAuth } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -26,9 +25,12 @@ import LearningAnalyticsPage from './pages/LearningAnalyticsPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminExamsPage from './pages/admin/AdminExamsPage'
+import AdminExamDetailPage from './pages/admin/AdminExamDetailPage'
+import AdminExamEditPage from './pages/admin/AdminExamEditPage'
 import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
 import AdminTopicsPage from './pages/admin/AdminTopicsPage'
 import AdminSettingsPage from './pages/admin/AdminSettingsPage'
+import AdminLoginPage from './pages/admin/AdminLoginPage'
 import GoogleCallbackPage from './pages/GoogleCallbackPage'
 import { AboutPage, PrivacyPage, TermsPage, ContactPage } from './pages/InfoPages'
 
@@ -37,8 +39,6 @@ const AUTH_PATHS = ['/login', '/register', '/verify-otp', '/forgot-password', '/
 
 export default function App() {
   const location = useLocation()
-  const navigate = useNavigate()
-  const { isAdmin } = useAuth()
   // Man hinh lam bai va khu vuc quan tri an header/footer cua site cong khai
   const isTakingExam = location.pathname.endsWith('/take')
   const isAdminArea = location.pathname.startsWith('/admin')
@@ -46,15 +46,12 @@ export default function App() {
   const isAuthRoute = AUTH_PATHS.includes(location.pathname)
   const isHomePage = location.pathname === '/' || isAuthRoute
 
-  // Admin chi dung khu vuc quan tri, khong can thay giao dien danh cho hoc sinh.
-  // Dieu huong bang effect (khong return som o day) de khong lam mat trang (header/nen) khi chuyen huong,
-  // tranh hien tuong "chop trang" luc tai lai trang hoac dang nhap xong.
-  useEffect(() => {
-    if (isAdmin && !isAdminArea) navigate('/admin', { replace: true })
-  }, [isAdmin, isAdminArea, navigate])
+  // Admin duoc phep xem trang chu / giao dien hoc sinh (vao lai trang quan tri tu menu tai khoan),
+  // nen khong con ep chuyen huong admin ve /admin nhu truoc.
 
   return (
     <div className={`app ${isHomePage ? 'app--home' : ''}`}>
+      {!hideSiteChrome && <AnnouncementBanner />}
       {!hideSiteChrome && <Header />}
       <main className="main">
         <Routes location={isAuthRoute ? { pathname: '/' } : location}>
@@ -74,11 +71,14 @@ export default function App() {
             <Route path="/exams/:id/take" element={<ExamTakingPage />} />
             <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
           </Route>
+          <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminDashboardPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="exams" element={<AdminExamsPage />} />
+              <Route path="exams/:id" element={<AdminExamDetailPage />} />
+              <Route path="exams/:id/edit" element={<AdminExamEditPage />} />
               <Route path="subjects" element={<AdminSubjectsPage />} />
               <Route path="topics" element={<AdminTopicsPage />} />
               <Route path="settings" element={<AdminSettingsPage />} />

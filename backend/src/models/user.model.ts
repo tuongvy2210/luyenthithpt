@@ -12,7 +12,6 @@ export interface UserRow extends RowDataPacket {
   avatar_url: string | null;
   birth_date: string | null;
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
-  grade: number | null;
   school: string | null;
   province: string | null;
   target_exam: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK' | null;
@@ -27,7 +26,6 @@ export interface CreateUserParams {
   email: string;
   passwordHash: string;
   phone?: string | null;
-  grade?: number | null;
   role?: string;
 }
 
@@ -36,7 +34,6 @@ export interface UpdateProfileData {
   phone?: string | null;
   birthDate?: string | null;
   gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
-  grade?: number | null;
   school?: string | null;
   province?: string | null;
   targetExam?: 'THPT' | 'DGNL_HCM' | 'DGNL_HN' | 'DGTD_BK' | null;
@@ -62,7 +59,6 @@ const USER_SORT_MAP: Record<string, string> = {
   birthDate: 'birth_date',
   birth_date: 'birth_date',
   gender: 'gender',
-  grade: 'grade',
   school: 'school',
   province: 'province',
   targetExam: 'target_exam',
@@ -109,7 +105,6 @@ export const toPublic = (row: UserRow): PublicUser => ({
   avatarUrl: row.avatar_url ?? null,
   birthDate: formatDate(row.birth_date),
   gender: row.gender ?? null,
-  grade: row.grade !== null && row.grade !== undefined ? Number(row.grade) : null,
   school: row.school ?? null,
   province: row.province ?? null,
   targetExam: row.target_exam ?? null,
@@ -133,10 +128,10 @@ export async function findById(id: number | string): Promise<UserRow | null> {
   return rows[0] || null;
 }
 
-export async function create({ fullName, email, passwordHash, phone = null, grade = null, role = 'STUDENT' }: CreateUserParams): Promise<number> {
+export async function create({ fullName, email, passwordHash, phone = null, role = 'STUDENT' }: CreateUserParams): Promise<number> {
   const [result] = await pool.query<ResultSetHeader>(
-    'INSERT INTO users (full_name, email, password_hash, phone, grade, role) VALUES (?, ?, ?, ?, ?, ?)',
-    [fullName, email, passwordHash, phone, grade, role.toUpperCase()]
+    'INSERT INTO users (full_name, email, password_hash, phone, role) VALUES (?, ?, ?, ?, ?)',
+    [fullName, email, passwordHash, phone, role.toUpperCase()]
   );
   return result.insertId;
 }
@@ -146,7 +141,6 @@ const PROFILE_COLUMNS: Record<string, string> = {
   phone: 'phone',
   birthDate: 'birth_date',
   gender: 'gender',
-  grade: 'grade',
   school: 'school',
   province: 'province',
   targetExam: 'target_exam',
