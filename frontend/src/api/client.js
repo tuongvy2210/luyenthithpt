@@ -1,7 +1,17 @@
 import axios from 'axios'
 
-export const TOKEN_KEY = 'dol_access_token'
-export const REFRESH_TOKEN_KEY = 'dol_refresh_token'
+// Hai phien dang nhap RIENG theo khu vuc, de admin va hoc sinh dung cung 1 trinh duyet khong ghi de len nhau:
+//  - khu vuc 'admin' (duong dan bat dau bang /admin): khoa rieng cua quan tri vien
+//  - khu vuc 'site'  (cac trang con lai, danh cho hoc sinh): khoa cu cua hoc sinh
+export const SITE_KEYS = { access: 'dol_access_token', refresh: 'dol_refresh_token' }
+export const ADMIN_KEYS = { access: 'dol_admin_access_token', refresh: 'dol_admin_refresh_token' }
+// Giu ten cu de tuong thich (khoa cua hoc sinh)
+export const TOKEN_KEY = SITE_KEYS.access
+export const REFRESH_TOKEN_KEY = SITE_KEYS.refresh
+
+/** Khu vuc hien tai suy ra tu duong dan trinh duyet: 'admin' hoac 'site' */
+export const getArea = () => (window.location.pathname.startsWith('/admin') ? 'admin' : 'site')
+export const keysFor = (area) => (area === 'admin' ? ADMIN_KEYS : SITE_KEYS)
 
 const baseURL = import.meta.env.VITE_API_URL || ''
 
@@ -9,7 +19,7 @@ const client = axios.create({ baseURL })
 
 // Gan JWT vao moi request
 client.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY)
+  const token = localStorage.getItem(keysFor(getArea()).access)
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -31,8 +41,9 @@ client.interceptors.response.use((res) => {
 })
 
 function clearSession() {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  const keys = keysFor(getArea())
+  localStorage.removeItem(keys.access)
+  localStorage.removeItem(keys.refresh)
 }
 
 // Access token het han sau 15 phut (xem backend/.env.example: JWT_ACCESS_EXPIRES) nen phai
@@ -40,23 +51,25 @@ function clearSession() {
 let refreshPromise = null
 
 async function refreshAccessToken() {
-  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
+  const keys = keysFor(getArea())
+  const refreshToken = localStorage.getItem(keys.refresh)
   if (!refreshToken) throw new Error('Không có refresh token')
 
   // Dung axios goc (khong qua interceptor cua client) de tranh vong lap goi lai chinh no
   const res = await axios.post(`${baseURL}/api/auth/refresh`, { refreshToken })
   const data = res.data?.data ?? res.data
-  localStorage.setItem(TOKEN_KEY, data.accessToken)
-  localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
+  localStorage.setItem(keys.access, data.accessToken)
+  localStorage.setItem(keys.refresh, data.refreshToken)
   return data.accessToken
 }
 
 client.interceptors.response.use(undefined, async (error) => {
   const original = error.config
   const status = error.response?.status
-  const isAuthEndpoint = original?.url?.includes('/api/auth/login') || original?.url?.includes('/api/auth/refresh')
+  const isAuthEndpoint = original?.url?.includes('/api/auth/login') || original?.url?.includes('/api/auth/admin/login') || original?.url?.includes('/api/auth/refresh')
+  const keys = keysFor(getArea())
 
-  if (status === 401 && !original?._retried && !isAuthEndpoint && localStorage.getItem(REFRESH_TOKEN_KEY)) {
+  if (status === 401 && !original?._retried && !isAuthEndpoint && localStorage.getItem(keys.refresh)) {
     original._retried = true
     try {
       // Nhieu request 401 cung luc thi chi lam moi token 1 lan, cac request con lai cho chung
@@ -71,7 +84,7 @@ client.interceptors.response.use(undefined, async (error) => {
     }
   }
 
-  if (status === 401 && localStorage.getItem(TOKEN_KEY)) {
+  if (status === 401 && localStorage.getItem(keys.access)) {
     clearSession()
     window.dispatchEvent(new Event('auth:unauthorized'))
   }
