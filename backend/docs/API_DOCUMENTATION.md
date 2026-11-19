@@ -1416,7 +1416,7 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
         { "text": "Ý c sai", "correct": false },
         { "text": "Ý d đúng", "correct": true }
       ],
-      "topicName": "Hàm số mũ - Hàm số lôgarit",
+      "topicName": "Mũ và Lôgarit",
       "difficulty": "MEDIUM"
     }
   ],
@@ -1912,7 +1912,7 @@ Chủ đề (Topic) phân loại kiến thức theo từng môn học, là nền
     {
       "id": 2,
       "subjectCode": "TOAN",
-      "name": "Hàm số mũ - Hàm số lôgarit"
+      "name": "Mũ và Lôgarit"
     }
   ]
 }

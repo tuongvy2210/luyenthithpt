@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import AnnouncementBanner from './components/AnnouncementBanner'
@@ -46,8 +47,12 @@ export default function App() {
   const isAuthRoute = AUTH_PATHS.includes(location.pathname)
   const isHomePage = location.pathname === '/' || isAuthRoute
 
-  // Admin duoc phep xem trang chu / giao dien hoc sinh (vao lai trang quan tri tu menu tai khoan),
-  // nen khong con ep chuyen huong admin ve /admin nhu truoc.
+  const { isAdmin } = useAuth()
+
+  // Admin chi dung khu vuc quan tri: vao bat ky trang nguoi dung nao (/, /exams, /profile...) deu bi chuyen ve /admin.
+  // (Dang nhap admin dung chung localStorage voi hoc sinh nen neu khong chan se thay giao dien nguoi dung bang tai khoan admin.)
+  // Dung <Navigate> thay vi hien trang nguoi dung roi moi chuyen de khong bi chop giao dien hoc sinh.
+  if (isAdmin && !isAdminArea) return <Navigate to="/admin" replace />
 
   return (
     <div className={`app ${isHomePage ? 'app--home' : ''}`}>

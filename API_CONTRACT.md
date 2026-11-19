@@ -35,7 +35,6 @@ Frontend (React) đã code sẵn theo đúng tài liệu này. Backend làm bằ
   "avatarUrl": "/uploads/avatars/3f2a....jpg",
   "birthDate": "2008-05-20",
   "gender": "MALE",
-  "grade": 12,
   "school": "THPT Lê Quý Đôn",
   "province": "TP. Hồ Chí Minh",
   "targetExam": "THPT",
@@ -47,7 +46,6 @@ Frontend (React) đã code sẵn theo đúng tài liệu này. Backend làm bằ
 | Trường | Giá trị hợp lệ |
 |---|---|
 | `gender` | `MALE`, `FEMALE`, `OTHER` hoặc `null` |
-| `grade` | `10`, `11`, `12` hoặc `null` |
 | `targetExam` | `THPT`, `DGNL_HCM`, `DGNL_HN`, `DGTD_BK` hoặc `null` |
 | `role` | `STUDENT` (mặc định khi đăng ký), `ADMIN` |
 | `avatarUrl` | đường dẫn tương đối bắt đầu bằng `/uploads/...`, hoặc `null` |
@@ -73,7 +71,7 @@ Trường nào chưa có giá trị thì trả `null`. **Không bao giờ trả 
 
 Request:
 ```json
-{ "fullName": "Nguyễn Văn A", "email": "a@gmail.com", "phone": "0912345678", "password": "123456", "grade": 12 }
+{ "fullName": "Nguyễn Văn A", "email": "a@gmail.com", "phone": "0912345678", "password": "123456" }
 ```
 
 | Trường | Bắt buộc | Kiểm tra |
@@ -82,7 +80,6 @@ Request:
 | `email` | ✔ | đúng định dạng email; lưu dạng chữ thường |
 | `phone` | | `null`/rỗng, hoặc khớp `^0[35789][0-9]{8}$` |
 | `password` | ✔ | 6–64 ký tự; lưu bằng **bcrypt** |
-| `grade` | | 10–12 |
 
 Response: **201** + `AuthResponse`. Lỗi: **400** dữ liệu sai · **409** `"Email đã được sử dụng"` / `"Số điện thoại đã được sử dụng"`.
 
@@ -120,7 +117,6 @@ Request (gửi đủ các trường, trường bỏ trống gửi `null` hoặc 
   "phone": "0912345678",
   "birthDate": "2008-05-20",
   "gender": "FEMALE",
-  "grade": 11,
   "school": "THPT Lê Quý Đôn",
   "province": "TP. Hồ Chí Minh",
   "targetExam": "DGNL_HCM"
@@ -174,7 +170,7 @@ Response: **200** + `User` (đã có `avatarUrl` mới). Lỗi: **400** sai lo�
 
 - CORS cho phép origin `http://localhost:5173`, các method GET/POST/PUT/PATCH/DELETE/OPTIONS và header `Authorization`.
 - Database MySQL `dolthpt`, bảng tối thiểu:
-  - `users`: id, email (unique), phone (unique, null được), password (bcrypt), full_name, avatar_url, birth_date, gender, grade, school, province, target_exam, role, created_at, updated_at
+  - `users`: id, email (unique), phone (unique, null được), password (bcrypt), full_name, avatar_url, birth_date, gender, school, province, target_exam, role, created_at, updated_at
   - `revoked_tokens`: jti (khoá chính), expires_at
 
 ## 5. Cách kiểm tra nhanh
@@ -210,7 +206,6 @@ thay vì hardcode.
   "title": "Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề 01",
   "subjectCode": "TOAN",
   "subjectName": "Toán",
-  "grade": 12,
   "examType": "THPT",
   "questionCount": 50,
   "durationMinutes": 90,
@@ -221,7 +216,6 @@ thay vì hardcode.
 
 | Trường | Giá trị hợp lệ |
 |---|---|
-| `grade` | `10`, `11`, `12` |
 | `examType` | `THPT`, `DGNL_HCM`, `DGNL_HN`, `DGTD_BK` (giống `targetExam` ở hồ sơ) |
 
 ## GET `/api/subjects` – Danh sách môn
@@ -255,7 +249,6 @@ Query (tất cả tuỳ chọn):
 | Tham số | Ý nghĩa | Mặc định |
 |---|---|---|
 | `subject` | mã môn, vd `TOAN` | tất cả |
-| `grade` | 10, 11 hoặc 12 | tất cả |
 | `examType` | `THPT`, `DGNL_HCM`... | tất cả |
 | `keyword` | tìm theo tên đề | không lọc |
 | `page` | trang, bắt đầu từ **0** | 0 |
@@ -454,7 +447,6 @@ Response **200**:
       "subjectCode": "TOAN",
       "subjectName": "Toán",
       "examType": "THPT",
-      "grade": 12,
       "score": 8.5,
       "totalScore": 10,
       "correctCount": 17,
@@ -522,7 +514,6 @@ Request:
 {
   "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13",
   "subjectCode": "LY",
-  "grade": 12,
   "examType": "THPT",
   "durationMinutes": 90,
   "description": "Mô tả ngắn về đề thi"
@@ -687,6 +678,8 @@ Response **200**: mảng `TopicMastery` (chỉ `level: "WEAK"`), sắp xếp tă
 (yếu nhất lên đầu).
 
 ---
+
+> **Cập nhật:** đã bỏ hoàn toàn khối lớp (`grade`) khỏi API: không còn trường `grade` ở đề thi, lọc đề (`?grade=`), đăng ký và hồ sơ người dùng. Cột `users.grade` / `pending_users.grade` (nếu còn trong DB cũ) không còn được code sử dụng.
 
 # Recommendation Engine (rule-based)
 

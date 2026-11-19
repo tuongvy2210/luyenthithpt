@@ -1,28 +1,18 @@
 import { pool } from '../src/config/db';
 import { RowDataPacket } from 'mysql2';
 
+// Danh sách chủ đề Toán hiện hành (9 chủ đề theo chương). Các chủ đề chi tiết cũ đã được gộp,
+// xem scripts/merge-toan-topics.ts. Chạy lại script này an toàn (INSERT IGNORE).
 const MISSING_MATH_TOPICS = [
-  'Phương trình mũ',
-  'Tích phân – Ứng dụng tính diện tích',
-  'Cấp số nhân',
-  'Phương pháp tọa độ trong không gian – Mặt cầu',
-  'Ứng dụng đạo hàm – Tính đơn điệu',
-  'Hình học không gian – Thể tích khối chóp',
-  'Phương pháp tọa độ trong không gian – Mặt phẳng',
-  'Nguyên hàm',
-  'Thống kê – Số liệu ghép nhóm',
-  'Tổ hợp',
-  'Vectơ trong không gian – Tích vô hướng',
-  'Hình học không gian – Góc giữa đường thẳng và mặt phẳng',
-  'Ứng dụng tích phân – Bài toán thực tế',
-  'Khảo sát hàm số – Hàm phân thức',
-  'Xác suất có điều kiện – Công thức xác suất toàn phần, Bayes',
-  'Phương pháp tọa độ trong không gian – Góc giữa hai đường thẳng',
-  'Ứng dụng đạo hàm – Bài toán tối ưu thực tế',
-  'Quy hoạch tuyến tính – Bài toán thực tế',
-  'Tổ hợp – Xác suất',
-  'Ứng dụng tích phân – Diện tích hình phẳng',
-  'Hình học không gian – Khoảng cách',
+  'Hàm số, bất phương trình và quy hoạch tuyến tính',
+  'Lượng giác, vectơ và hình học phẳng',
+  'Dãy số và giới hạn',
+  'Đạo hàm và khảo sát hàm số',
+  'Mũ và Lôgarit',
+  'Nguyên hàm và Tích phân',
+  'Hình học không gian',
+  'Toạ độ trong không gian Oxyz',
+  'Tổ hợp, Xác suất và Thống kê',
 ];
 
 async function seedMissingTopics() {
