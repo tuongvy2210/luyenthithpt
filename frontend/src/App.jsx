@@ -46,8 +46,8 @@ export default function App() {
   const isAuthRoute = AUTH_PATHS.includes(location.pathname)
   const isHomePage = location.pathname === '/' || isAuthRoute
 
-  // Admin duoc phep xem trang chu / giao dien hoc sinh (vao lai trang quan tri tu menu tai khoan),
-  // nen khong con ep chuyen huong admin ve /admin nhu truoc.
+  // Phien dang nhap cua quan tri vien va hoc sinh duoc luu RIENG theo khu vuc (/admin... va cac trang con lai),
+  // nen cung 1 trinh duyet co the dung dong thoi ca hai (xem context/AuthContext.jsx va api/client.js).
 
   return (
     <div className={`app ${isHomePage ? 'app--home' : ''}`}>

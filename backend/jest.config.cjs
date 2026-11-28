@@ -1,0 +1,32 @@
+/** @type {import('jest').Config} */
+module.exports = {
+  testEnvironment: 'node',
+  roots: ['<rootDir>/tests'],
+  testMatch: ['**/*.test.ts'],
+  clearMocks: true,
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  transform: {
+    '^.+\\.tsx?$': '<rootDir>/tests/esbuild-transformer.cjs',
+  },
+  collectCoverageFrom: [
+    'src/utils/examGrading.util.ts',
+    'src/services/learning.service.ts',
+    'src/services/recommendation.service.ts',
+    'src/controllers/admin.controller.ts',
+    'src/services/auth/login.service.ts',
+    'src/services/auth/token.service.ts',
+    'src/services/auth/otp.helpers.ts',
+    'src/middlewares/auth.middleware.ts',
+    'src/middlewares/role.middleware.ts',
+    'src/services/user.service.ts',
+    'src/services/exam.service.ts',
+    'src/services/topic.service.ts',
+    'src/services/setting.service.ts',
+    'src/services/attempt.service.ts',
+    'src/services/practice.service.ts',
+    'src/services/progress.service.ts',
+  ],
+  coverageProvider: 'v8',
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov', 'html'],
+};

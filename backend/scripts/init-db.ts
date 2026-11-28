@@ -201,37 +201,17 @@ async function main(): Promise<void> {
     if (existingTopicsCount === 0) {
       console.log('→ Khởi tạo các chủ đề mặc định theo chương trình GDPT 2018...');
       const defaultTopics: Record<string, string[]> = {
+        // 9 chủ đề theo chương (đã gộp từ 59 chủ đề; xem scripts/merge-toan-topics.ts)
         TOAN: [
-          'Mệnh đề - Tập hợp', 'Bất phương trình, hệ bất phương trình bậc nhất hai ẩn',
-          'Hàm số bậc hai và đồ thị', 'Hệ thức lượng trong tam giác', 'Vectơ',
-          'Phương pháp toạ độ trong mặt phẳng', 'Hàm số lượng giác và phương trình lượng giác',
-          'Dãy số - Cấp số cộng - Cấp số nhân', 'Giới hạn - Hàm số liên tục', 'Đạo hàm',
-          'Quan hệ song song trong không gian', 'Quan hệ vuông góc trong không gian',
-          'Hàm số mũ - Hàm số lôgarit', 'Ứng dụng đạo hàm để khảo sát hàm số',
-          'Nguyên hàm - Tích phân', 'Vectơ và hệ toạ độ trong không gian',
-          'Phương trình mặt phẳng - đường thẳng - mặt cầu', 'Thống kê', 'Xác suất',
-          // Bổ sung các chủ đề chi tiết theo đề thi thử THPT
-          'Phương trình mũ',
-          'Tích phân – Ứng dụng tính diện tích',
-          'Cấp số nhân',
-          'Phương pháp tọa độ trong không gian – Mặt cầu',
-          'Ứng dụng đạo hàm – Tính đơn điệu',
-          'Hình học không gian – Thể tích khối chóp',
-          'Phương pháp tọa độ trong không gian – Mặt phẳng',
-          'Nguyên hàm',
-          'Thống kê – Số liệu ghép nhóm',
-          'Tổ hợp',
-          'Vectơ trong không gian – Tích vô hướng',
-          'Hình học không gian – Góc giữa đường thẳng và mặt phẳng',
-          'Ứng dụng tích phân – Bài toán thực tế',
-          'Khảo sát hàm số – Hàm phân thức',
-          'Xác suất có điều kiện – Công thức xác suất toàn phần, Bayes',
-          'Phương pháp tọa độ trong không gian – Góc giữa hai đường thẳng',
-          'Ứng dụng đạo hàm – Bài toán tối ưu thực tế',
-          'Quy hoạch tuyến tính – Bài toán thực tế',
-          'Tổ hợp – Xác suất',
-          'Ứng dụng tích phân – Diện tích hình phẳng',
-          'Hình học không gian – Khoảng cách'
+          'Hàm số, bất phương trình và quy hoạch tuyến tính',
+          'Lượng giác, vectơ và hình học phẳng',
+          'Dãy số và giới hạn',
+          'Đạo hàm và khảo sát hàm số',
+          'Mũ và Lôgarit',
+          'Nguyên hàm và Tích phân',
+          'Hình học không gian',
+          'Toạ độ trong không gian Oxyz',
+          'Tổ hợp, Xác suất và Thống kê'
         ],
         LY: [
           'Mở đầu Vật lý - Các đại lượng vật lý', 'Động học', 'Động lực học',

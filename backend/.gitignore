@@ -3,6 +3,7 @@ node_modules/
 *.log
 .DS_Store
 dist/
+coverage/
 public/uploads/*
 !public/uploads/questions/
 !public/uploads/questions/**
