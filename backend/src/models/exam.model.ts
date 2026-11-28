@@ -393,7 +393,7 @@ function parseIsoDate(iso?: string): Date | null {
   return dt;
 }
 
-function normalizeDateRange(fromParam?: string, toParam?: string): { fromIso: string; toIso: string; days: string[] } {
+export function normalizeDateRange(fromParam?: string, toParam?: string): { fromIso: string; toIso: string; days: string[] } {
   const today = new Date();
   let end = parseIsoDate(toParam) || new Date(today.getFullYear(), today.getMonth(), today.getDate());
   let start = parseIsoDate(fromParam) || new Date(end.getFullYear(), end.getMonth(), end.getDate() - 13);
@@ -453,18 +453,20 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
          COALESCE(SUM(CASE WHEN score >= 5 AND score < 6.5 THEN 1 ELSE 0 END), 0) AS b3,
          COALESCE(SUM(CASE WHEN score >= 6.5 AND score < 8 THEN 1 ELSE 0 END), 0) AS b4,
          COALESCE(SUM(CASE WHEN score >= 8 THEN 1 ELSE 0 END), 0) AS b5
-       FROM exam_attempts`
+       FROM exam_attempts
+       WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)`,
+      [fromIso, toIso]
     ),
     pool.query<RowDataPacket[]>(
       `SELECT
          s.code,
          s.name,
          COALESCE(ex.examCount, 0) AS count,
-         GREATEST(COALESCE(ex.attemptSum, 0), COALESCE(att.attemptCount, 0)) AS attempts,
+         COALESCE(att.attemptCount, 0) AS attempts,
          COALESCE(att.avgScore, 0) AS avgScore
        FROM subjects s
        LEFT JOIN (
-         SELECT subject_code, COUNT(*) AS examCount, COALESCE(SUM(attempt_count), 0) AS attemptSum
+         SELECT subject_code, COUNT(*) AS examCount
          FROM exams
          GROUP BY subject_code
        ) ex ON ex.subject_code = s.code
@@ -472,9 +474,11 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
          SELECT e.subject_code, COUNT(a.id) AS attemptCount, ROUND(AVG(a.score), 2) AS avgScore
          FROM exam_attempts a
          INNER JOIN exams e ON e.id = a.exam_id
+         WHERE a.submitted_at >= ? AND a.submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
          GROUP BY e.subject_code
        ) att ON att.subject_code = s.code
-       ORDER BY count DESC, attempts DESC, s.order_index ASC`
+       ORDER BY count DESC, attempts DESC, s.order_index ASC`,
+      [fromIso, toIso]
     ),
     pool.query<RowDataPacket[]>(
       `SELECT DATE_FORMAT(submitted_at, '%Y-%m-%d') AS day, COUNT(*) AS count
@@ -498,7 +502,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
        WHERE role = 'STUDENT'
        GROUP BY COALESCE(target_exam, 'THPT')`
     ),
-    // Lượt nộp bài gần đây: 5 bài mới nhất (dùng PK DESC để tận dụng index)
+    // Lượt nộp bài gần đây trong khoảng thời gian đã chọn (tối đa 5 bài mới nhất)
     pool.query<RowDataPacket[]>(
       `SELECT a.id, a.exam_id, a.score, a.total_score, a.duration_seconds, a.submitted_at,
               u.full_name AS student_name,
@@ -508,23 +512,27 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
        INNER JOIN users u ON u.id = a.user_id
        INNER JOIN exams e ON e.id = a.exam_id
        LEFT JOIN subjects s ON s.code = e.subject_code
+       WHERE a.submitted_at >= ? AND a.submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
        ORDER BY a.id DESC
-       LIMIT 5`
+       LIMIT 5`,
+      [fromIso, toIso]
     ),
-    // Đề thi luyện nhiều nhất: top 5 theo số lượt làm, kèm điểm TB thực tế
+    // Đề thi luyện nhiều nhất trong khoảng thời gian đã chọn: top 5 theo lượt làm
     pool.query<RowDataPacket[]>(
       `SELECT e.id, e.title, e.exam_type, s.name AS subject_name,
-              GREATEST(e.attempt_count, COALESCE(att.cnt, 0)) AS attempts,
+              att.cnt AS attempts,
               COALESCE(att.avg_score, 0) AS avg_score
        FROM exams e
-       LEFT JOIN subjects s ON s.code = e.subject_code
-       LEFT JOIN (
+       INNER JOIN (
          SELECT exam_id, COUNT(*) AS cnt, ROUND(AVG(score), 2) AS avg_score
          FROM exam_attempts
+         WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
          GROUP BY exam_id
        ) att ON att.exam_id = e.id
+       LEFT JOIN subjects s ON s.code = e.subject_code
        ORDER BY attempts DESC, e.id DESC
-       LIMIT 5`
+       LIMIT 5`,
+      [fromIso, toIso]
     ),
   ]);
 
