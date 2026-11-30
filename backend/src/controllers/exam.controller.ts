@@ -40,20 +40,32 @@ export const getExams = asyncHandler(async (req: Request, res: Response) => {
   success(res, data);
 });
 
+function parsePositiveInt(raw: string | string[] | undefined, label = 'ID đề thi'): number {
+  const str = Array.isArray(raw) ? raw[0] : raw;
+  if (!str || !/^\d+$/.test(str)) {
+    throw new ApiError(400, `${label} không hợp lệ`);
+  }
+  const num = Number(str);
+  if (!Number.isSafeInteger(num) || num < 1) {
+    throw new ApiError(400, `${label} không hợp lệ`);
+  }
+  return num;
+}
+
 export const getExamById = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const data = await examService.getExamById(id);
   success(res, data);
 });
 
 export const getExamQuestions = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const data = await examService.getExamQuestions(id);
   success(res, data);
 });
 
 export const submitExam = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const userId = req.user!.id;
   const data = await attemptService.submitExam(userId, id, req.body);
   success(res, data, 'Nộp bài thi thành công');
@@ -65,19 +77,19 @@ export const createExam = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const updateExam = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   const data = await examService.updateExam(id, req.body);
   success(res, data, 'Cập nhật đề thi thành công');
 });
 
 export const deleteExam = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   await examService.deleteExam(id);
   success(res, null, 'Đã xoá đề thi');
 });
 
 export const importQuestions = asyncHandler(async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  const id = parsePositiveInt(req.params.id);
   let source = req.body?.source || req.body;
 
   // Nếu upload file Excel (.xlsx/.xls) qua form-data với key "file"

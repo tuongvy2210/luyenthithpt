@@ -1,0 +1,1286 @@
+{
+  "info": {
+    "name": "DOL THPT - API Automation Tests",
+    "description": "Bộ kiểm thử API tự động (Postman/Newman) cho backend DOL THPT: chức năng, xác thực JWT, phân quyền RBAC, validation đầu vào, bảo mật cơ bản và CRUD quản trị. Chạy tuần tự theo thứ tự folder.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Kiểm tra chung cho mọi request: thời gian phản hồi và định dạng JSON",
+          "pm.test('[Chung] Thời gian phản hồi < ' + pm.environment.get('maxResponseMs') + 'ms', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get('maxResponseMs') || 3000));",
+          "});",
+          "pm.test('[Chung] Response trả về JSON', function () {",
+          "  pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health & Public APIs",
+      "description": "Các API công khai không cần đăng nhập",
+      "item": [
+        {
+          "name": "API-01 Health check hệ thống & DB",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('success = true và có trường time', () => {",
+                  "  pm.expect(res.success).to.eql(true);",
+                  "  pm.expect(res.data).to.have.property('time');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-02 Lấy cấu hình công khai",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings/public",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "public"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Có dữ liệu cấu hình dạng object', () => {",
+                  "  pm.expect(res.success).to.eql(true);",
+                  "  pm.expect(res.data).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-03 Danh sách môn học",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "subjects"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('data là mảng môn học có code & name', () => {",
+                  "  pm.expect(res.data).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(res.data[0]).to.include.keys('code', 'name');",
+                  "});",
+                  "pm.environment.set('subjectCode', res.data[0].code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-04 Danh sách đề thi có phân trang",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/exams?page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "exams"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Có items (mảng) và totalItems (số)', () => {",
+                  "  pm.expect(res.data.items).to.be.an('array');",
+                  "  pm.expect(res.data.totalItems).to.be.a('number');",
+                  "});",
+                  "pm.test('Số phần tử không vượt quá size=5', () => pm.expect(res.data.items.length).to.be.at.most(5));",
+                  "if (res.data.items.length) pm.environment.set('examId', res.data.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-05 Chi tiết đề thi theo ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/exams/{{examId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "exams",
+                "{{examId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('ID đề thi trả về khớp với ID yêu cầu', () => {",
+                  "  pm.expect(String(res.data.id)).to.eql(String(pm.environment.get('examId')));",
+                  "  pm.expect(res.data).to.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-06 Chi tiết đề thi không tồn tại -> 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/exams/99999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "exams",
+                "99999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Thông báo không tìm thấy đề thi', () => pm.expect(pm.response.json().message).to.include('Không tìm thấy đề thi'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-07 Danh sách chủ đề theo môn",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics?subject={{subjectCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "subject",
+                  "value": "{{subjectCode}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('data là mảng chủ đề', () => pm.expect(res.data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication (JWT)",
+      "description": "Đăng nhập, validation, phân tách cổng đăng nhập, refresh token",
+      "item": [
+        {
+          "name": "API-08 Đăng nhập bỏ trống dữ liệu -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "const res = pm.response.json();",
+                  "pm.test('Trả lỗi theo từng trường identifier & password', () => {",
+                  "  pm.expect(res.errors).to.have.property('identifier');",
+                  "  pm.expect(res.errors).to.have.property('password');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-09 Đăng nhập sai định dạng email -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"abc@\",\n  \"password\": \"12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Lỗi email không hợp lệ', () => pm.expect(pm.response.json().errors.identifier).to.eql('Email không hợp lệ'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-10 Đăng nhập sai mật khẩu -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"khongtontai.postman@example.com\",\n  \"password\": \"SaiMatKhau@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo chung, không tiết lộ tài khoản có tồn tại hay không', () =>",
+                  "  pm.expect(pm.response.json().message).to.eql('Tài khoản hoặc mật khẩu không chính xác'));",
+                  "pm.test('Không trả về token', () => pm.expect(pm.response.text()).to.not.include('accessToken'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-11 Đăng nhập quản trị thành công",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/admin/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "admin",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Trả về accessToken, refreshToken và role ADMIN', () => {",
+                  "  pm.expect(res.data.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(res.data.refreshToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(res.data.user.role).to.eql('ADMIN');",
+                  "});",
+                  "pm.test('Không lộ mật khẩu/hash trong thông tin user', () => {",
+                  "  pm.expect(res.data.user).to.not.have.property('password');",
+                  "  pm.expect(res.data.user).to.not.have.property('password_hash');",
+                  "  pm.expect(res.data.user).to.not.have.property('passwordHash');",
+                  "});",
+                  "pm.environment.set('adminToken', res.data.accessToken);",
+                  "pm.environment.set('adminRefreshToken', res.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-12 Tài khoản ADMIN đăng nhập cổng học sinh -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 (tách biệt cổng đăng nhập học sinh/quản trị)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-13 Lấy thông tin người dùng hiện tại",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const user = pm.response.json().data.user;",
+                  "pm.test('Thông tin user hợp lệ', () => {",
+                  "  pm.expect(user.email).to.eql(pm.environment.get('adminEmail').toLowerCase());",
+                  "  pm.expect(user.role).to.eql('ADMIN');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-14 Làm mới token (refresh) thành công",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{adminRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Cấp cặp token mới (refresh token được xoay vòng)', () => {",
+                  "  pm.expect(res.data.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(res.data.refreshToken).to.not.eql(pm.environment.get('adminRefreshToken'));",
+                  "});",
+                  "pm.environment.set('oldRefreshToken', pm.environment.get('adminRefreshToken'));",
+                  "pm.environment.set('adminToken', res.data.accessToken);",
+                  "pm.environment.set('adminRefreshToken', res.data.refreshToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-15 Tái sử dụng refresh token cũ -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{oldRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 (chống replay refresh token)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Security & Authorization",
+      "description": "Kiểm thử bảo mật: thiếu/sai token, RBAC, header bảo mật, payload độc hại",
+      "item": [
+        {
+          "name": "API-16 Gọi API bảo vệ không có token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo yêu cầu access token', () => pm.expect(pm.response.json().message).to.eql('Access token is required'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-17 Token giả mạo/không hợp lệ -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOjEsInJvbGUiOiJBRE1JTiJ9.chu-ky-gia-mao"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo token không hợp lệ', () => pm.expect(pm.response.json().message).to.eql('Invalid access token'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-18 API quản trị không có token -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-19 Header bảo mật (Helmet)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Có X-Content-Type-Options: nosniff', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));",
+                  "pm.test('Có X-Frame-Options', () => pm.expect(pm.response.headers.has('X-Frame-Options')).to.be.true);",
+                  "pm.test('Có Content-Security-Policy', () => pm.expect(pm.response.headers.has('Content-Security-Policy')).to.be.true);",
+                  "pm.test('Ẩn header X-Powered-By (không lộ công nghệ server)', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-20 Payload JSON sai cú pháp -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"identifier\": \"admin@example.com\", \"password\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thông báo payload không hợp lệ, không lộ stack trace', () => {",
+                  "  pm.expect(pm.response.json().message).to.eql('Payload JSON không hợp lệ');",
+                  "  pm.expect(pm.response.text()).to.not.include('SyntaxError');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-21 Chống SQL Injection ở trường đăng nhập",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"' OR 1=1 --\",\n  \"password\": \"' OR '1'='1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Không đăng nhập được (status 400/401, không phải 200)', () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));",
+                  "pm.test('Không trả về token', () => pm.expect(pm.response.text()).to.not.include('accessToken'));",
+                  "pm.test('Không lộ lỗi SQL', () => pm.expect(pm.response.text()).to.not.match(/SQL syntax|ER_PARSE_ERROR/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-22 Thống kê Dashboard quản trị",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Có đầy đủ KPI dạng số', () => {",
+                  "  ['totalUsers', 'totalExams', 'totalAttempts'].forEach((k) => pm.expect(Number(d[k]), k).to.be.a('number').and.not.NaN);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-23 Danh sách người dùng (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Có items và pagination', () => {",
+                  "  pm.expect(d.items).to.be.an('array');",
+                  "  pm.expect(d.items.length).to.be.at.most(5);",
+                  "  pm.expect(d.pagination.total).to.be.a('number');",
+                  "});",
+                  "pm.test('Không lộ password hash của người dùng', () => pm.expect(pm.response.text()).to.not.match(/password_hash|\\$2[aby]\\$/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Admin CRUD - Chủ đề (Topic)",
+      "description": "Luồng tạo -> sửa -> xoá chủ đề, dọn dữ liệu sau khi test",
+      "item": [
+        {
+          "name": "API-24 Tạo chủ đề thiếu tên -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectCode\": \"{{subjectCode}}\",\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Lỗi tại trường name', () => pm.expect(pm.response.json().errors.name).to.eql('Vui lòng nhập tên chủ đề'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-25 Tạo chủ đề mới thành công",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectCode\": \"{{subjectCode}}\",\n  \"name\": \"{{topicName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Trả về chủ đề vừa tạo có id', () => {",
+                  "  pm.expect(d).to.have.property('id');",
+                  "  pm.expect(d.name).to.eql(pm.environment.get('topicName'));",
+                  "});",
+                  "pm.environment.set('topicId', d.id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('topicName', 'Postman Topic ' + Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-26 Cập nhật tên chủ đề",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics/{{topicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics",
+                "{{topicId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{topicName}} (đã sửa)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tên chủ đề đã được cập nhật', () => pm.expect(pm.response.json().data.name).to.include('(đã sửa)'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-27 Xoá chủ đề",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics/{{topicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics",
+                "{{topicId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Thông báo xoá thành công', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-28 Xoá lại chủ đề đã xoá -> 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/topics/{{topicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topics",
+                "{{topicId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Thông báo không tìm thấy chủ đề', () => pm.expect(pm.response.json().message).to.eql('Không tìm thấy chủ đề'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Logout & Thu hồi token",
+      "description": "Đăng xuất và xác minh access token bị thu hồi",
+      "item": [
+        {
+          "name": "API-29 Đăng xuất",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{adminRefreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success = true', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "API-30 Dùng lại access token sau khi đăng xuất -> 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 (token đã bị thu hồi - blacklist jti)', () => pm.response.to.have.status(401));",
+                  "pm.test('Thông báo token đã bị thu hồi', () => pm.expect(pm.response.json().message).to.include('thu hồi'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
