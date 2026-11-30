@@ -1,0 +1,41 @@
+# Danh sach fingerprint da xac minh la False Positive / Legacy (khong phai secret production)
+# Xem chi tiet phan tich trong backend/tests/security/README.md
+
+# 1. Vi du minh hoa accessToken/refreshToken trong tai lieu API (API_CONTRACT.md, API_DOCUMENTATION.md)
+48371a53f922c6df9713146267787c90763809f7:API_CONTRACT.md:generic-api-key:59
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:214
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:215
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:315
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:316
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:426
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:436
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:437
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:466
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:2287
+48371a53f922c6df9713146267787c90763809f7:backend/docs/API_DOCUMENTATION.md:generic-api-key:2288
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:API_CONTRACT.md:generic-api-key:59
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:214
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:215
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:315
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:316
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:426
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:436
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:437
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:466
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:2287
+2e0bb7d61db10d55adf8a4e6ef2e59ec5c202b85:backend/docs/API_DOCUMENTATION.md:generic-api-key:2288
+b6f6e935342a1b0535bdc4faad9bc5a2195c2702:backend/docs/API_DOCUMENTATION.md:generic-api-key:2240
+b6f6e935342a1b0535bdc4faad9bc5a2195c2702:backend/docs/API_DOCUMENTATION.md:generic-api-key:2241
+85b2b0ebfbdc3cec3e9fcaa7b15f4339182a8f34:backend/docs/API_DOCUMENTATION.md:generic-api-key:432
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_CONTRACT.md:generic-api-key:61
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:180
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:181
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:278
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:279
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:386
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:396
+aef525763b7013b92f87e4eed1586f252323851a:backend/docs/API_DOCUMENTATION.md:generic-api-key:397
+ac7ebc49836d0438d8608afc75a408edb71d3741:API_CONTRACT.md:generic-api-key:61
+
+# 2. Cau hinh unit test Spring Boot cu (commit khoi tao, file da xoa khi chuyen sang Node.js/Express)
+ac7ebc49836d0438d8608afc75a408edb71d3741:backend/src/test/resources/application.properties:generic-api-key:8

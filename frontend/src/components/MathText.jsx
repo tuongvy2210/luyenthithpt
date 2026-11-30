@@ -10,35 +10,68 @@ import katex from 'katex'
  */
 const MATH_REGEX = /(?:\$\$([\s\S]+?)\$\$)|(?:\\\[([\s\S]+?)\\\])|(?:\$([^\$\r\n]+?)\$)|(?:\\\(([\s\S]+?)\\\))/g
 
+/** Escape HTML cho phần văn bản thuần ngoài công thức LaTeX để chống Stored XSS */
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch]))
+}
+
 /**
  * Chuyen doi chuoi van ban co chua bieu thuc LaTeX sang chuoi HTML da duoc KaTeX bien dich
+ * và escape an toàn toàn bộ phần văn bản ngoài công thức toán.
  */
 export function renderLatexToHtml(text) {
   if (!text || typeof text !== 'string') return ''
 
-  // Neu khong chua ky tu dac biet cua cong thuc toan, tra ve van ban an toan
+  // Neu khong chua ky tu dac biet cua cong thuc toan, escape va tra ve an toan
   if (!text.includes('$') && !text.includes('\\')) {
-    return text
+    return escapeHtml(text)
   }
 
   try {
-    return text.replace(MATH_REGEX, (match, b1, b2, i1, i2) => {
+    let result = ''
+    let lastIndex = 0
+    MATH_REGEX.lastIndex = 0
+    let match
+
+    while ((match = MATH_REGEX.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        result += escapeHtml(text.slice(lastIndex, match.index))
+      }
+
+      const [full, b1, b2, i1, i2] = match
       const math = b1 || b2 || i1 || i2
       const isBlock = Boolean(b1 || b2)
-      if (!math || !math.trim()) return match
 
-      try {
-        return katex.renderToString(math.trim(), {
-          throwOnError: false,
-          displayMode: isBlock,
-          output: 'htmlAndMathml',
-        })
-      } catch (err) {
-        return `<span class="katex-error" title="${err}">${match}</span>`
+      if (!math || !math.trim()) {
+        result += escapeHtml(full)
+      } else {
+        try {
+          result += katex.renderToString(math.trim(), {
+            throwOnError: false,
+            displayMode: isBlock,
+            output: 'htmlAndMathml',
+          })
+        } catch (err) {
+          result += `<span class="katex-error" title="${escapeHtml(err)}">${escapeHtml(full)}</span>`
+        }
       }
-    })
-  } catch (e) {
-    return text
+
+      lastIndex = match.index + full.length
+    }
+
+    if (lastIndex < text.length) {
+      result += escapeHtml(text.slice(lastIndex))
+    }
+
+    return result
+  } catch {
+    return escapeHtml(text)
   }
 }
 

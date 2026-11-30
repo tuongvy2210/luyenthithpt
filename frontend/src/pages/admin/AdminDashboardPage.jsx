@@ -17,6 +17,7 @@ import DashboardTargetExamSection from '../../components/admin/dashboard/Dashboa
 import DashboardRecentAttemptsSection from '../../components/admin/dashboard/DashboardRecentAttemptsSection'
 import DashboardHotExamsSection from '../../components/admin/dashboard/DashboardHotExamsSection'
 import DashboardRecentUsersSection from '../../components/admin/dashboard/DashboardRecentUsersSection'
+import DashboardSkeleton from '../../components/admin/dashboard/DashboardSkeleton'
 
 function getDefaultDateRange() {
   const today = new Date()
@@ -30,6 +31,7 @@ export default function AdminDashboardPage() {
   const [totalUsers, setTotalUsers] = useState(null)
   const [recentUsers, setRecentUsers] = useState([])
   const [examStats, setExamStats] = useState(null)
+  const [loadingStats, setLoadingStats] = useState(true)
   const [error, setError] = useState('')
 
   const toggleSection = (key) => {
@@ -45,10 +47,25 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     let cancelled = false
+    let timerId = null
+    const startedAt = Date.now()
+    setLoadingStats(true)
+
     examAdminApi.adminStats({ from: range.from, to: range.to })
       .then((res) => !cancelled && setExamStats(res))
       .catch(() => {})
-    return () => { cancelled = true }
+      .finally(() => {
+        if (cancelled) return
+        const remaining = Math.max(0, 180 - (Date.now() - startedAt))
+        timerId = setTimeout(() => {
+          if (!cancelled) setLoadingStats(false)
+        }, remaining)
+      })
+
+    return () => {
+      cancelled = true
+      if (timerId) clearTimeout(timerId)
+    }
   }, [range.from, range.to])
 
   useEffect(() => {
@@ -117,58 +134,64 @@ export default function AdminDashboardPage() {
 
       {error && <div className="alert alert--error">{error}</div>}
 
-      {/* Hàng 1: 5 thẻ KPI */}
-      <DashboardKpiSection
-        totalUsers={totalUsersCount}
-        totalExamsCount={totalExamsCount}
-        totalSubjectsCount={totalSubjectsCount}
-        totalQuestionsCount={totalQuestionsCount}
-        totalAttemptsCount={totalAttemptsCount}
-        avgScore={avgScoreValue}
-      />
+      {loadingStats ? (
+        <DashboardSkeleton />
+      ) : (
+        <>
+          {/* Hàng 1: 5 thẻ KPI */}
+          <DashboardKpiSection
+            totalUsers={totalUsersCount}
+            totalExamsCount={totalExamsCount}
+            totalSubjectsCount={totalSubjectsCount}
+            totalQuestionsCount={totalQuestionsCount}
+            totalAttemptsCount={totalAttemptsCount}
+            avgScore={avgScoreValue}
+          />
 
-      {/* Hàng 2: Xu hướng (8) + Phổ điểm (4) */}
-      <div className="dash-grid-2">
-        <DashboardTrendSection
-          trendData={trendData}
-          trendSummary={trendSummary}
-          collapsed={Boolean(collapsed.trend)}
-          onToggle={() => toggleSection('trend')}
-        />
-        <DashboardScoreDistSection
-          scoreDistribution={examStats?.scoreDistribution}
-          collapsed={Boolean(collapsed.scoreDist)}
-          onToggle={() => toggleSection('scoreDist')}
-        />
-      </div>
+          {/* Hàng 2: Xu hướng (8) + Phổ điểm (4) */}
+          <div className="dash-grid-2">
+            <DashboardTrendSection
+              trendData={trendData}
+              trendSummary={trendSummary}
+              collapsed={Boolean(collapsed.trend)}
+              onToggle={() => toggleSection('trend')}
+            />
+            <DashboardScoreDistSection
+              scoreDistribution={examStats?.scoreDistribution}
+              collapsed={Boolean(collapsed.scoreDist)}
+              onToggle={() => toggleSection('scoreDist')}
+            />
+          </div>
 
-      {/* Hàng 3: Thống kê môn học (7) + Kỳ thi mục tiêu (5) */}
-      <div className="dash-grid-2">
-        <DashboardSubjectStatsSection
-          subjectPerformance={subjectPerformance}
-          collapsed={Boolean(collapsed.subjectStats)}
-          onToggle={() => toggleSection('subjectStats')}
-        />
-        <DashboardTargetExamSection
-          targetExamBreakdown={examStats?.targetExamBreakdown}
-          collapsed={Boolean(collapsed.targetExam)}
-          onToggle={() => toggleSection('targetExam')}
-        />
-      </div>
+          {/* Hàng 3: Thống kê môn học (7) + Kỳ thi mục tiêu (5) */}
+          <div className="dash-grid-2">
+            <DashboardSubjectStatsSection
+              subjectPerformance={subjectPerformance}
+              collapsed={Boolean(collapsed.subjectStats)}
+              onToggle={() => toggleSection('subjectStats')}
+            />
+            <DashboardTargetExamSection
+              targetExamBreakdown={examStats?.targetExamBreakdown}
+              collapsed={Boolean(collapsed.targetExam)}
+              onToggle={() => toggleSection('targetExam')}
+            />
+          </div>
 
-      {/* Hàng 4: Lượt nộp bài gần đây (6) + Top đề thi (6) */}
-      <div className="dash-grid-2">
-        <DashboardRecentAttemptsSection
-          recentAttemptsList={recentAttemptsList}
-          collapsed={Boolean(collapsed.recentAttempts)}
-          onToggle={() => toggleSection('recentAttempts')}
-        />
-        <DashboardHotExamsSection
-          hotExamsList={hotExamsList}
-          collapsed={Boolean(collapsed.hotExams)}
-          onToggle={() => toggleSection('hotExams')}
-        />
-      </div>
+          {/* Hàng 4: Lượt nộp bài gần đây (6) + Top đề thi (6) */}
+          <div className="dash-grid-2">
+            <DashboardRecentAttemptsSection
+              recentAttemptsList={recentAttemptsList}
+              collapsed={Boolean(collapsed.recentAttempts)}
+              onToggle={() => toggleSection('recentAttempts')}
+            />
+            <DashboardHotExamsSection
+              hotExamsList={hotExamsList}
+              collapsed={Boolean(collapsed.hotExams)}
+              onToggle={() => toggleSection('hotExams')}
+            />
+          </div>
+        </>
+      )}
 
       {/* Hàng 5: Người dùng mới nhất */}
       <DashboardRecentUsersSection

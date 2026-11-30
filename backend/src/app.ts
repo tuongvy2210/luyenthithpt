@@ -10,6 +10,18 @@ import { notFound, errorHandler } from './middlewares/error.middleware';
 
 const app = express();
 
+if (env.nodeEnv !== 'test') {
+  app.use(
+    morgan('dev', {
+      stream: {
+        write: (message: string) => {
+          process.stdout.write(message);
+        },
+      },
+    })
+  );
+}
+
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
@@ -24,7 +36,6 @@ app.use(
   })
 );
 app.use(express.json({ limit: '1mb' }));
-if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 
 // Static serving for public uploaded files (e.g. /uploads/avatars/...)
 app.use('/uploads', express.static(path.resolve(__dirname, '../public/uploads')));
