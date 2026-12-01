@@ -1,0 +1,49 @@
+name: Unit test
+
+# Chay moi lan push code hoac mo pull request
+on: [push, pull_request]
+
+jobs:
+  backend:
+    name: Backend - Jest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # Gia tri gia cho bien moi truong: unit test khong ket noi database that,
+    # nhung src/config/env.ts se dung chuong trinh neu thieu cac bien nay.
+    env:
+      DB_HOST: localhost
+      DB_USER: ci
+      DB_PASSWORD: ci
+      DB_NAME: ci
+      JWT_ACCESS_SECRET: ci-access-secret
+      JWT_REFRESH_SECRET: ci-refresh-secret
+      GOOGLE_CLIENT_ID: ci
+      GOOGLE_CLIENT_SECRET: ci
+      GOOGLE_CALLBACK_URL: http://localhost:8080/api/auth/google/callback
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx jest --coverage --verbose
+
+  frontend:
+    name: Frontend - Vitest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx vitest run --coverage --reporter=verbose
