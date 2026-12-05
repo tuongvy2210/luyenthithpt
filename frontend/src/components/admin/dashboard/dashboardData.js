@@ -60,10 +60,6 @@ export const MOCK_SUBJECT_PERFORMANCE = [
   { code: 'ANH', name: 'Anh văn', exams: 4, attempts: 3510, avgScore: 7.82 },
   { code: 'LY', name: 'Vật lý', exams: 3, attempts: 2190, avgScore: 7.12 },
   { code: 'HOA', name: 'Hoá học', exams: 2, attempts: 1840, avgScore: 6.95 },
-  { code: 'SINH', name: 'Sinh học', exams: 1, attempts: 1120, avgScore: 7.34 },
-  { code: 'VAN', name: 'Ngữ văn', exams: 1, attempts: 980, avgScore: 7.08 },
-  { code: 'SU', name: 'Lịch sử', exams: 1, attempts: 760, avgScore: 7.64 },
-  { code: 'DIA', name: 'Địa lý', exams: 1, attempts: 690, avgScore: 7.91 },
 ]
 
 export const MOCK_TARGET_EXAM_BREAKDOWN = [

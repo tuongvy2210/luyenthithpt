@@ -15,7 +15,8 @@
     "test:security": "node tests/security/security-audit.cjs",
     "test:secrets": "node tests/security/run-gitleaks.cjs",
     "db:init": "tsx scripts/init-db.ts",
-    "seed:topics": "tsx scripts/seed-missing-topics.ts"
+    "seed:topics": "tsx scripts/seed-missing-topics.ts",
+    "db:remove-subjects": "tsx scripts/remove-subjects.ts"
   },
   "engines": {
     "node": ">=18"

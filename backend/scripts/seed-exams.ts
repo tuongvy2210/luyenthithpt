@@ -1,15 +1,12 @@
 import { pool } from '../src/config/db';
 import { ResultSetHeader, RowDataPacket } from 'mysql2';
 
+// Giai đoạn hiện tại đồ án chỉ làm 4 môn; muốn thêm môn thì bổ sung vào danh sách này hoặc thêm trên trang quản trị
 const SUBJECTS = [
   { code: 'TOAN', name: 'Toán', isHot: true, orderIndex: 1 },
   { code: 'ANH', name: 'Anh văn', isHot: true, orderIndex: 2 },
   { code: 'LY', name: 'Vật lý', isHot: false, orderIndex: 3 },
   { code: 'HOA', name: 'Hoá học', isHot: false, orderIndex: 4 },
-  { code: 'SINH', name: 'Sinh học', isHot: false, orderIndex: 5 },
-  { code: 'VAN', name: 'Ngữ văn', isHot: true, orderIndex: 6 },
-  { code: 'SU', name: 'Lịch sử', isHot: false, orderIndex: 7 },
-  { code: 'DIA', name: 'Địa lý', isHot: false, orderIndex: 8 },
 ];
 
 const EXAM_TYPES = ['THPT', 'DGNL_HCM', 'DGNL_HN', 'DGTD_BK'] as const;
@@ -224,7 +221,7 @@ export async function seedExams(): Promise<void> {
         [s.code, s.name, s.isHot ? 1 : 0, s.orderIndex]
       );
     }
-    console.log('✔ Đã seed bảng subjects (8 môn học)');
+    console.log(`✔ Đã seed bảng subjects (${SUBJECTS.length} môn học: ${SUBJECTS.map((s) => s.name).join(', ')})`);
 
     // 3. Kiểm tra xem đã có exams chưa
     const [examCountRows] = await conn.query<RowDataPacket[]>('SELECT COUNT(*) AS count FROM exams');

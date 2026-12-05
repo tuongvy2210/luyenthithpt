@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS password_resets (
 -- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS subjects (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT  COMMENT 'Khoa chinh tu tang',
-  code        VARCHAR(20)  NOT NULL                 COMMENT 'Ma mon hoc viet tat, duy nhat: TOAN | LY | HOA | SINH | VAN | SU | DIA | ANH',
+  code        VARCHAR(20)  NOT NULL                 COMMENT 'Ma mon hoc viet tat, duy nhat: TOAN | LY | HOA | ANH (giai doan hien tai lam 4 mon)',
   name        VARCHAR(100) NOT NULL                 COMMENT 'Ten day du cua mon hoc (vi du: Toan, Vat ly, Hoa hoc)',
   is_hot      TINYINT(1)   NOT NULL DEFAULT 0       COMMENT 'Danh dau mon hoc noi bat/pho bien: 1=Hot | 0=Binh thuong',
   order_index INT          NOT NULL DEFAULT 0       COMMENT 'Thu tu hien thi tren giao dien (so nho hien truoc)',
