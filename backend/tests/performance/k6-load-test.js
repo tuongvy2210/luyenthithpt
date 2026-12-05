@@ -10,6 +10,7 @@
 import http from "k6/http";
 import { check, group, sleep } from "k6";
 import { Trend, Rate } from "k6/metrics";
+import { textSummary } from "https://jslib.k6.io/k6-summary/0.0.2/index.js";
 
 const BASE_URL = (__ENV.BASE_URL || "http://localhost:8080").replace(
   /\/+$/,
@@ -45,6 +46,7 @@ export const options = {
     http_req_duration: ["p(95)<2000", "p(99)<3000"], // Đúng chuẩn p95 & p99 của k6
     checks: ["rate>0.99"], // > 99% check nghiệp vụ đạt
     dol_business_errors: ["rate<0.01"],
+    "http_req_duration{endpoint:GET /api/exams}": ["p(95)<200"],
   },
   summaryTrendStats: ["avg", "min", "med", "p(90)", "p(95)", "p(99)", "max"],
 };
@@ -197,6 +199,7 @@ export function handleSummary(data) {
   const summaryPath =
     __ENV.K6_SUMMARY_JSON || "tests/performance/reports/k6-summary.json";
   return {
-    [summaryPath]: JSON.stringify(data, null, 2),
+    stdout: textSummary(data, { indent: " ", enableColors: true }), // in bảng kết quả ra màn hình
+    [summaryPath]: JSON.stringify(data, null, 2),                    // vẫn lưu file JSON như cũ
   };
 }
