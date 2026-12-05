@@ -695,22 +695,70 @@ Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp x�
   "priorityScore": 66,
   "recommendationType": "REVIEW_THEORY",
   "recommendationLabel": "Ôn lại kiến thức nền",
-  "accuracy": 27, "totalAnswered": 22,
+  "accuracy": 27, "mastery": 18, "totalAnswered": 22,
   "suggestedQuestions": 20, "suggestedDifficulty": "EASY",
   "reasons": ["Mức thành thạo mới đạt 27%, thấp hơn ngưỡng 50%."]
 }
 ```
 
 - `recommendationType`: `REVIEW_THEORY` (<50%), `PRACTICE` (50–70%), `CHALLENGE` (≥70%), `EXPLORE` (chưa làm câu nào, `accuracy: null`).
-- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. Mastery được làm mịn (kéo về 50% khi < 5 câu) để tránh kết luận vội. Chủ đề chưa làm có điểm cố định 45.
+- `mastery` (%): khả năng đã nắm chủ đề theo **BKT** (Bayesian Knowledge Tracing, `backend/src/ai/bkt.ts`), `null` nếu chưa làm câu nào. Tham số cố định: ban đầu 30%, học thêm 15%/lần, đoán mò theo dạng câu (trắc nghiệm 25%, Đúng/Sai 10%, trả lời ngắn 5%) và chỉnh theo độ khó, sơ suất 5/10/20% theo Dễ/TB/Khó; câu làm lại tính 1/2; quên dần về mức ban đầu với chu kỳ bán rã 30 ngày. `accuracy` vẫn là tỉ lệ đúng thô.
+- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. `recommendationType` theo mastery: < 50 ôn nền, 50–70 luyện tập, ≥ 70 thử thách (dưới 5 câu thì tối đa là luyện tập). Chủ đề chưa làm có điểm cố định 45.
 
 ## `POST /api/learning/generate-plan`
 
-Body `{ "subject": "TOAN" }`. Trả lộ trình 7 ngày (không lưu DB, FE tự lưu trạng thái hoàn thành):
-`{ subjectCode, totalDays: 7, days: [{ day, topicId, topicName, activity, questionCount, difficulty }] }`.
-Ngày 7 là "Tổng hợp" (`topicId: null`, `difficulty: null`).
+Cần đăng nhập. Giới hạn 20 lần / 15 phút / IP (vì có thể gọi LLM).
 
-Mở rộng sau (cần thêm trường hồ sơ): điểm mục tiêu và ngày thi vào `priorityScore`.
+Body (chỉ `subject` bắt buộc):
+
+```json
+{ "subject": "TOAN", "days": 14, "minutesPerDay": 60, "examDate": "2027-06-25", "targetScore": 8, "note": "tuần này bận thứ 4", "refresh": false }
+```
+
+| Trường | Ràng buộc |
+|---|---|
+| `days` | 3–30, mặc định 7. Không vượt quá số ngày còn lại đến `examDate`. |
+| `minutesPerDay` | 15–300 phút. Quy đổi khoảng 2 phút/câu để giới hạn số câu mỗi ngày. |
+| `examDate` | `YYYY-MM-DD`, phải sau hôm nay. |
+| `targetScore` | 0–10. |
+| `note` | ≤ 300 ký tự, chỉ là mong muốn về lịch học. |
+| `refresh` | `true` để bỏ qua bộ nhớ đệm, yêu cầu AI sắp xếp lại. |
+
+Trả về:
+
+```json
+{
+  "id": 42, "createdAt": "2026-12-03T08:15:00.000Z",
+  "options": { "days": 14, "minutesPerDay": 60, "examDate": "2027-06-25", "targetScore": 8, "note": "tuần này bận thứ 4" },
+  "doneDays": [],
+  "subjectCode": "TOAN", "totalDays": 14, "source": "AI",
+  "summary": "…", "tips": ["…"], "notice": null,
+  "days": [{ "day": 1, "topicId": 3, "topicName": "…", "activity": "…", "questionCount": 15, "difficulty": "EASY", "reason": "…" }]
+}
+```
+
+- `source = "AI"`: LLM (OpenAI, mặc định `gpt-5-mini`, dùng Structured Outputs để buộc trả JSON đúng cấu trúc) sắp xếp lộ trình từ đúng số liệu của Recommendation Engine (điểm ưu tiên, mức nắm chủ đề BKT). Backend kiểm tra chặt kết quả: đủ số ngày, đánh số liên tục, `topicId` phải tồn tại, số câu 1–40 (và theo `minutesPerDay`), độ khó hợp lệ; tên chủ đề luôn lấy từ CSDL. Lộ trình AI được lưu đệm trong bộ nhớ (mặc định 6 giờ) theo học sinh + môn + số liệu + yêu cầu.
+- `source = "RULE_BASED"`: không cấu hình `OPENAI_API_KEY`, hoặc LLM lỗi / quá thời gian / trả kết quả sai. Lặp mẫu 7 ngày của đặc tả (mục 10), mỗi chu kỳ 7 ngày dịch sang chủ đề ưu tiên kế tiếp; ngày 7, 14… và ngày cuối là "Tổng hợp" (`topicId: null`, `difficulty: null`, `questionCount: 0`). `reason` = `null`. Nếu LLM có cấu hình mà thất bại thì `notice` có câu thông báo.
+- Chỉ gửi cho LLM tên/mã chủ đề và số liệu học tập, **không** gửi họ tên, email, mã học sinh.
+- Biến môi trường (tùy chọn, xem `backend/.env.example`): `OPENAI_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_MS` (mặc định 30000), `LLM_PLAN_CACHE_MINUTES` (mặc định 360).
+- Mỗi lộ trình tạo ra đều được **lưu vào bảng `study_plans`** (mỗi lần tạo lại là một dòng mới, giữ lịch sử). `options` là ràng buộc đã chọn (`days` = số ngày thực tế sau khi giới hạn), không lưu `refresh`. Lưu lỗi thì trả lỗi 500, không trả lộ trình chưa lưu.
+
+## `GET /api/learning/plan?subject=TOAN`
+
+Cần đăng nhập. Trả lộ trình **gần nhất** đã lưu của học sinh trong môn, cùng cấu trúc với kết quả `generate-plan` (kèm `doneDays` hiện tại). `data = null` nếu chưa tạo lộ trình nào. `400` nếu thiếu hoặc sai mã môn. Trang phân tích gọi API này khi mở để hiện lại lộ trình và điền lại form.
+
+## `PATCH /api/learning/plans/:id/progress`
+
+Cần đăng nhập. Lưu các ngày đã đánh dấu hoàn thành (ghi đè cả danh sách).
+
+```json
+{ "doneDays": [1, 2, 4] }
+```
+
+- `doneDays`: mảng số nguyên, mỗi số từ 1 đến `totalDays` của lộ trình; trùng thì bỏ, tự sắp xếp tăng dần. Mảng rỗng = bỏ hết đánh dấu.
+- Trả lộ trình đã cập nhật (cùng cấu trúc như trên).
+- `404` nếu lộ trình không tồn tại **hoặc thuộc học sinh khác** (không tiết lộ lộ trình của người khác có tồn tại hay không). `400` nếu ngày vượt quá số ngày của lộ trình.
+- Bảng `study_plans` được thêm vào cuối `sql/schema.sql` (`CREATE TABLE IF NOT EXISTS`), tạo bằng `npm run db:init` (chạy lại an toàn). Các cột `options`, `tips`, `days`, `done_days` kiểu `JSON` (cần MySQL 5.7.8 trở lên).
 
 ## Luyện tập theo chủ đề (có lưu, tính vào phân tích)
 

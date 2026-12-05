@@ -25,6 +25,8 @@ module.exports = {
     'src/services/attempt.service.ts',
     'src/services/practice.service.ts',
     'src/services/progress.service.ts',
+    'src/ai/bkt.ts',
+    'src/ai/llmPlanner.ts',
   ],
   coverageProvider: 'v8',
   coverageDirectory: 'coverage',

@@ -340,3 +340,29 @@ CREATE TABLE IF NOT EXISTS system_settings (
   KEY idx_system_settings_public (is_public)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Cau hinh he thong toan dien';
+
+-- -------------------------------------------------------------
+-- Bang: study_plans
+-- Lo trinh on tap ca nhan hoa da tao (AI sap xep hoac lo trinh mau rule-based).
+-- Moi lan tao lai la mot dong moi (giu lich su); trang ca nhan hien lo trinh moi nhat cua tung mon.
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS study_plans (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT  COMMENT 'Khoa chinh tu tang',
+  user_id      INT UNSIGNED NOT NULL                 COMMENT 'Khoa ngoai tro den users.id; chu cua lo trinh',
+  subject_code VARCHAR(20)  NOT NULL                 COMMENT 'Khoa ngoai tro den subjects.code; mon hoc',
+  source       ENUM('AI', 'RULE_BASED') NOT NULL     COMMENT 'AI = LLM sap xep | RULE_BASED = lo trinh mau theo diem uu tien',
+  total_days   TINYINT UNSIGNED NOT NULL             COMMENT 'So ngay cua lo trinh (3-30)',
+  options      JSON         NOT NULL                 COMMENT 'Rang buoc hoc sinh chon: days, minutesPerDay, examDate, targetScore, note',
+  summary      TEXT         NULL                     COMMENT 'Tom tat chien luoc (chi co khi AI sap xep)',
+  tips         JSON         NOT NULL                 COMMENT 'Mang loi khuyen',
+  notice       VARCHAR(255) NULL                     COMMENT 'Thong bao khi phai dung lo trinh du phong',
+  days         JSON         NOT NULL                 COMMENT 'Mang cac ngay: day, topicId, topicName, activity, questionCount, difficulty, reason',
+  done_days    JSON         NOT NULL                 COMMENT 'Mang so thu tu cac ngay hoc sinh da danh dau hoan thanh',
+  created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Thoi diem tao lo trinh',
+  updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Lan cap nhat cuoi (danh dau hoan thanh)',
+  PRIMARY KEY (id),
+  KEY idx_study_plans_user_subject (user_id, subject_code, created_at),
+  CONSTRAINT fk_study_plans_user    FOREIGN KEY (user_id)      REFERENCES users    (id)   ON DELETE CASCADE,
+  CONSTRAINT fk_study_plans_subject FOREIGN KEY (subject_code) REFERENCES subjects (code) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Lo trinh on tap ca nhan hoa da tao, kem tien do hoan thanh';
