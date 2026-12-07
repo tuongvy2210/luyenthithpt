@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { examApi, EXAM_TYPE_LABELS, STATEMENT_LETTERS } from '../../api/examApi'
+import { examApi, examAdminApi, EXAM_TYPE_LABELS, STATEMENT_LETTERS } from '../../api/examApi'
 import { getErrorMessage } from '../../api/client'
 import MathText from '../../components/MathText'
 import { ArrowLeft, ArrowRight, Flag, Pencil } from 'lucide-react'
@@ -31,7 +31,7 @@ export default function AdminExamDetailPage() {
   useEffect(() => {
     let cancelled = false
     setError('')
-    Promise.all([examApi.exam(id), examApi.questions(id)])
+    Promise.all([examAdminApi.exam(id), examApi.questions(id)])
       .then(([examRes, partsRes]) => {
         if (cancelled) return
         setExam(examRes)
@@ -92,7 +92,7 @@ export default function AdminExamDetailPage() {
               <ArrowLeft size={15} className="ico" /> Danh sách đề thi
             </Link>
             <div className="exam-taking__title">
-              <strong>{exam.title}</strong>
+              <strong>{exam.title}{exam.isPublished === false && <span className="tag tag--muted" style={{ marginLeft: 8 }}>Đang ẩn</span>}</strong>
               <span>Môn {exam.subjectName} · {EXAM_TYPE_LABELS[exam.examType] || exam.examType}</span>
             </div>
             <Link to={`/admin/exams/${exam.id}/edit`} className="btn btn--primary">
@@ -122,7 +122,7 @@ export default function AdminExamDetailPage() {
             <ArrowLeft size={15} className="ico" /> Danh sách đề thi
           </Link>
           <div className="exam-taking__title">
-            <strong>{exam.title}</strong>
+            <strong>{exam.title}{exam.isPublished === false && <span className="tag tag--muted" style={{ marginLeft: 8 }}>Đang ẩn</span>}</strong>
             <span>
               Môn {exam.subjectName} · {EXAM_TYPE_LABELS[exam.examType] || exam.examType} · {answeredCount}/{total} câu đã trả lời
             </span>

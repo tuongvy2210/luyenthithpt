@@ -12,6 +12,7 @@ export interface ExamRow extends RowDataPacket {
   question_count: number;
   attempt_count: number;
   description: string | null;
+  is_published: number;
   created_at: Date;
 }
 
@@ -24,6 +25,7 @@ export interface ExamSummary {
   questionCount: number;
   durationMinutes: number;
   attemptCount: number;
+  isPublished: boolean;
   createdAt: string;
 }
 
@@ -40,6 +42,10 @@ export interface ExamQueryParams {
   size?: number;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC' | 'asc' | 'desc';
+  /** Chi admin: lay ca de dang an. Mac dinh false (hoc sinh chi thay de cong khai). */
+  includeHidden?: boolean;
+  /** Chi co tac dung khi includeHidden = true: loc theo trang thai cong khai/an. */
+  status?: 'published' | 'hidden';
 }
 
 const EXAM_SORT_MAP: Record<string, string> = {
@@ -86,6 +92,7 @@ export function toExamSummary(r: ExamRow): ExamSummary {
     questionCount: r.question_count,
     durationMinutes: r.duration_minutes,
     attemptCount: r.attempt_count,
+    isPublished: Number(r.is_published) === 1,
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
   };
 }
@@ -103,7 +110,14 @@ export async function findExams(params: ExamQueryParams): Promise<PaginatedExams
   const size = Math.max(1, Math.min(100, Number(params.size) || 12));
   const offset = page * size;
 
-  const conditions: string[] = ['e.is_published = 1'];
+  const conditions: string[] = [];
+  if (!params.includeHidden) {
+    conditions.push('e.is_published = 1');
+  } else if (params.status === 'published') {
+    conditions.push('e.is_published = 1');
+  } else if (params.status === 'hidden') {
+    conditions.push('e.is_published = 0');
+  }
   const values: (string | number)[] = [];
 
   if (params.subject) {
@@ -211,6 +225,7 @@ export interface UpdateExamParams {
   durationMinutes?: number;
   description?: string;
   totalScore?: number;
+  isPublished?: boolean;
 }
 
 export async function create(data: CreateExamParams): Promise<ExamSummary> {
@@ -229,7 +244,7 @@ export async function create(data: CreateExamParams): Promise<ExamSummary> {
   );
 
   const createdId = result.insertId;
-  const exam = await findById(createdId);
+  const exam = await findByIdAny(createdId);
   return exam!;
 }
 
@@ -267,12 +282,17 @@ export async function update(id: number, data: UpdateExamParams): Promise<ExamSu
     values.push(Number(data.totalScore));
   }
 
+  if (data.isPublished !== undefined) {
+    sets.push('is_published = ?');
+    values.push(data.isPublished ? 1 : 0);
+  }
+
   if (sets.length > 0) {
     values.push(id);
     await pool.query(`UPDATE exams SET ${sets.join(', ')} WHERE id = ?`, values);
   }
 
-  return findById(id);
+  return findByIdAny(id);
 }
 
 export async function deleteExam(id: number): Promise<boolean> {

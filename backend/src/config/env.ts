@@ -71,6 +71,13 @@ const env = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     callbackUrl: process.env.GOOGLE_CALLBACK_URL as string,
   },
+  // LLM (OpenAI) sắp xếp lộ trình ôn tập (tùy chọn). Không có OPENAI_API_KEY thì dùng lộ trình rule-based.
+  llm: {
+    apiKey: process.env.OPENAI_API_KEY || '',
+    model: process.env.LLM_MODEL || 'gpt-5-mini',
+    timeoutMs: Number(process.env.LLM_TIMEOUT_MS) || 30_000,
+    cacheTtlMinutes: Number(process.env.LLM_PLAN_CACHE_MINUTES) || 360,
+  },
 };
 
 export type EnvConfig = typeof env;

@@ -15,7 +15,8 @@
     "test:security": "node tests/security/security-audit.cjs",
     "test:secrets": "node tests/security/run-gitleaks.cjs",
     "db:init": "tsx scripts/init-db.ts",
-    "seed:topics": "tsx scripts/seed-missing-topics.ts"
+    "seed:topics": "tsx scripts/seed-missing-topics.ts",
+    "db:remove-subjects": "tsx scripts/remove-subjects.ts"
   },
   "engines": {
     "node": ">=18"
@@ -36,7 +37,9 @@
     "multer": "^2.4.0",
     "mysql2": "^3.24.5",
     "nodemailer": "^10.0.15",
-    "xlsx": "^0.18.5"
+    "openai": "^7.69.0",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

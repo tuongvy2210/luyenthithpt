@@ -4,6 +4,7 @@ import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import SortTh from '../../components/SortTh'
 import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
@@ -11,12 +12,17 @@ import { useDebounce } from '../../utils/useDebounce'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Pagination from '../../components/Pagination'
-import { FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react'
 
 const PAGE_SIZE = 10
 const TYPE_OPTIONS = [
   { value: '', label: 'Tất cả loại đề' },
   ...Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+]
+const STATUS_OPTIONS = [
+  { value: '', label: 'Tất cả trạng thái' },
+  { value: 'published', label: 'Công khai' },
+  { value: 'hidden', label: 'Đang ẩn' },
 ]
 
 export default function AdminExamsPage() {
@@ -24,6 +30,7 @@ export default function AdminExamsPage() {
   const subject = params.get('subject') || ''
   const examType = params.get('examType') || ''
   const keyword = params.get('keyword') || ''
+  const status = params.get('status') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
 
   const [subjects, setSubjects] = useState([])
@@ -37,6 +44,8 @@ export default function AdminExamsPage() {
   const [deletingId, setDeletingId] = useState(null)
   const [confirmDeleteExam, setConfirmDeleteExam] = useState(null) // null = dong, object = de dang cho xac nhan xoa
   const [deleteError, setDeleteError] = useState('')
+  const [visibilityTogglingId, setVisibilityTogglingId] = useState(null)
+  const [visibilityError, setVisibilityError] = useState('')
 
   const { sorted: examRows, sort, toggle } = useSort(data?.items, {
     title: (e) => e.title,
@@ -44,6 +53,7 @@ export default function AdminExamsPage() {
     examType: (e) => EXAM_TYPE_LABELS[e.examType],
     durationMinutes: (e) => e.durationMinutes,
     attemptCount: (e) => e.attemptCount,
+    isPublished: (e) => (e.isPublished ? 1 : 0),
   })
 
   useEffect(() => {
@@ -58,6 +68,7 @@ export default function AdminExamsPage() {
       subject: subject || undefined,
       examType: examType || undefined,
       keyword: keyword || undefined,
+      status: status || undefined,
       sortBy: sort.key || undefined,
       sortOrder: sort.key ? sort.dir : undefined,
       page,
@@ -67,7 +78,7 @@ export default function AdminExamsPage() {
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [subject, examType, keyword, page, sort.key, sort.dir, reloadTick])
+  }, [subject, examType, keyword, status, page, sort.key, sort.dir, reloadTick])
 
   const update = (changes) => {
     setParams((prev) => {
@@ -98,6 +109,19 @@ export default function AdminExamsPage() {
     setReloadTick((t) => t + 1)
   }
 
+  const onToggleVisibility = async (exam) => {
+    setVisibilityTogglingId(exam.id)
+    setVisibilityError('')
+    try {
+      await examAdminApi.setExamVisibility(exam.id, !exam.isPublished)
+      setReloadTick((t) => t + 1)
+    } catch (err) {
+      setVisibilityError(getErrorMessage(err))
+    } finally {
+      setVisibilityTogglingId(null)
+    }
+  }
+
   const onConfirmDelete = async () => {
     setDeletingId(confirmDeleteExam.id)
     setDeleteError('')
@@ -122,6 +146,7 @@ export default function AdminExamsPage() {
       </div>
 
       {error && <div className="alert alert--error">{error}</div>}
+      {visibilityError && <div className="alert alert--error">{visibilityError}</div>}
 
       <div className="card admin-panel">
         <TableToolbar
@@ -143,6 +168,13 @@ export default function AdminExamsPage() {
               options: TYPE_OPTIONS,
               onChange: (v) => update({ examType: v }),
             },
+            {
+              key: 'status',
+              label: 'Trạng thái',
+              value: status,
+              options: STATUS_OPTIONS,
+              onChange: (v) => update({ status: v }),
+            },
           ]}
           onReset={resetFilters}
           meta={data ? `${data.totalItems} đề thi` : null}
@@ -150,12 +182,13 @@ export default function AdminExamsPage() {
         <div className="table-responsive">
           <table className="table table--fixed">
             <colgroup>
-              <col style={{ width: '40%' }} />
-              <col style={{ width: '13%' }} />
-              <col style={{ width: '13%' }} />
+              <col style={{ width: '31%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '12%' }} />
               <col style={{ width: '10%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '15%' }} />
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '18%' }} />
             </colgroup>
             <thead>
               <tr>
@@ -164,14 +197,15 @@ export default function AdminExamsPage() {
                 <SortTh label="Loại đề" sortKey="examType" sort={sort} onSort={toggle} />
                 <SortTh label="Thời lượng" sortKey="durationMinutes" sort={sort} onSort={toggle} />
                 <SortTh label="Lượt làm" sortKey="attemptCount" sort={sort} onSort={toggle} />
+                <SortTh label="Trạng thái" sortKey="isPublished" sort={sort} onSort={toggle} />
                 <th className="table__actions">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading && !data ? (
-                <tr><td colSpan={6} className="table__empty">Đang tải...</td></tr>
+                <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
               ) : data?.items.length === 0 ? (
-                <tr><td colSpan={6} className="table__empty">Không tìm thấy đề thi nào</td></tr>
+                <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
               ) : (
                 examRows?.map((e) => (
                   <tr key={e.id}>
@@ -184,7 +218,21 @@ export default function AdminExamsPage() {
                     <td>{EXAM_TYPE_LABELS[e.examType]}</td>
                     <td>{e.durationMinutes} phút</td>
                     <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
+                    <td>
+                      <span className={`tag ${e.isPublished ? 'tag--success' : 'tag--muted'}`}>
+                        {e.isPublished ? 'Công khai' : 'Đang ẩn'}
+                      </span>
+                    </td>
                     <td className="table__actions">
+                      <button
+                        className="icon-btn"
+                        disabled={visibilityTogglingId === e.id}
+                        onClick={() => onToggleVisibility(e)}
+                        title={e.isPublished ? 'Ẩn đề thi với học sinh' : 'Công khai đề thi cho học sinh'}
+                        aria-label={e.isPublished ? 'Ẩn đề thi với học sinh' : 'Công khai đề thi cho học sinh'}
+                      >
+                        {e.isPublished ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
                       <Link
                         to={`/admin/exams/${e.id}/edit?tab=images`}
                         className="icon-btn icon-btn--image"
@@ -296,6 +344,8 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
           nên thêm chủ đề trước khi nhập câu hỏi để sau này phân tích năng lực theo chủ đề chính xác hơn.
         </div>
       )}
+
+      <MathSyntaxHint />
 
       <div className="excel-picker__template">
         <div className="excel-picker__template-text">

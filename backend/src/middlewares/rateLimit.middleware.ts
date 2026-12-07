@@ -55,3 +55,17 @@ export const forgotPasswordLimiter = rateLimit({
     message: 'Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút',
   },
 });
+
+/**
+ * Rate limiter cho API sinh lộ trình (có thể gọi LLM tốn chi phí)
+ */
+export const planLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Max 20 plan requests per IP per 15 minutes
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Bạn tạo lộ trình quá nhiều lần. Vui lòng thử lại sau 15 phút',
+  },
+});

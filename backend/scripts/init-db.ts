@@ -200,6 +200,7 @@ async function main(): Promise<void> {
     const existingTopicsCount = Number(topicCountRows[0]?.cnt ?? 0);
     if (existingTopicsCount === 0) {
       console.log('→ Khởi tạo các chủ đề mặc định theo chương trình GDPT 2018...');
+      // Chủ đề mặc định cho 4 môn đồ án đang làm: Toán, Vật lý, Hoá học, Anh văn
       const defaultTopics: Record<string, string[]> = {
         // 9 chủ đề theo chương (đã gộp từ 59 chủ đề; xem scripts/merge-toan-topics.ts)
         TOAN: [
@@ -230,38 +231,10 @@ async function main(): Promise<void> {
           'Đại cương về kim loại', 'Kim loại kiềm - Kiềm thổ - Nhôm',
           'Sắt và một số kim loại chuyển tiếp', 'Pin điện và điện phân'
         ],
-        SINH: [
-          'Sinh học tế bào', 'Trao đổi chất và chuyển hoá năng lượng ở sinh vật',
-          'Cảm ứng ở sinh vật', 'Sinh trưởng và phát triển ở sinh vật', 'Sinh sản ở sinh vật',
-          'Di truyền học phân tử (ADN - Gene)', 'Nhiễm sắc thể và cơ chế di truyền',
-          'Quy luật di truyền', 'Di truyền quần thể',
-          'Ứng dụng di truyền học (công nghệ gene, chọn giống)', 'Di truyền học người',
-          'Tiến hoá', 'Sinh thái học cá thể và quần thể', 'Sinh thái học quần xã và hệ sinh thái'
-        ],
-        VAN: [
-          'Truyện (truyện ngắn, tiểu thuyết)', 'Thơ hiện đại', 'Thơ Đường luật - Thơ trung đại',
-          'Kí - Tuỳ bút - Tản văn', 'Kịch', 'Nghị luận xã hội', 'Nghị luận văn học',
-          'Văn bản thông tin', 'Tiếng Việt - Phong cách ngôn ngữ'
-        ],
         ANH: [
           'Ngữ âm - Trọng âm', 'Thì động từ', 'Câu điều kiện - Câu bị động - Câu gián tiếp',
           'Mệnh đề quan hệ', 'Từ loại - Cấu tạo từ (Word formation)', 'Từ vựng theo chủ đề',
           'Đọc hiểu (Reading)', 'Viết câu - Viết đoạn (Writing)', 'Chức năng giao tiếp'
-        ],
-        SU: [
-          'Lịch sử thế giới cổ - trung đại', 'Các cuộc cách mạng công nghiệp',
-          'Chủ nghĩa xã hội từ 1917 đến nay', 'Quá trình giành độc lập của các quốc gia Đông Nam Á',
-          'Văn minh Việt Nam cổ - trung đại', 'Cách mạng tháng Tám năm 1945',
-          'Kháng chiến chống Pháp (1945-1954)', 'Kháng chiến chống Mỹ (1954-1975)',
-          'Việt Nam từ 1975 đến thời kỳ Đổi mới', 'ASEAN và hội nhập quốc tế',
-          'Lịch sử bảo vệ chủ quyền biển đảo Việt Nam'
-        ],
-        DIA: [
-          'Địa lý tự nhiên đại cương', 'Địa lý dân cư',
-          'Địa lý nông nghiệp - lâm nghiệp - thuỷ sản', 'Địa lý công nghiệp',
-          'Địa lý dịch vụ (giao thông, thương mại, du lịch)', 'Địa lý tự nhiên Việt Nam',
-          'Địa lý dân cư Việt Nam', 'Các vùng kinh tế Việt Nam', 'Biển đảo Việt Nam',
-          'Kỹ năng địa lý (biểu đồ - bản đồ - Atlat)', 'Địa lý khu vực và thế giới'
         ]
       };
 

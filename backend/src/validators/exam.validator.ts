@@ -1,4 +1,4 @@
-import { body, param } from 'express-validator';
+import { body, param, query } from 'express-validator';
 
 const EXAM_TYPES = ['THPT', 'DGNL_HCM', 'DGNL_HN', 'DGTD_BK'];
 
@@ -115,6 +115,32 @@ export const updateExam = [
     .isFloat({ min: 1, max: 100 })
     .withMessage('Tổng điểm không hợp lệ')
     .toFloat(),
+  body('isPublished')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('Trường isPublished phải là true hoặc false')
+    .toBoolean(),
+];
+
+export const setExamVisibility = [
+  param('id')
+    .isInt({ min: 1 })
+    .withMessage('ID đề thi không hợp lệ')
+    .toInt(),
+  body('isPublished')
+    .exists()
+    .withMessage('Thiếu trường isPublished')
+    .bail()
+    .isBoolean({ strict: true })
+    .withMessage('Trường isPublished phải là true hoặc false')
+    .toBoolean(),
+];
+
+export const listExamsForAdmin = [
+  query('status')
+    .optional({ values: 'falsy' })
+    .isIn(['published', 'hidden'])
+    .withMessage('Trạng thái phải là published hoặc hidden'),
 ];
 
 export const deleteExam = [

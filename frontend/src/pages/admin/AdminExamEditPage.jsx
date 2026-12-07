@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { examAdminApi, examApi, EXAM_TYPE_LABELS } from '../../api/examApi'
+import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import ExamQuestionsEditor from '../../components/ExamQuestionsEditor'
 import QuestionImageManagerModal from '../../components/QuestionImageManagerModal'
 import {
@@ -44,6 +45,7 @@ export default function AdminExamEditPage() {
     examType: 'THPT',
     durationMinutes: '90',
     description: '',
+    isPublished: true,
   })
   const [errors, setErrors] = useState({})
   const [saveError, setSaveError] = useState('')
@@ -63,7 +65,7 @@ export default function AdminExamEditPage() {
     let cancelled = false
     setLoading(true)
     setLoadError('')
-    Promise.all([examApi.exam(id), examAdminApi.subjects()])
+    Promise.all([examAdminApi.exam(id), examAdminApi.subjects()])
       .then(([examRes, subRes]) => {
         if (cancelled) return
         setExam(examRes)
@@ -74,6 +76,7 @@ export default function AdminExamEditPage() {
           examType: examRes.examType || 'THPT',
           durationMinutes: String(examRes.durationMinutes || 90),
           description: examRes.description || '',
+          isPublished: examRes.isPublished !== false,
         })
       })
       .catch((err) => !cancelled && setLoadError(getErrorMessage(err)))
@@ -104,7 +107,8 @@ export default function AdminExamEditPage() {
   }
 
   const onChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+    setForm({ ...form, [e.target.name]: value })
     setErrors({ ...errors, [e.target.name]: undefined })
     setSaveSuccess('')
   }
@@ -131,6 +135,7 @@ export default function AdminExamEditPage() {
         examType: form.examType,
         durationMinutes: Number(form.durationMinutes),
         description: form.description,
+        isPublished: form.isPublished,
       }))
       setSaveSuccess('Đã lưu thông tin đề thi thành công!')
     } catch (err) {
@@ -217,6 +222,7 @@ export default function AdminExamEditPage() {
           <h1 className="page-title" style={{ marginBottom: '4px' }}>Chỉnh sửa: {exam.title}</h1>
           <p className="text-muted" style={{ fontSize: '13.5px' }}>
             Môn {exam.subjectName} · {EXAM_TYPE_LABELS[exam.examType] || exam.examType} · {exam.durationMinutes} phút
+            {exam.isPublished === false && <> · <span className="tag tag--muted">Đang ẩn</span></>}
           </p>
         </div>
 
@@ -328,6 +334,13 @@ export default function AdminExamEditPage() {
               />
             </div>
 
+            <div className="form-group">
+              <label className="checkbox">
+                <input type="checkbox" name="isPublished" checked={form.isPublished} onChange={onChange} />
+                <span>Công khai cho học sinh (bỏ chọn để ẩn đề: học sinh không thấy và không làm được đề này)</span>
+              </label>
+            </div>
+
             <div className="form-actions" style={{ justifyContent: 'flex-start' }}>
               <button type="submit" className="btn btn--primary" disabled={saving}>
                 <Save size={15} className="ico" /> {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
@@ -384,6 +397,8 @@ export default function AdminExamEditPage() {
                 nên thêm chủ đề trước khi nhập câu hỏi để sau này phân tích năng lực theo chủ đề chính xác hơn.
               </div>
             )}
+
+            <MathSyntaxHint />
 
             <div className="excel-picker__template">
               <div className="excel-picker__template-text">
