@@ -45,6 +45,7 @@ export const generatePlan = [
     .isLength({ max: 300 })
     .withMessage('Ghi chú tối đa 300 ký tự'),
   body('refresh').optional().isBoolean().toBoolean(),
+  body('nextPhase').optional().isBoolean().withMessage('nextPhase phải là true hoặc false').toBoolean(),
 ];
 
 /** PATCH /api/learning/plans/:id/progress — các ngày đã hoàn thành */

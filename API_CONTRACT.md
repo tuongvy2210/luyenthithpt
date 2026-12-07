@@ -723,6 +723,7 @@ Body (chỉ `subject` bắt buộc):
 | `targetScore` | 0–10. |
 | `note` | ≤ 300 ký tự, chỉ là mong muốn về lịch học. |
 | `refresh` | `true` để bỏ qua bộ nhớ đệm, yêu cầu AI sắp xếp lại. |
+| `nextPhase` | `true` để tạo **chặng tiếp theo** của lộ trình gần nhất; dùng lại `examDate` của chặng trước (bỏ qua `examDate` gửi lên). |
 
 Trả về:
 
@@ -730,6 +731,7 @@ Trả về:
 {
   "id": 42, "createdAt": "2026-12-03T08:15:00.000Z",
   "options": { "days": 14, "minutesPerDay": 60, "examDate": "2027-06-25", "targetScore": 8, "note": "tuần này bận thứ 4" },
+  "phase": { "number": 1, "estimatedTotal": 15, "startDate": "2026-12-03", "endDate": "2026-12-16", "daysUntilExam": 204, "isFinal": false },
   "doneDays": [],
   "subjectCode": "TOAN", "totalDays": 14, "source": "AI",
   "summary": "…", "tips": ["…"], "notice": null,
@@ -742,6 +744,10 @@ Trả về:
 - Chỉ gửi cho LLM tên/mã chủ đề và số liệu học tập, **không** gửi họ tên, email, mã học sinh.
 - Biến môi trường (tùy chọn, xem `backend/.env.example`): `OPENAI_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_MS` (mặc định 30000), `LLM_PLAN_CACHE_MINUTES` (mặc định 360).
 - Mỗi lộ trình tạo ra đều được **lưu vào bảng `study_plans`** (mỗi lần tạo lại là một dòng mới, giữ lịch sử). `options` là ràng buộc đã chọn (`days` = số ngày thực tế sau khi giới hạn), không lưu `refresh`. Lưu lỗi thì trả lỗi 500, không trả lộ trình chưa lưu.
+- **Chặng (`phase`)**: chỉ có khi nhập `examDate` (không nhập thì `phase = null`). Một lộ trình tối đa 30 ngày; nếu ngày thi xa hơn, lộ trình là một chặng. `daysUntilExam` tính từ `startDate`; `isFinal = true` khi chặng kéo tới sát ngày thi (`daysUntilExam ≤ totalDays`); `estimatedTotal = number + ⌈(daysUntilExam − totalDays) / totalDays⌉`. Ví dụ hôm nay 07/12/2026, thi 30/03/2027 (còn 113 ngày), lộ trình 30 ngày → chặng 1, ước tính 4 chặng, từ 07/12/2026 đến 05/01/2027. Chặng lưu chung cột `options` của `study_plans` (không đổi cấu trúc bảng) nhưng trả riêng ở trường `phase`.
+- Tạo lại (không có `nextPhase`) với cùng `examDate` thì giữ số chặng của lộ trình gần nhất; đổi `examDate` thì về chặng 1.
+- `nextPhase = true` trả `400` khi: chưa có lộ trình theo ngày thi, lộ trình gần nhất đã là chặng cuối, chặng hiện tại chưa xong hết các ngày **và** chưa qua `endDate`, hoặc ngày thi của chặng trước đã qua.
+- LLM nhận thêm `constraints.phase` (`number`, `estimatedTotal`, `isFinal`, `daysAfterPlan`): chặng chưa phải cuối thì ngày cuối là đề tổng hợp đánh giá cuối chặng, tập trung lấp lỗ hổng; chặng cuối thì tăng đề tổng hợp về cuối và ưu tiên chủ đề có điểm ưu tiên cao nhất.
 
 ## `GET /api/learning/plan?subject=TOAN`
 

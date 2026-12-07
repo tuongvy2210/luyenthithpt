@@ -44,10 +44,25 @@ export interface SavedPlanOptions {
   note: string | null;
 }
 
+/**
+ * Chặng của lộ trình khi ngày thi xa hơn số ngày một lộ trình được phép (tối đa 30 ngày).
+ * Ví dụ còn 113 ngày đến kỳ thi, lộ trình 30 ngày → chặng 1/4; học xong chặng thì tạo chặng tiếp theo
+ * bằng mức nắm chủ đề mới nhất. Chỉ có khi học sinh nhập ngày thi.
+ */
+export interface PlanPhase {
+  number: number; // chặng thứ mấy (từ 1)
+  estimatedTotal: number; // ước tính tổng số chặng đến ngày thi (nếu các chặng sau dài bằng chặng này)
+  startDate: string; // YYYY-MM-DD, ngày 1 của chặng
+  endDate: string; // YYYY-MM-DD, ngày cuối của chặng
+  daysUntilExam: number; // số ngày từ ngày bắt đầu chặng đến ngày thi
+  isFinal: boolean; // chặng này kéo tới sát ngày thi (không còn chặng sau)
+}
+
 export interface StudyPlan {
   id: number;
   createdAt: string; // ISO 8601
   options: SavedPlanOptions;
+  phase: PlanPhase | null; // null khi không nhập ngày thi
   doneDays: number[]; // các ngày học sinh đã đánh dấu hoàn thành
   subjectCode: string;
   totalDays: number;
@@ -65,6 +80,7 @@ export interface PlanOptions {
   targetScore?: number; // điểm mục tiêu (thang 10)
   note?: string; // mong muốn của học sinh, ví dụ "tuần này bận thứ 4"
   refresh?: boolean; // bỏ qua bộ nhớ đệm, yêu cầu AI sắp xếp lại
+  nextPhase?: boolean; // tạo chặng tiếp theo của lộ trình gần nhất (dùng lại ngày thi của chặng trước)
 }
 
 // Trọng số priority_score (tổng = 1), theo đặc tả mục 9
@@ -224,18 +240,92 @@ const DEFAULT_DAYS = 7;
 const MIN_DAYS = 3;
 const MAX_DAYS = 30;
 
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+/** Ngày dạng YYYY-MM-DD theo giờ máy chủ */
+export function toYmd(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Số ngày từ hôm nay đến ngày thi (hôm nay = 0). NaN nếu ngày thi không đọc được. */
+export function daysUntilExam(examDate: string, today: Date = new Date()): number {
+  const exam = new Date(`${examDate}T00:00:00`);
+  return Math.floor((exam.getTime() - startOfDay(today).getTime()) / 86_400_000);
+}
+
 /** Số ngày thực tế của lộ trình: theo yêu cầu, nhưng không vượt quá số ngày còn lại đến kỳ thi. */
 export function resolvePlanDays(options: PlanOptions, today: Date = new Date()): number {
   let days = Math.round(options.days ?? DEFAULT_DAYS);
   if (!Number.isFinite(days)) days = DEFAULT_DAYS;
   days = Math.min(MAX_DAYS, Math.max(MIN_DAYS, days));
   if (options.examDate) {
-    const exam = new Date(`${options.examDate}T00:00:00`);
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const left = Math.floor((exam.getTime() - start.getTime()) / 86_400_000);
+    const left = daysUntilExam(options.examDate, today);
     if (Number.isFinite(left) && left >= 1) days = Math.min(days, Math.max(1, left));
   }
   return days;
+}
+
+/** Chặng đã lưu trong cột options của lộ trình (null nếu lộ trình không có chặng) */
+function savedPhase(row: studyPlanModel.StudyPlanRow | null): PlanPhase | null {
+  if (!row) return null;
+  const opts = parseJson<{ phase?: PlanPhase }>(row.options, {});
+  const p = opts.phase;
+  return p && Number.isInteger(p.number) && typeof p.endDate === 'string' ? p : null;
+}
+
+/**
+ * Tính chặng cho lộ trình sắp tạo.
+ * - Không có ngày thi → null.
+ * - Tạo mới / tạo lại: giữ số chặng của lộ trình gần nhất nếu cùng ngày thi (tạo lại chặng đang học), ngược lại là chặng 1.
+ * - Tạo chặng tiếp theo: lộ trình gần nhất phải có chặng, chưa phải chặng cuối,
+ *   và đã xong hết các ngày hoặc đã qua ngày cuối của chặng.
+ */
+export function resolvePhase(
+  totalDays: number,
+  examDate: string | undefined,
+  prev: studyPlanModel.StudyPlanRow | null,
+  nextPhase: boolean,
+  today: Date = new Date()
+): PlanPhase | null {
+  const prevPhase = savedPhase(prev);
+  const prevExam = prev ? parseJson<Partial<SavedPlanOptions>>(prev.options, {}).examDate ?? null : null;
+
+  let number = 1;
+  if (nextPhase) {
+    if (!prev || !prevPhase || !prevExam) {
+      throw new ApiError(400, 'Chưa có lộ trình theo ngày thi để tạo chặng tiếp theo');
+    }
+    if (prevPhase.isFinal) {
+      throw new ApiError(400, 'Lộ trình hiện tại đã là chặng cuối trước ngày thi');
+    }
+    const doneCount = parseJson<number[]>(prev.done_days, []).length;
+    const finished = doneCount >= prev.total_days;
+    const ended = toYmd(today) > prevPhase.endDate;
+    if (!finished && !ended) {
+      throw new ApiError(400, `Chặng hiện tại chưa kết thúc: hãy hoàn thành các ngày còn lại hoặc đợi sau ngày ${prevPhase.endDate}`);
+    }
+    number = prevPhase.number + 1;
+  } else if (prevPhase && examDate && prevExam === examDate) {
+    number = prevPhase.number;
+  }
+
+  if (!examDate) return null;
+  const left = daysUntilExam(examDate, today);
+  if (!Number.isFinite(left) || left < 1) {
+    throw new ApiError(400, 'Ngày thi đã qua, hãy chọn lại ngày thi');
+  }
+  const start = startOfDay(today);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + totalDays - 1);
+  const remaining = Math.max(0, left - totalDays); // số ngày còn lại sau chặng này đến ngày thi
+  return {
+    number,
+    estimatedTotal: number + Math.ceil(remaining / totalDays),
+    startDate: toYmd(start),
+    endDate: toYmd(end),
+    daysUntilExam: left,
+    isFinal: remaining === 0,
+  };
 }
 
 /**
@@ -293,12 +383,20 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
     throw new ApiError(400, 'Môn học này chưa có chủ đề nào để lập lộ trình');
   }
 
+  // Chặng tiếp theo dùng lại ngày thi của chặng trước; chỉ đọc lộ trình cũ khi cần tính chặng
+  const prev = options.examDate || options.nextPhase ? await studyPlanModel.findLatest(userId, subjectCode) : null;
+  if (options.nextPhase) {
+    const prevExam = prev ? parseJson<Partial<SavedPlanOptions>>(prev.options, {}).examDate : null;
+    options = { ...options, examDate: prevExam ?? undefined };
+  }
   const totalDays = resolvePlanDays(options);
+  const phase = resolvePhase(totalDays, options.examDate, prev, options.nextPhase === true);
+
   let content: Pick<StudyPlan, 'source' | 'summary' | 'tips' | 'notice' | 'days'> | null = null;
   let notice: string | null = null;
 
   if (llmPlanner.isEnabled()) {
-    const result = await llmPlanner.planWithLlm({ userId, subjectCode, totalDays, options, recs });
+    const result = await llmPlanner.planWithLlm({ userId, subjectCode, totalDays, options, recs, phase });
     if (result.ok) {
       content = { source: 'AI', summary: result.plan.summary, tips: result.plan.tips, notice: null, days: result.plan.days };
     } else {
@@ -317,9 +415,11 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
     targetScore: options.targetScore ?? null,
     note: options.note ?? null,
   };
-  const id = await studyPlanModel.create({ userId, subjectCode, totalDays, options: { ...savedOptions }, ...content });
+  // Chặng lưu chung cột options (JSON) để không phải đổi cấu trúc bảng
+  const storedOptions = phase ? { ...savedOptions, phase } : { ...savedOptions };
+  const id = await studyPlanModel.create({ userId, subjectCode, totalDays, options: storedOptions, ...content });
 
-  return { id, createdAt: new Date().toISOString(), options: savedOptions, doneDays: [], subjectCode, totalDays, ...content };
+  return { id, createdAt: new Date().toISOString(), options: savedOptions, phase, doneDays: [], subjectCode, totalDays, ...content };
 }
 
 // ---- Đọc lộ trình đã lưu ----
@@ -346,6 +446,7 @@ export function toStudyPlan(row: studyPlanModel.StudyPlanRow): StudyPlan {
       targetScore: opts.targetScore ?? null,
       note: opts.note ?? null,
     },
+    phase: savedPhase(row),
     doneDays: parseJson<number[]>(row.done_days, []),
     subjectCode: row.subject_code,
     totalDays: row.total_days,

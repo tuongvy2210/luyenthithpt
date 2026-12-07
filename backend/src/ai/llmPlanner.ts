@@ -14,7 +14,7 @@ import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import env from '../config/env';
 import logger from '../utils/logger';
-import type { Recommendation, StudyDay, PlanOptions, Difficulty } from '../services/recommendation.service';
+import type { Recommendation, StudyDay, PlanOptions, PlanPhase, Difficulty } from '../services/recommendation.service';
 
 const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
 const MAX_QUESTIONS_PER_DAY = 40;
@@ -51,6 +51,7 @@ export interface PlanRequest {
   totalDays: number;
   options: PlanOptions;
   recs: Recommendation[];
+  phase?: PlanPhase | null; // chặng của lộ trình khi ngày thi xa hơn số ngày lộ trình
 }
 
 export type PlanResult = { ok: true; plan: ValidatedPlan; cached: boolean } | { ok: false; reason: string };
@@ -59,7 +60,7 @@ export const SYSTEM_PROMPT = `Bạn là trợ lý lập kế hoạch ôn thi t�
 
 Bạn nhận dữ liệu JSON do hệ thống tính sẵn cho MỘT môn học:
 - "topics": các chủ đề, mỗi chủ đề có priorityScore (0-100, càng cao càng cần ôn sớm), mastery (khả năng đã nắm chủ đề theo mô hình BKT, %; null = chưa làm câu nào), accuracy (tỉ lệ đúng thô, %), totalAnswered, suggestedType, suggestedQuestions, suggestedDifficulty và reasons (lý do hệ thống đưa ra).
-- "constraints": totalDays (số ngày của lộ trình), minutesPerDay (nếu có), daysUntilExam (nếu có), targetScore (thang 10, nếu có), studentNote (mong muốn của học sinh, nếu có).
+- "constraints": totalDays (số ngày của lộ trình), minutesPerDay (nếu có), daysUntilExam (nếu có), targetScore (thang 10, nếu có), studentNote (mong muốn của học sinh, nếu có), phase (nếu có: number = chặng thứ mấy, estimatedTotal = ước tính tổng số chặng, isFinal = chặng này có kéo tới sát ngày thi không, daysAfterPlan = số ngày còn lại đến ngày thi sau khi hết lộ trình này).
 
 Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắc bắt buộc:
 1. Mảng "days" có đúng totalDays phần tử, "day" đánh số liên tục từ 1.
@@ -68,6 +69,8 @@ Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắ
 4. difficulty là EASY, MEDIUM hoặc HARD. Chủ đề mastery thấp (dưới 50%) bắt đầu từ EASY rồi tăng dần; chủ đề đã khá (từ 70%) dùng HARD.
 5. Ưu tiên chủ đề có priorityScore cao: xuất hiện sớm và nhiều buổi hơn. Ôn lặp lại có giãn cách: quay lại chủ đề yếu sau 2-3 ngày bằng một bài kiểm tra ngắn.
 6. Nếu totalDays từ 5 trở lên, ngày cuối là đề tổng hợp. Lộ trình dài thì cứ khoảng 7 ngày có một ngày đề tổng hợp.
+   - Nếu phase.isFinal = false: lộ trình này CHƯA tới ngày thi. Ngày cuối là đề tổng hợp để đánh giá cuối chặng, không phải buổi về đích. Tập trung lấp lỗ hổng các chủ đề yếu và kiến thức nền; "summary" nói rõ đây là chặng mấy và sau chặng này còn chặng tiếp theo.
+   - Nếu phase.isFinal = true (chặng cuối trước ngày thi): tăng dần số ngày đề tổng hợp về cuối và ưu tiên chủ đề có priorityScore cao nhất, không cố ôn đủ mọi chủ đề.
 7. "reason" của mỗi ngày: 1 câu ngắn, dựa đúng vào số liệu đã cho (ví dụ mastery, priorityScore, lý do hệ thống). Không bịa số liệu mới.
 8. "activity": ngắn gọn, cụ thể (làm gì, bao nhiêu câu).
 9. "summary": 2-3 câu tóm tắt chiến lược của lộ trình. "tips": 2-4 lời khuyên ngắn, thực tế.
@@ -115,6 +118,14 @@ export function buildPromptInput(req: PlanRequest, today: Date = new Date()) {
       daysUntilExam,
       targetScore: options.targetScore ?? null,
       studentNote: options.note ? options.note.slice(0, MAX_NOTE_LENGTH) : null,
+      phase: req.phase
+        ? {
+            number: req.phase.number,
+            estimatedTotal: req.phase.estimatedTotal,
+            isFinal: req.phase.isFinal,
+            daysAfterPlan: Math.max(0, req.phase.daysUntilExam - totalDays),
+          }
+        : null,
     },
   };
 }
@@ -168,8 +179,9 @@ const cache = new Map<string, { plan: ValidatedPlan; expiresAt: number }>();
 
 export function cacheKey(req: PlanRequest): string {
   const fingerprint = JSON.stringify({
-    o: { ...req.options, refresh: undefined },
+    o: { ...req.options, refresh: undefined, nextPhase: undefined },
     d: req.totalDays,
+    p: req.phase ? [req.phase.number, req.phase.isFinal, req.phase.startDate] : null,
     r: req.recs.map((r) => [r.topicId, r.totalAnswered, r.priorityScore, r.mastery]),
   });
   return `${req.userId}:${req.subjectCode}:${createHash('sha256').update(fingerprint).digest('hex')}`;

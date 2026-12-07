@@ -32,6 +32,7 @@ const {
   getLatestPlan,
   updatePlanProgress,
   resolvePlanDays,
+  resolvePhase,
   buildRuleBasedDays,
 } = require('../../src/services/recommendation.service');
 
@@ -404,6 +405,113 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       await expect(updatePlanProgress(1, 42, [6])).rejects.toMatchObject({ statusCode: 400 });
       await expect(updatePlanProgress(1, 42, [0])).rejects.toMatchObject({ statusCode: 400 });
       expect(studyPlanModel.updateDoneDays).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Chặng lộ trình khi ngày thi xa hơn số ngày lộ trình', () => {
+    const today = new Date(2026, 11, 7); // 07/12/2026
+    const ymd = (d: Date) => d.toLocaleDateString('en-CA');
+    const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+    const phaseOf = (patch: any = {}) => ({
+      number: 1, estimatedTotal: 4, startDate: '2026-11-01', endDate: '2026-11-30', daysUntilExam: 149, isFinal: false, ...patch,
+    });
+    const prevRow = ({ phase = phaseOf(), examDate = '2027-03-30', doneDays = [] as number[], totalDays = 30 } = {}) => ({
+      id: 41,
+      user_id: 1,
+      subject_code: 'TOAN',
+      source: 'RULE_BASED',
+      total_days: totalDays,
+      options: JSON.stringify({ days: totalDays, minutesPerDay: null, examDate, targetScore: null, note: null, ...(phase ? { phase } : {}) }),
+      summary: null,
+      tips: '[]',
+      notice: null,
+      days: '[]',
+      done_days: JSON.stringify(doneDays),
+      created_at: new Date('2026-11-01T03:00:00Z'),
+      updated_at: new Date('2026-11-01T03:00:00Z'),
+    });
+
+    it('không nhập ngày thi thì không có chặng', () => {
+      expect(resolvePhase(30, undefined, null, false, today)).toBeNull();
+    });
+
+    it('thi 30/03/2027, lộ trình 30 ngày: chặng 1/4 từ 07/12/2026 đến 05/01/2027', () => {
+      expect(resolvePlanDays({ days: 30, examDate: '2027-03-30' }, today)).toBe(30);
+      expect(resolvePhase(30, '2027-03-30', null, false, today)).toEqual({
+        number: 1, estimatedTotal: 4, startDate: '2026-12-07', endDate: '2027-01-05', daysUntilExam: 113, isFinal: false,
+      });
+    });
+
+    it.each([
+      // [ngày thi, số ngày còn lại, chặng cuối?, ước tính số chặng]
+      ['2027-01-05', 29, true, 1],
+      ['2027-01-06', 30, true, 1],
+      ['2027-01-07', 31, false, 2],
+    ])('giá trị biên: thi %s (còn %i ngày), lộ trình 30 ngày → chặng cuối = %s', (examDate, left, isFinal, total) => {
+      const days = resolvePlanDays({ days: 30, examDate }, today);
+      const phase = resolvePhase(days, examDate, null, false, today);
+      expect(phase).toMatchObject({ daysUntilExam: left, isFinal, estimatedTotal: total });
+    });
+
+    it('tạo lại lộ trình cùng ngày thi thì giữ số chặng; đổi ngày thi thì về chặng 1', () => {
+      const prev = prevRow({ phase: phaseOf({ number: 2 }) });
+      expect(resolvePhase(30, '2027-03-30', prev, false, today).number).toBe(2);
+      expect(resolvePhase(30, '2027-04-15', prev, false, today).number).toBe(1);
+    });
+
+    it('tạo chặng tiếp theo khi chặng trước đã qua ngày cuối, hoặc đã xong hết các ngày', () => {
+      // chặng trước kết thúc 30/11, hôm nay 07/12
+      expect(resolvePhase(30, '2027-03-30', prevRow(), true, today).number).toBe(2);
+      // chặng trước còn hạn đến 20/12 nhưng đã xong cả 30 ngày
+      const allDone = prevRow({ phase: phaseOf({ endDate: '2026-12-20' }), doneDays: Array.from({ length: 30 }, (_, i) => i + 1) });
+      expect(resolvePhase(30, '2027-03-30', allDone, true, today).number).toBe(2);
+    });
+
+    it.each([
+      ['chưa có lộ trình nào', null],
+      ['lộ trình trước không có chặng', prevRow({ phase: null })],
+      ['lộ trình trước đã là chặng cuối', prevRow({ phase: phaseOf({ isFinal: true }) })],
+      ['chặng trước chưa xong và chưa hết hạn', prevRow({ phase: phaseOf({ endDate: '2026-12-20' }), doneDays: [1, 2, 3] })],
+    ])('không cho tạo chặng tiếp theo (400) khi %s', (_label, prev) => {
+      expect(() => resolvePhase(30, '2027-03-30', prev, true, today)).toThrow(expect.objectContaining({ statusCode: 400 }));
+    });
+
+    it('chặng tiếp theo mà ngày thi của chặng trước đã qua thì báo 400', () => {
+      expect(() => resolvePhase(30, '2026-12-01', prevRow({ examDate: '2026-12-01' }), true, today))
+        .toThrow(expect.objectContaining({ statusCode: 400 }));
+    });
+
+    it('generatePlan: ngày thi xa thì lưu chặng vào options và trả về phase', async () => {
+      topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số' }]);
+      recommendationModel.getAnswerHistory.mockResolvedValue([]);
+      studyPlanModel.findLatest.mockResolvedValue(null);
+      studyPlanModel.create.mockClear();
+
+      const examDate = addDays(113);
+      const plan = await generatePlan(1, 'TOAN', { days: 30, examDate });
+      expect(plan.totalDays).toBe(30);
+      expect(plan.phase).toMatchObject({ number: 1, estimatedTotal: 4, daysUntilExam: 113, isFinal: false, startDate: addDays(0), endDate: addDays(29) });
+      const saved = studyPlanModel.create.mock.calls[0][0];
+      expect(saved.options).toMatchObject({ examDate, phase: plan.phase });
+      expect(plan.options).not.toHaveProperty('phase');
+    });
+
+    it('generatePlan nextPhase: dùng lại ngày thi của chặng trước, tăng số chặng', async () => {
+      topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số' }]);
+      recommendationModel.getAnswerHistory.mockResolvedValue([]);
+      const examDate = addDays(83);
+      studyPlanModel.findLatest.mockResolvedValue(prevRow({ examDate, phase: phaseOf({ endDate: addDays(-1) }) }));
+
+      const plan = await generatePlan(1, 'TOAN', { days: 30, nextPhase: true });
+      expect(plan.options.examDate).toBe(examDate);
+      expect(plan.phase).toMatchObject({ number: 2, estimatedTotal: 4, daysUntilExam: 83, isFinal: false });
+    });
+
+    it('getLatestPlan: đọc lại chặng đã lưu; lộ trình cũ chưa có chặng thì phase = null', async () => {
+      studyPlanModel.findLatest.mockResolvedValue(prevRow({ phase: phaseOf({ number: 3 }) }));
+      expect((await getLatestPlan(1, 'TOAN')).phase).toMatchObject({ number: 3, endDate: '2026-11-30' });
+      studyPlanModel.findLatest.mockResolvedValue(prevRow({ phase: null }));
+      expect((await getLatestPlan(1, 'TOAN')).phase).toBeNull();
     });
   });
 });

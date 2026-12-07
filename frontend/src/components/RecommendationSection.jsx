@@ -26,9 +26,21 @@ function formFromPlan(plan) {
 }
 
 const formatDateTime = (iso) => new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+// YYYY-MM-DD -> dd/mm/yyyy
+const formatYmd = (ymd) => (ymd ? ymd.split('-').reverse().join('/') : '')
+const todayYmd = () => new Date().toLocaleDateString('en-CA')
 
-function toOptions(form, refresh) {
+// So ngay tu hom nay den ngay thi (hom nay = 0)
+function daysUntil(ymd) {
+  if (!ymd) return null
+  const now = new Date()
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.floor((new Date(`${ymd}T00:00:00`) - start) / 86_400_000)
+}
+
+function toOptions(form, refresh, nextPhase = false) {
   const opts = { days: Number(form.days), refresh }
+  if (nextPhase) opts.nextPhase = true
   if (form.minutesPerDay) opts.minutesPerDay = Number(form.minutesPerDay)
   if (form.examDate) opts.examDate = form.examDate
   if (form.targetScore !== '') opts.targetScore = Number(form.targetScore)
@@ -71,13 +83,15 @@ export default function RecommendationSection({ subject }) {
     return () => { cancelled = true }
   }, [subject])
 
-  const createPlan = async (refresh = false) => {
+  // nextPhase: tao chang tiep theo (may chu dung lai ngay thi cua chang truoc)
+  const createPlan = async (refresh = false, nextPhase = false) => {
     setPlanLoading(true)
     setError('')
     try {
-      const next = await analyticsApi.generatePlan(subject, toOptions(form, refresh))
+      const next = await analyticsApi.generatePlan(subject, toOptions(form, refresh, nextPhase))
       setPlan(next)
       setDone(next.doneDays || [])
+      setForm(formFromPlan(next))
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -88,6 +102,14 @@ export default function RecommendationSection({ subject }) {
   const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
   const today = new Date()
   const minExamDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toLocaleDateString('en-CA')
+  const examLeft = daysUntil(form.examDate)
+  const willSplit = examLeft !== null && examLeft > Number(form.days)
+
+  // Chang tiep theo: chi tao duoc khi da xong het cac ngay hoac da qua ngay cuoi cua chang
+  const phase = plan?.phase || null
+  const hasNextPhase = Boolean(phase && !phase.isFinal)
+  const phaseEnded = Boolean(phase && todayYmd() > phase.endDate)
+  const canNextPhase = hasNextPhase && (phaseEnded || (plan && done.length >= plan.days.length))
 
   // Cap nhat ngay tren giao dien, luu vao CSDL; luu loi thi tra lai trang thai cu
   const toggleDay = async (day) => {
@@ -172,6 +194,12 @@ export default function RecommendationSection({ subject }) {
                 value={form.targetScore} onChange={setField('targetScore')} />
             </div>
           </div>
+          {willSplit && (
+            <p className="plan-form__hint">
+              Còn {examLeft} ngày đến kỳ thi, dài hơn {form.days} ngày của lộ trình. Lộ trình sẽ chia thành nhiều chặng
+              (khoảng {Math.ceil(examLeft / Number(form.days))} chặng); học xong chặng này thì tạo chặng tiếp theo.
+            </p>
+          )}
           <div className="form-group">
             <label htmlFor="plan-note">Mong muốn của bạn (tùy chọn)</label>
             <input id="plan-note" className="input" maxLength={300} placeholder="Ví dụ: tuần này mình bận thứ 4, muốn học nhẹ hơn"
@@ -188,9 +216,16 @@ export default function RecommendationSection({ subject }) {
                 {plan.source === 'AI' ? <><Bot size={14} className="ico" /> AI sắp xếp</> : 'Lộ trình mẫu theo điểm ưu tiên'}
               </span>
               <span>{plan.totalDays} ngày</span>
+              {phase && (hasNextPhase || phase.number > 1) && <span>Chặng {phase.number}{hasNextPhase ? `/~${phase.estimatedTotal}` : ' (chặng cuối)'} · {formatYmd(phase.startDate)} – {formatYmd(phase.endDate)}</span>}
               {plan.createdAt && <span>Tạo lúc {formatDateTime(plan.createdAt)}</span>}
             </div>
             {plan.notice && <div className="alert alert--info">{plan.notice}</div>}
+            {hasNextPhase && (
+              <div className="alert alert--info">
+                Còn {phase.daysUntilExam} ngày đến kỳ thi (tính từ {formatYmd(phase.startDate)}). Lộ trình này là chặng {phase.number},
+                ước tính khoảng {phase.estimatedTotal} chặng. Học xong chặng này, bạn tạo chặng tiếp theo để AI xếp lịch theo mức nắm chủ đề mới nhất.
+              </div>
+            )}
             {plan.summary && <p className="plan-summary">{plan.summary}</p>}
             <div className="plan-progress">
               <div className="an-bar"><span style={{ width: `${(done.length / plan.days.length) * 100}%`, background: 'var(--success)' }} /></div>
@@ -220,6 +255,15 @@ export default function RecommendationSection({ subject }) {
                 )
               })}
             </ol>
+            {hasNextPhase && (
+              <div className="plan-next">
+                <button type="button" className="btn btn--ghost btn--sm" disabled={!canNextPhase || planLoading}
+                  onClick={() => createPlan(true, true)}>
+                  <Sparkles size={14} className="ico" /> Tạo chặng tiếp theo
+                </button>
+                {!canNextPhase && <span>Hoàn thành hết các ngày, hoặc sau ngày {formatYmd(phase.endDate)}, để tạo chặng tiếp theo.</span>}
+              </div>
+            )}
             {plan.tips?.length > 0 && (
               <div className="plan-tips">
                 <strong><Lightbulb size={16} className="ico" /> Lời khuyên</strong>

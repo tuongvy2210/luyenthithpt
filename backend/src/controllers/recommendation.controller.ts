@@ -12,7 +12,7 @@ export const getRecommendations = asyncHandler(async (req: Request, res: Respons
 
 /**
  * POST /api/learning/generate-plan (cần đăng nhập)
- * body: { subject, days?, minutesPerDay?, examDate?, targetScore?, note?, refresh? } — đã kiểm tra ở validator
+ * body: { subject, days?, minutesPerDay?, examDate?, targetScore?, note?, refresh?, nextPhase? } — đã kiểm tra ở validator
  */
 export const generatePlan = asyncHandler(async (req: Request, res: Response) => {
   const userId = (req as any).user.id;
@@ -24,6 +24,7 @@ export const generatePlan = asyncHandler(async (req: Request, res: Response) => 
     targetScore: typeof b.targetScore === 'number' ? b.targetScore : undefined,
     note: typeof b.note === 'string' && b.note.trim() ? b.note.trim() : undefined,
     refresh: b.refresh === true,
+    nextPhase: b.nextPhase === true,
   };
   const data = await recommendationService.generatePlan(userId, String(b.subject || ''), options);
   success(res, data);
