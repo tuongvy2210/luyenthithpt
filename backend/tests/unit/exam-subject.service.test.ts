@@ -96,24 +96,66 @@ describe('exam.service - CRUD Môn học, Đề thi & Import Câu hỏi (White-b
       examModel.create.mockResolvedValueOnce({ id: 1, subjectCode: 'TOAN' });
       expect((await examService.createExam({ subjectCode: 'TOAN', title: 'Đề 1' })).id).toBe(1);
 
-      examModel.findById.mockResolvedValueOnce(null);
+      examModel.findByIdAny.mockResolvedValueOnce(null);
       await expect(examService.updateExam(99, { title: 'X' })).rejects.toMatchObject({ statusCode: 404 });
 
-      examModel.findById.mockResolvedValueOnce({ id: 1 });
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 1 });
       subjectModel.findByCode.mockResolvedValueOnce(null);
       await expect(examService.updateExam(1, { subjectCode: 'BAD' })).rejects.toMatchObject({ statusCode: 400 });
 
-      examModel.findById.mockResolvedValueOnce({ id: 1 });
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 1 });
       subjectModel.findByCode.mockResolvedValueOnce({ code: 'LY' });
       examModel.update.mockResolvedValueOnce({ id: 1, subjectCode: 'LY' });
       expect((await examService.updateExam(1, { subjectCode: 'LY' })).subjectCode).toBe('LY');
 
-      examModel.findById.mockResolvedValueOnce(null);
+      examModel.findByIdAny.mockResolvedValueOnce(null);
       await expect(examService.deleteExam(99)).rejects.toMatchObject({ statusCode: 404 });
 
-      examModel.findById.mockResolvedValueOnce({ id: 1 });
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 1 });
       await examService.deleteExam(1);
       expect(examModel.deleteExam).toHaveBeenCalledWith(1);
+    });
+  });
+
+  describe('Ẩn/hiện đề thi (is_published)', () => {
+    it('getExamsForAdmin luôn bật includeHidden và giữ bộ lọc trạng thái', async () => {
+      examModel.findExams.mockResolvedValueOnce({ items: [], page: 0, size: 10, totalItems: 0, totalPages: 0 });
+      await examService.getExamsForAdmin({ subject: 'TOAN', status: 'hidden' });
+      expect(examModel.findExams).toHaveBeenLastCalledWith({ subject: 'TOAN', status: 'hidden', includeHidden: true });
+    });
+
+    it('getExams (học sinh) không bật includeHidden', async () => {
+      examModel.findExams.mockResolvedValueOnce({ items: [] });
+      await examService.getExams({ subject: 'TOAN' });
+      expect(examModel.findExams).toHaveBeenLastCalledWith({ subject: 'TOAN' });
+    });
+
+    it('setExamVisibility trả 404 khi không có đề, cập nhật isPublished khi có', async () => {
+      examModel.findByIdAny.mockResolvedValueOnce(null);
+      await expect(examService.setExamVisibility(99, false)).rejects.toMatchObject({ statusCode: 404 });
+
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 1, isPublished: true });
+      examModel.update.mockResolvedValueOnce({ id: 1, isPublished: false });
+      const res = await examService.setExamVisibility(1, false);
+      expect(examModel.update).toHaveBeenLastCalledWith(1, { isPublished: false });
+      expect(res.isPublished).toBe(false);
+    });
+
+    it('getExamByIdForAdmin lấy được đề đang ẩn, trả 404 khi không có', async () => {
+      examModel.findByIdAny.mockResolvedValueOnce(null);
+      await expect(examService.getExamByIdForAdmin(99)).rejects.toMatchObject({ statusCode: 404 });
+
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 2, isPublished: false });
+      expect((await examService.getExamByIdForAdmin(2)).isPublished).toBe(false);
+    });
+
+    it('getExamQuestions: học sinh bị 404 với đề ẩn, admin vẫn xem được', async () => {
+      examModel.findById.mockResolvedValueOnce(null);
+      await expect(examService.getExamQuestions(2)).rejects.toMatchObject({ statusCode: 404 });
+
+      examModel.findByIdAny.mockResolvedValueOnce({ id: 2, isPublished: false });
+      questionModel.findPublicQuestionsByExamId.mockResolvedValueOnce([{ id: 20 }]);
+      expect(await examService.getExamQuestions(2, true)).toEqual([{ id: 20 }]);
     });
   });
 

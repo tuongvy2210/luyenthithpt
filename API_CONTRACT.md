@@ -266,6 +266,9 @@ Response **200**:
 ```
 
 Đề mới nhất xếp trước. Không có kết quả thì trả `items: []` (vẫn là 200, không phải 404).
+API này **chỉ trả đề đang công khai** (`isPublished: true`); đề bị ẩn không xuất hiện, và `GET /api/exams/{id}`,
+`GET /api/exams/{id}/questions`, `POST /api/exams/{id}/submit` với đề ẩn đều trả **404** cho học sinh.
+Mỗi `ExamSummary` có thêm trường `"isPublished": true | false`.
 
 ## GET `/api/exams/{id}` – Chi tiết một đề
 
@@ -524,7 +527,27 @@ Response **201**: trả về `ExamSummary` (xem định nghĩa ở phần "Kho �
 ## PUT `/api/exams/{id}` – Sửa thông tin đề thi (ADMIN)
 
 Request: giống `POST /api/exams`, các field đều optional (chỉ gửi field muốn đổi).
-Response **200**: `ExamSummary` sau khi cập nhật.
+Có thể gửi thêm `"isPublished": false` để ẩn đề (hoặc `true` để công khai lại).
+Response **200**: `ExamSummary` sau khi cập nhật (lấy được cả khi đề đang ẩn).
+
+## GET `/api/exams/admin` – Danh sách đề cho admin, gồm cả đề đang ẩn (ADMIN)
+
+Query giống `GET /api/exams`, thêm `status` (tuỳ chọn): `published` = chỉ đề công khai, `hidden` = chỉ đề đang ẩn,
+bỏ trống = tất cả. Response **200**: giống `GET /api/exams`.
+
+## GET `/api/exams/{id}/admin` – Chi tiết đề cho admin, bất kể trạng thái (ADMIN)
+
+Response **200**: giống `GET /api/exams/{id}`. Lỗi **404** nếu `id` không tồn tại.
+
+## PATCH `/api/exams/{id}/visibility` – Ẩn / công khai đề thi (ADMIN)
+
+Request:
+```json
+{ "isPublished": false }
+```
+`isPublished` bắt buộc, phải là `true`/`false` (kiểu boolean). Response **200**: `ExamSummary` sau khi đổi,
+message `"Đã ẩn đề thi"` hoặc `"Đã công khai đề thi"`. Lỗi **400** nếu thiếu/sai kiểu, **404** nếu không có đề.
+Ẩn đề không xoá câu hỏi hay lịch sử làm bài; học sinh chỉ không thấy và không làm được đề đó nữa.
 
 ## DELETE `/api/exams/{id}` – Xoá đề thi (ADMIN)
 

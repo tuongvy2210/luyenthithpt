@@ -27,7 +27,13 @@ export const examApi = {
 // tao/sua/xoa mon hoc va de thi + nhap cau hoi tu Excel (nguoi dung role ADMIN).
 export const examAdminApi = {
   subjects: (params) => client.get('/api/subjects', { params }).then((r) => r.data),
-  exams: (params) => client.get('/api/exams', { params }).then((r) => r.data),
+  /** Danh sach de cho admin: gom ca de dang an; params.status = 'published' | 'hidden' de loc */
+  exams: (params) => client.get('/api/exams/admin', { params }).then((r) => r.data),
+  /** Chi tiet de cho admin: lay duoc ca de dang an */
+  exam: (id) => client.get(`/api/exams/${id}/admin`).then((r) => r.data),
+  /** An (false) / cong khai (true) de thi */
+  setExamVisibility: (id, isPublished) =>
+    client.patch(`/api/exams/${id}/visibility`, { isPublished }).then((r) => r.data),
   adminStats: (params) => client.get('/api/admin/stats', { params }).then((r) => r.data),
 
   createSubject: (data) => client.post('/api/subjects', data).then((r) => r.data),
