@@ -25,6 +25,39 @@ const HEADER_III = ['STT', 'Nội dung câu hỏi', 'Đáp án', ...TAIL_HEADER]
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D']
 
+// Sheet huong dan viet cong thuc; khi doc file chi doc 3 sheet cau hoi nen sheet nay duoc bo qua
+const SHEET_GUIDE = 'HuongDan_CongThuc'
+
+/** Vi du cach viet cong thuc toan (LaTeX) trong o Excel: [cach go, y nghia]. Dung chung cho file mau va trang quan tri. */
+export const MATH_EXAMPLES = [
+  ['$x^2$', 'Lũy thừa (số mũ một ký tự)'],
+  ['$e^{g(t)}$', 'Lũy thừa nhiều ký tự: bọc số mũ trong { }'],
+  ['$x_{1}$', 'Chỉ số dưới'],
+  ['$\\frac{2x+1}{x-1}$', 'Phân số'],
+  ['$\\sqrt{x^2+1}$', 'Căn bậc hai'],
+  ["$y'(t)=k\\cdot y(t)$", 'Đạo hàm, dấu nhân'],
+  ['$\\int_{0}^{1} 2x\\,dx$', 'Tích phân'],
+  ['$\\log_{2} 8$', 'Lôgarit'],
+  ['$\\lim_{x \\to 0} \\frac{\\sin x}{x}$', 'Giới hạn'],
+  ['$\\overrightarrow{AB}$', 'Vectơ'],
+  ['$\\le \\quad \\ge \\quad \\ne \\quad \\pi \\quad \\alpha$', 'Dấu ≤ ≥ ≠, số π, góc α'],
+  ['$$\\begin{cases} x+y=3 \\\\ x-y=1 \\end{cases}$$', 'Hệ phương trình, tách thành một dòng riêng'],
+]
+
+const GUIDE_ROWS = [
+  ['HƯỚNG DẪN VIẾT CÔNG THỨC TOÁN (sheet này chỉ để đọc, hệ thống bỏ qua khi nhập)'],
+  [],
+  ['1. Đặt công thức giữa hai dấu $ ... $ (nằm cùng dòng với chữ) hoặc $$ ... $$ (tách thành một dòng riêng).'],
+  ["2. Phần ngoài dấu $ là chữ thường. Ví dụ: Cho hàm số $y=x^3-3x$. Tính $y'(1)$."],
+  ['3. Số mũ, chỉ số có nhiều ký tự phải bọc trong { }: viết $e^{g(t)}$, KHÔNG viết $e^g(t)$.'],
+  ['4. Dùng được ở mọi ô có chữ: nội dung câu hỏi, phương án, ý Đúng/Sai, đáp án.'],
+  ['5. Ô có công thức không cần thêm dấu nháy hay định dạng gì; Excel giữ nguyên chữ.'],
+  ['6. Sau khi nhập, mở đề ở trang quản trị để xem trước công thức đã hiển thị đúng chưa.'],
+  [],
+  ['Cách gõ trong ô Excel', 'Ý nghĩa'],
+  ...MATH_EXAMPLES,
+]
+
 function sampleTopic(topics) {
   return topics[0] || '(tên chủ đề, xem ở trang Quản lý chủ đề)'
 }
@@ -36,14 +69,17 @@ function sampleTopic(topics) {
 export async function downloadTemplate(topics = []) {
   const XLSX = await import('xlsx')
   const t = sampleTopic(topics)
-  const sampleI = [1, 'Số nào sau đây là số nguyên tố?', '4', '6', '7', '9', 'C', t, 'Dễ', '']
+  const sampleI = [1, 'Cho hàm số $y=x^2-4x+3$. Giá trị của $y(1)$ là', '$0$', '$1$', '$-1$', '$8$', 'A', t, 'Dễ', '']
   const sampleII = [1, 'Cho hình chữ nhật ABCD có AB = 4, AD = 6.', 'AB = CD', 'Đúng', 'AC = BD', 'Đúng', 'AB song song CD', 'Đúng', 'Chu vi ABCD bằng 24', 'Sai', t, 'Trung bình', '']
-  const sampleIII = [1, 'Tính giá trị biểu thức 2 + 3 x 4', '14', t, 'Khó', '']
+  const sampleIII = [1, 'Tính tích phân $\\int_{0}^{1} 2x\\,dx$', '1', t, 'Khó', '']
 
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_I, sampleI]), SHEET_I)
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_II, sampleII]), SHEET_II)
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([HEADER_III, sampleIII]), SHEET_III)
+  const guide = XLSX.utils.aoa_to_sheet(GUIDE_ROWS)
+  guide['!cols'] = [{ wch: 70 }, { wch: 45 }]
+  XLSX.utils.book_append_sheet(wb, guide, SHEET_GUIDE)
   XLSX.writeFile(wb, 'mau-nhap-cau-hoi-de-thi.xlsx')
 }
 

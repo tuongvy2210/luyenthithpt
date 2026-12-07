@@ -84,16 +84,16 @@ export default React.memo(function MathText({
   as: Component = 'span',
   ...props
 }) {
-  if (text === null || text === undefined) return null
+  const str = text === null || text === undefined ? null : String(text)
+  const hasLatex = str !== null && (str.includes('$') || str.includes('\\'))
+  // Hook phai goi o moi lan render, truoc moi lenh return, de React giu dung thu tu hook
+  const html = useMemo(() => (hasLatex ? renderLatexToHtml(str) : ''), [str, hasLatex])
 
-  const str = String(text)
-  const hasLatex = str.includes('$') || str.includes('\\')
+  if (str === null) return null
 
   if (!hasLatex) {
     return <Component className={className} {...props}>{str}</Component>
   }
-
-  const html = useMemo(() => renderLatexToHtml(str), [str])
 
   return (
     <Component

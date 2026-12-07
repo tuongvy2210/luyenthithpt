@@ -4,6 +4,7 @@ import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import ExamQuestionsEditor from '../../components/ExamQuestionsEditor'
 import QuestionImageManagerModal from '../../components/QuestionImageManagerModal'
 import {
@@ -397,6 +398,7 @@ export default function AdminExamEditPage() {
               </div>
             )}
 
+            <MathSyntaxHint />
 
             <div className="excel-picker__template">
               <div className="excel-picker__template-text">

@@ -1566,6 +1566,13 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .import-hint { color: var(--text-muted); font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
 .import-filename { display: block; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
 .import-error-list { margin: 8px 0 0 18px; }
+.math-hint { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+.math-hint summary { cursor: pointer; font-weight: 600; }
+.math-hint p { color: var(--text-muted); margin: 10px 0; line-height: 1.6; }
+.math-hint code { background: var(--bg-soft, #f1f5f9); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+.math-hint__table { width: 100%; border-collapse: collapse; }
+.math-hint__table th, .math-hint__table td { border-top: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: middle; }
+.math-hint__table th { font-size: 13px; color: var(--text-muted); font-weight: 600; }
 
 @media (max-width: 860px) {
   .admin-shell { flex-direction: column; }

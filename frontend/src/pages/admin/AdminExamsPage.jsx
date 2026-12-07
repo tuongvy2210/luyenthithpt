@@ -4,6 +4,7 @@ import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
+import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import SortTh from '../../components/SortTh'
 import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
@@ -344,6 +345,7 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
         </div>
       )}
 
+      <MathSyntaxHint />
 
       <div className="excel-picker__template">
         <div className="excel-picker__template-text">
