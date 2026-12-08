@@ -34,6 +34,7 @@ const {
   clearCache,
   isEnabled,
   SYSTEM_PROMPT,
+  findSameTopicStreak,
 } = require('../../src/ai/llmPlanner');
 
 const recs = [
@@ -89,6 +90,55 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     // 30 phút -> tối đa 15 + 5 câu dung sai = 20 câu
     expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 25 } : d)), 5, recs, 30)).toThrow(/số câu/);
     expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 20 } : d)), 5, recs, 30)).not.toThrow();
+  });
+});
+
+describe('llmPlanner - không xếp trùng 1 chủ đề quá 2 ngày liên tiếp', () => {
+  const recs3 = [
+    ...recs,
+    { ...recs[1], topicId: 3, topicName: 'Oxyz', priorityScore: 40 },
+  ];
+  // Lịch 7 ngày: chủ đề theo từng ngày, null = ngày đề tổng hợp
+  const planOf = (topics: (number | null)[]) => ({
+    summary: 'Tóm tắt',
+    tips: [],
+    days: topics.map((topicId, i) =>
+      topicId === null
+        ? { day: i + 1, topicId: null, activity: 'Làm đề tổng hợp', questionCount: 0, difficulty: null, reason: null }
+        : { day: i + 1, topicId, activity: 'Luyện 15 câu', questionCount: 15, difficulty: 'EASY', reason: null }
+    ),
+  });
+
+  it('môn có từ 3 chủ đề: từ chối lộ trình xếp 1 chủ đề 3 ngày liên tiếp', () => {
+    expect(() => validatePlan(planOf([1, 1, 1, 2, 3, 2, null]), 7, recs3)).toThrow(/3 ngày liên tiếp \(từ ngày 1\)/);
+    expect(() => validatePlan(planOf([2, 1, 3, 3, 3, 3, null]), 7, recs3)).toThrow(/4 ngày liên tiếp \(từ ngày 3\)/);
+  });
+
+  it('môn có từ 3 chủ đề: chấp nhận tối đa 2 ngày liên tiếp; ngày đề tổng hợp làm ngắt chuỗi', () => {
+    expect(() => validatePlan(planOf([1, 1, 2, 1, 1, 3, null]), 7, recs3)).not.toThrow();
+    expect(() => validatePlan(planOf([1, 1, null, 1, 1, 2, null]), 7, recs3)).not.toThrow();
+  });
+
+  it('môn chỉ có 1-2 chủ đề thì không áp quy tắc (không thể xoay vòng)', () => {
+    expect(() => validatePlan(planOf([1, 1, 1, 2, 2, 2, null]), 7, recs)).not.toThrow();
+  });
+
+  it('findSameTopicStreak trả null khi hợp lệ, trả chuỗi vi phạm đầu tiên khi sai', () => {
+    expect(findSameTopicStreak(planOf([1, 2, 1, 2, null]).days)).toBeNull();
+    expect(findSameTopicStreak(planOf([null, null, null]).days)).toBeNull();
+    expect(findSameTopicStreak(planOf([2, 3, 3, 3]).days)).toEqual({ topicId: 3, startDay: 2, length: 3 });
+  });
+
+  it('system prompt có quy tắc không xếp 1 chủ đề quá 2 ngày liên tiếp', () => {
+    expect(SYSTEM_PROMPT).toMatch(/không xếp cùng một topicId quá 2 ngày liên tiếp/);
+  });
+
+  it('LLM trả lộ trình vi phạm thì planWithLlm báo lỗi để chuyển sang lộ trình rule-based', async () => {
+    clearCache();
+    mockParse.mockResolvedValueOnce(completion(planOf([1, 1, 1, 2, 3, 2, null])));
+    const res = await planWithLlm({ userId: 7, subjectCode: 'TOAN', totalDays: 7, options: {}, recs: recs3 });
+    expect(res.ok).toBe(false);
+    expect(res.reason).toMatch(/ngày liên tiếp/);
   });
 });
 

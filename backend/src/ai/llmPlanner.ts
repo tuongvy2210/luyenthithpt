@@ -18,6 +18,9 @@ import type { Recommendation, StudyDay, PlanOptions, PlanPhase, Difficulty } fro
 
 const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
 const MAX_QUESTIONS_PER_DAY = 40;
+/** Một chủ đề không được xếp quá ngần này ngày liên tiếp (khi môn có từ MIN_TOPICS_FOR_ROTATION chủ đề) */
+export const MAX_CONSECUTIVE_SAME_TOPIC = 2;
+export const MIN_TOPICS_FOR_ROTATION = 3;
 const MAX_NOTE_LENGTH = 300;
 const MAX_TEXT = 300;
 const MAX_CACHE_ENTRIES = 500;
@@ -73,6 +76,7 @@ Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắ
    - Nếu phase.isFinal = true (chặng cuối trước ngày thi): tăng dần số ngày đề tổng hợp về cuối và ưu tiên chủ đề có priorityScore cao nhất, không cố ôn đủ mọi chủ đề.
 7. "reason" của mỗi ngày: 1 câu ngắn, dựa đúng vào số liệu đã cho (ví dụ mastery, priorityScore, lý do hệ thống). Không bịa số liệu mới.
 8. "activity": ngắn gọn, cụ thể (làm gì, bao nhiêu câu).
+9. Nếu dữ liệu có từ 3 chủ đề trở lên: không xếp cùng một topicId quá 2 ngày liên tiếp (ngày đề tổng hợp tính là ngắt chuỗi).
 9. "summary": 2-3 câu tóm tắt chiến lược của lộ trình. "tips": 2-4 lời khuyên ngắn, thực tế.
 10. Viết tiếng Việt, xưng "bạn", giọng thân thiện, dễ hiểu.
 
@@ -136,6 +140,27 @@ const clean = (s: string, max = MAX_TEXT) => s.replace(/\s+/g, ' ').trim().slice
  * Kiểm tra kết quả LLM. Ném lỗi (kèm lý do) nếu vi phạm bất kỳ ràng buộc nào;
  * tên chủ đề luôn lấy từ CSDL, không tin tên do LLM viết.
  */
+/**
+ * Tìm chuỗi ngày liên tiếp cùng một chủ đề dài hơn MAX_CONSECUTIVE_SAME_TOPIC.
+ * Ngày đề tổng hợp (topicId = null) làm ngắt chuỗi. Trả về chuỗi vi phạm đầu tiên, hoặc null nếu hợp lệ.
+ */
+export function findSameTopicStreak(
+  days: { day: number; topicId: number | null }[]
+): { topicId: number; startDay: number; length: number } | null {
+  let start = 0;
+  for (let i = 1; i <= days.length; i += 1) {
+    const sameAsPrev = i < days.length && days[i].topicId !== null && days[i].topicId === days[i - 1].topicId;
+    if (sameAsPrev) continue;
+    const length = i - start;
+    const topicId = days[start]?.topicId;
+    if (topicId != null && length > MAX_CONSECUTIVE_SAME_TOPIC) {
+      return { topicId, startDay: days[start].day, length };
+    }
+    start = i;
+  }
+  return null;
+}
+
 export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendation[], minutesPerDay?: number): ValidatedPlan {
   const topicNames = new Map(recs.map((r) => [r.topicId, r.topicName]));
   if (!Array.isArray(raw.days) || raw.days.length !== totalDays) {
@@ -166,6 +191,12 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
   });
 
   if (!days.some((d) => d.topicId !== null)) throw new Error('Lộ trình không có ngày luyện chủ đề nào');
+  if (topicNames.size >= MIN_TOPICS_FOR_ROTATION) {
+    const streak = findSameTopicStreak(days);
+    if (streak) {
+      throw new Error(`Chủ đề ${streak.topicId} bị xếp ${streak.length} ngày liên tiếp (từ ngày ${streak.startDay}), tối đa ${MAX_CONSECUTIVE_SAME_TOPIC}`);
+    }
+  }
 
   return {
     summary: clean(raw.summary ?? '', 600),
