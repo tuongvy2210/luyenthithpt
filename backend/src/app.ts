@@ -10,6 +10,9 @@ import { notFound, errorHandler } from './middlewares/error.middleware';
 
 const app = express();
 
+// Khi chạy sau nginx: tin X-Forwarded-For để rate limit tính theo IP thật của người dùng
+if (env.trustProxy) app.set('trust proxy', env.trustProxy);
+
 if (env.nodeEnv !== 'test') {
   app.use(
     morgan('dev', {

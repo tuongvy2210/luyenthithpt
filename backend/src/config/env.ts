@@ -33,6 +33,8 @@ const parsedAccessSeconds = process.env.JWT_ACCESS_EXPIRES_IN_SECONDS
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 8080,
+  // Số proxy đứng trước app (vd 1 khi chạy sau nginx) để lấy đúng IP client cho rate limit.
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
   corsOrigins: (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
     .split(',')
     .map((s) => s.trim())
