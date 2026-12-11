@@ -1,4 +1,4 @@
-import { gradeSingleQuestion } from '../../src/utils/examGrading.util';
+import { gradeSingleQuestion, parseShortAnswerNumber, splitAcceptedAnswers } from '../../src/utils/examGrading.util';
 
 describe('examGrading.util - gradeSingleQuestion (White-box Unit Tests)', () => {
   describe('Phần I: MCQ (Trắc nghiệm nhiều lựa chọn)', () => {
@@ -128,6 +128,69 @@ describe('examGrading.util - gradeSingleQuestion (White-box Unit Tests)', () => 
       expect(res.isCorrect).toBe(false);
       expect(res.earnedPoints).toBe(0);
       expect(res.maxPoints).toBe(0.5);
+    });
+
+    describe('dấu phẩy thập phân (đáp án của Bộ ghi dạng 3,25)', () => {
+      const sa = (correctAnswer: string, answer: unknown) =>
+        gradeSingleQuestion({ type: 'SHORT_ANSWER', points: 0.5, correctAnswer }, answer).isCorrect;
+
+      it('chấm đúng khi học sinh nhập dấu phẩy hoặc dấu chấm', () => {
+        expect(sa('3,25', '3,25')).toBe(true);
+        expect(sa('3,25', '3.25')).toBe(true);
+        expect(sa('3.25', '3,25')).toBe(true);
+        expect(sa('0,85', '0,850')).toBe(true);
+        expect(sa('-1,5', ' -1,5 ')).toBe(true);
+      });
+
+      it('chấm SAI khi chỉ trùng phần nguyên (lỗi cũ của parseFloat: "3,29" -> 3)', () => {
+        expect(sa('3,25', '3,29')).toBe(false);
+        expect(sa('1,04', '1,4')).toBe(false);
+        expect(sa('96,5', '96')).toBe(false);
+        expect(sa('3,25', '3')).toBe(false);
+      });
+
+      it('không chấp nhận chuỗi chỉ bắt đầu bằng số đúng', () => {
+        expect(sa('10', '10abc')).toBe(false);
+        expect(sa('10', '10,5,1')).toBe(false);
+      });
+    });
+
+    describe('nhiều đáp án được chấp nhận (vd Vật lý câu 28: "8000; 8002")', () => {
+      const sa = (correctAnswer: string, answer: unknown) =>
+        gradeSingleQuestion({ type: 'SHORT_ANSWER', points: 0.5, correctAnswer }, answer).isCorrect;
+
+      it('chấp nhận mọi đáp án ngăn cách bằng dấu chấm phẩy', () => {
+        expect(sa('8000; 8002', '8000')).toBe(true);
+        expect(sa('8000; 8002', '8002')).toBe(true);
+        expect(sa('8000;8002', '8001')).toBe(false);
+      });
+
+      it('bỏ qua ghi chú trong ngoặc của dữ liệu cũ, vẫn chấm đúng đáp án chính', () => {
+        const legacy = '8000 (có thể chấp nhận 8002 tùy cách làm tròn trung gian)';
+        expect(sa(legacy, '8000')).toBe(true);
+        expect(sa(legacy, '8001')).toBe(false);
+      });
+
+      it('đáp án rỗng hoặc chỉ có dấu ; thì không bao giờ chấm đúng', () => {
+        expect(sa('', '')).toBe(false);
+        expect(sa(';', '')).toBe(false);
+      });
+    });
+  });
+
+  describe('parseShortAnswerNumber / splitAcceptedAnswers', () => {
+    it('đọc số chặt chẽ, nhận cả dấu phẩy', () => {
+      expect(parseShortAnswerNumber('3,25')).toBe(3.25);
+      expect(parseShortAnswerNumber(' 1 008 ')).toBe(1008);
+      expect(parseShortAnswerNumber('.5')).toBe(0.5);
+      expect(parseShortAnswerNumber('3,29abc')).toBeNaN();
+      expect(parseShortAnswerNumber('')).toBeNaN();
+    });
+
+    it('tách đáp án và bỏ ghi chú trong ngoặc', () => {
+      expect(splitAcceptedAnswers('8000; 8002')).toEqual(['8000', '8002']);
+      expect(splitAcceptedAnswers('4800 (ghi chú)')).toEqual(['4800']);
+      expect(splitAcceptedAnswers(null)).toEqual([]);
     });
   });
 });
