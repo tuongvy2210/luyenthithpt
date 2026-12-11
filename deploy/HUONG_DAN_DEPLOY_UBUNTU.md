@@ -5,7 +5,7 @@ Kiến trúc khi chạy thật:
 ```
 Trình duyệt ──HTTPS──▶ nginx (80/443)
                         ├─ /            → file tĩnh frontend/dist (React SPA)
-                        ├─ /api/*       → backend Node (127.0.0.1:8080, chạy bằng PM2)
+                        ├─ /api/*       → backend Node (127.0.0.1:4000, chạy bằng PM2)
                         └─ /uploads/*   → backend Node (ảnh avatar, ảnh câu hỏi)
 backend Node ──▶ MySQL (cùng máy hoặc MySQL cloud)
 ```
@@ -30,7 +30,7 @@ sudo apt update && sudo apt upgrade -y
 sudo apt install -y git curl build-essential nginx ufw
 ```
 
-Mở tường lửa: chỉ cho SSH và web, **không mở cổng 8080** (backend chỉ nhận request qua nginx).
+Mở tường lửa: chỉ cho SSH và web, **không mở cổng 4000** (backend chỉ nhận request qua nginx).
 
 ```bash
 sudo ufw allow OpenSSH
@@ -96,7 +96,7 @@ Các biến **phải đổi** khi chạy thật:
 
 ```dotenv
 NODE_ENV=production
-PORT=8080
+PORT=4000          # phải khớp với upstream trong deploy/nginx/dolthpt.conf
 # Domain đầu tiên cũng là nơi backend redirect về sau khi đăng nhập Google
 CORS_ORIGIN=https://your-domain.com
 # Bắt buộc khi chạy sau nginx để rate limit tính đúng IP người dùng
@@ -149,7 +149,7 @@ mkdir -p public/uploads/avatars public/uploads/questions
 cd /var/www/dolthpt
 pm2 start deploy/ecosystem.config.cjs
 pm2 logs dolthpt-backend --lines 50   # phải thấy "Đã kết nối MySQL" và "Server chạy tại ..."
-curl http://127.0.0.1:8080/api/health
+curl http://127.0.0.1:4000/api/health
 ```
 
 Cho PM2 tự chạy lại khi server khởi động lại:
