@@ -61,11 +61,15 @@ export default function ExamDetailPage() {
           style={!imgSrc ? { background: subjectGradient(exam.subjectCode) } : undefined}
         >
           {imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={exam.subjectName || exam.title}
-              className="exam-detail__cover-img"
-            />
+            <>
+              {/* Lớp nền mờ lấp hai bên để ảnh chính hiện trọn, không bị cắt chữ */}
+              <img src={imgSrc} alt="" aria-hidden="true" className="exam-detail__cover-bg" />
+              <img
+                src={imgSrc}
+                alt={exam.subjectName || exam.title}
+                className="exam-detail__cover-img"
+              />
+            </>
           ) : (
             <SubjectIcon code={exam.subjectCode} className="subject-art--cover" />
           )}
