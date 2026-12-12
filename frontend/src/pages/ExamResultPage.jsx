@@ -68,7 +68,7 @@ export default function ExamResultPage() {
           <Link to={`/exams/${id}`} className="btn btn--ghost">Làm lại đề này</Link>
           <Link to="/exams" className="btn btn--ghost">Về kho đề thi</Link>
           <button className="btn btn--primary" onClick={() => setShowReview((s) => !s)}>
-            {showReview ? 'Ẩn lời giải chi tiết' : 'Xem lời giải chi tiết'}
+            {showReview ? 'Ẩn toàn bộ đáp án' : 'Xem toàn bộ đáp án'}
           </button>
         </div>
       </div>

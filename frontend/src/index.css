@@ -900,9 +900,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-result__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
 .exam-review { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
-.exam-review__item { padding: 22px; border-left: 4px solid var(--border); }
-.exam-review__item.is-correct { border-left-color: var(--success); }
-.exam-review__item.is-wrong { border-left-color: var(--danger); }
+.exam-review__item { padding: 22px; }
 .exam-review__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; }
 .tag--success { background: var(--success-bg); color: var(--success); }
 .tag--danger { background: var(--danger-light); color: var(--danger); }
@@ -968,7 +966,6 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-result__parts span { color: var(--text-muted); font-size: 11px; line-height: 1.3; display: block; margin-top: 2px; }
 
 .exam-review__part-title { font-size: 17px; margin: 24px 0 12px; }
-.exam-review__item.is-partial { border-left-color: #f59e0b; }
 .exam-review__head-right { display: flex; align-items: center; gap: 8px; }
 .exam-review__points { font-size: 13px; color: var(--text-muted); font-weight: 600; }
 .tag--warning { background: #fff7ed; color: #c2410c; }
@@ -1779,8 +1776,17 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-detail { max-width: 860px; }
 .exam-detail__card { padding: 0 0 32px; overflow: hidden; border-radius: 24px; gap: 14px; align-items: stretch; }
 .exam-detail__card > :not(.exam-detail__cover) { margin-left: 36px; margin-right: 36px; }
+/* width:100% cộng lề 36px hai bên làm hàng số liệu tràn khỏi thẻ: để tự co theo phần còn lại */
+.exam-detail__card > .exam-detail__stats { width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .exam-detail__cover { height: 220px; display: flex; align-items: center; justify-content: center; font-size: 64px; background: #f1f5f9; position: relative; overflow: hidden; }
 .exam-detail__cover-img { width: 100%; height: 100%; object-fit: cover; position: relative; z-index: 1; display: block; }
+/* Ảnh bìa 16:9 đặt trong khung dẹt: hiện trọn ảnh (contain), hai bên lấp bằng chính ảnh đó làm mờ */
+.exam-detail__cover:has(.exam-detail__cover-bg) { height: 260px; }
+.exam-detail__card .exam-detail__cover-img { object-fit: contain; }
+.exam-detail__cover-bg {
+  position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px);
+  object-fit: cover; filter: blur(20px) saturate(1.1); opacity: .85; pointer-events: none; user-select: none;
+}
 .exam-detail__tags { justify-content: flex-start; margin-top: 8px; }
 .exam-detail__title { font-size: 28px; font-weight: 800; }
 .exam-detail__stats div { border-radius: 18px; padding: 16px 8px; border: 1px solid var(--border); background: #fff; }
@@ -1837,6 +1843,9 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 @media (max-width: 640px) {
   .page-banner { padding: 24px 20px; border-radius: 20px; }
   .exam-detail__card > :not(.exam-detail__cover) { margin-left: 20px; margin-right: 20px; }
+  .exam-detail__card > .exam-detail__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Màn hẹp: khung đúng tỉ lệ ảnh 16:9 nên ảnh lấp kín, không cần nền mờ */
+  .exam-detail__cover:has(.exam-detail__cover-bg) { height: auto; aspect-ratio: 16 / 9; }
 }
 
 /* Quan ly luyen tap (lam lai) */

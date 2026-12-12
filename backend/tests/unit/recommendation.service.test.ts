@@ -101,7 +101,7 @@ describe('recommendation.service (White-box Unit Tests)', () => {
 
       const recs = await getRecommendations(1, 'TOAN');
       for (const r of recs) {
-        expect(r.reasons).toContain('Mới làm ít câu, kết quả có thể chưa phản ánh đúng năng lực.');
+        expect(r.reasons).toContain('Mới làm 2 câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất 5 câu).');
       }
 
       const topic1 = recs.find((r: any) => r.topicId === 1);
@@ -111,6 +111,39 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       // Với n = 2 sai hết: smoothed = 2.5 / 7 = 35.71% -> REVIEW_THEORY
       expect(topic2.recommendationType).toBe('REVIEW_THEORY');
       expect(topic2.priorityScore).toBeGreaterThan(topic1.priorityScore);
+    });
+
+    it.each([1, 2, 3, 4])(
+      'làm %i câu (đúng hết hoặc sai hết): luôn có lời nhắc chưa đủ dữ liệu, mức nắm không bị đẩy về 0%% hay 100%%',
+      async (n: number) => {
+        topicModel.findAll.mockResolvedValue([
+          { id: 1, subject_code: 'TOAN', name: 'Đúng hết' },
+          { id: 2, subject_code: 'TOAN', name: 'Sai hết' },
+        ]);
+        recommendationModel.getAnswerHistory.mockResolvedValue([
+          ...Array.from({ length: n }, () => makeHistoryRow(1, 1, 'EASY', 1)),
+          ...Array.from({ length: n }, () => makeHistoryRow(2, 0, 'EASY', 1)),
+        ]);
+
+        const recs = await getRecommendations(1, 'TOAN');
+        expect(recs).toHaveLength(2);
+        for (const r of recs) {
+          expect(r.totalAnswered).toBe(n);
+          expect(r.reasons).toContain(`Mới làm ${n} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất 5 câu).`);
+          expect(r.mastery).toBeGreaterThan(0);
+          expect(r.mastery).toBeLessThan(100);
+          expect(r.recommendationType).not.toBe('CHALLENGE');
+        }
+      }
+    );
+
+    it('làm đủ 5 câu thì không còn lời nhắc chưa đủ dữ liệu', async () => {
+      topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Đủ dữ liệu' }]);
+      recommendationModel.getAnswerHistory.mockResolvedValue(
+        Array.from({ length: 5 }, () => makeHistoryRow(1, 1, 'EASY', 1))
+      );
+      const [r] = await getRecommendations(1, 'TOAN');
+      expect(r.reasons.some((x: string) => x.includes('chưa đủ dữ liệu'))).toBe(false);
     });
 
     it('phát hiện đủ các tín hiệu: bỏ quên >= 14 ngày, tụt phong độ <= -10%, tiến bộ >= +10%, yếu câu khó < 40%', async () => {
@@ -262,6 +295,21 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(days[13].topicId).toBeNull();
       expect(days[0].topicId).toBe(1);
       expect(days[7].topicId).toBe(2);
+    });
+
+    it('lộ trình rule-based (3-9 chủ đề, 3-30 ngày) luôn đủ số ngày và không xếp 1 chủ đề quá 2 ngày liên tiếp', () => {
+      const { findSameTopicStreak } = jest.requireActual('../../src/ai/llmPlanner');
+      for (let topics = 3; topics <= 9; topics += 1) {
+        const recs = Array.from({ length: topics }, (_, i) => ({
+          topicId: i + 1, topicName: `T${i + 1}`, suggestedQuestions: 20, suggestedDifficulty: 'EASY',
+        }));
+        for (let totalDays = 3; totalDays <= 30; totalDays += 1) {
+          const days = buildRuleBasedDays(recs, totalDays);
+          expect(days).toHaveLength(totalDays);
+          expect(days.map((d: any) => d.day)).toEqual(Array.from({ length: totalDays }, (_, i) => i + 1));
+          expect(findSameTopicStreak(days)).toBeNull();
+        }
+      }
     });
 
     it('lộ trình rule-based giới hạn số câu theo thời gian học mỗi ngày', () => {

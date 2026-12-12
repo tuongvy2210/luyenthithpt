@@ -216,7 +216,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     if (recent.length >= 5 && delta >= 10) reasons.push('Kết quả gần đây đang tiến bộ, hãy tiếp tục.');
     if (hardAcc !== null && hardAcc < 40) reasons.push(`Chỉ đúng ${Math.round(hardAcc)}% các câu khó.`);
     if (bkt.repeatedAnswers > 0) reasons.push(`Có ${bkt.repeatedAnswers} lần làm lại câu cũ, được tính nhẹ hơn vì có thể do nhớ đáp án.`);
-    if (fewData) reasons.push('Mới làm ít câu, kết quả có thể chưa phản ánh đúng năng lực.');
+    if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${MIN_EVIDENCE} câu).`);
 
     return {
       topicId: topic.id,
