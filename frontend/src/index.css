@@ -900,9 +900,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-result__actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
 .exam-review { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
-.exam-review__item { padding: 22px; border-left: 4px solid var(--border); }
-.exam-review__item.is-correct { border-left-color: var(--success); }
-.exam-review__item.is-wrong { border-left-color: var(--danger); }
+.exam-review__item { padding: 22px; }
 .exam-review__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 600; }
 .tag--success { background: var(--success-bg); color: var(--success); }
 .tag--danger { background: var(--danger-light); color: var(--danger); }
@@ -968,7 +966,6 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-result__parts span { color: var(--text-muted); font-size: 11px; line-height: 1.3; display: block; margin-top: 2px; }
 
 .exam-review__part-title { font-size: 17px; margin: 24px 0 12px; }
-.exam-review__item.is-partial { border-left-color: #f59e0b; }
 .exam-review__head-right { display: flex; align-items: center; gap: 8px; }
 .exam-review__points { font-size: 13px; color: var(--text-muted); font-weight: 600; }
 .tag--warning { background: #fff7ed; color: #c2410c; }
