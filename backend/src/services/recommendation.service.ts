@@ -313,7 +313,8 @@ export function resolvePhase(
   if (!examDate) return null;
   const left = daysUntilExam(examDate, today);
   if (!Number.isFinite(left) || left < 1) {
-    throw new ApiError(400, 'Ngày thi đã qua, hãy chọn lại ngày thi');
+    const reason = left === 0 ? 'Hôm nay là ngày thi' : 'Ngày thi đã qua';
+    throw new ApiError(400, `${reason}, hãy chọn ngày thi mới rồi bấm "Tạo lại lộ trình"`);
   }
   const start = startOfDay(today);
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + totalDays - 1);

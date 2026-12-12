@@ -529,6 +529,14 @@ describe('recommendation.service (White-box Unit Tests)', () => {
         .toThrow(expect.objectContaining({ statusCode: 400 }));
     });
 
+    it.each([
+      ['2026-12-07', 'Hôm nay là ngày thi'],
+      ['2026-12-06', 'Ngày thi đã qua'],
+    ])('chặng tiếp theo, ngày thi %s: thông báo "%s" và hướng dẫn chọn ngày thi mới', (examDate, reason) => {
+      expect(() => resolvePhase(3, examDate, prevRow({ examDate }), true, today))
+        .toThrow(`${reason}, hãy chọn ngày thi mới rồi bấm "Tạo lại lộ trình"`);
+    });
+
     it('generatePlan: ngày thi xa thì lưu chặng vào options và trả về phase', async () => {
       topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số' }]);
       recommendationModel.getAnswerHistory.mockResolvedValue([]);

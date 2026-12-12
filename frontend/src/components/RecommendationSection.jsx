@@ -57,6 +57,7 @@ export default function RecommendationSection({ subject }) {
   const [planChecked, setPlanChecked] = useState(false) // da tai xong lo trinh da luu (neu co)
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
+  const [planError, setPlanError] = useState(null) // { at: 'form' | 'next' | 'days', message }: hien loi ngay canh cho vua bam
 
   useEffect(() => {
     let cancelled = false
@@ -66,6 +67,7 @@ export default function RecommendationSection({ subject }) {
     setForm(EMPTY_FORM)
     setPlanChecked(false)
     setError('')
+    setPlanError(null)
     // Ban cu luu dau tick trong trinh duyet; nay da luu trong CSDL nen don di
     try { localStorage.removeItem(`plan-done:${subject}`) } catch { /* bo qua */ }
     analyticsApi.recommendations(subject)
@@ -86,14 +88,14 @@ export default function RecommendationSection({ subject }) {
   // nextPhase: tao chang tiep theo (may chu dung lai ngay thi cua chang truoc)
   const createPlan = async (refresh = false, nextPhase = false) => {
     setPlanLoading(true)
-    setError('')
+    setPlanError(null)
     try {
       const next = await analyticsApi.generatePlan(subject, toOptions(form, refresh, nextPhase))
       setPlan(next)
       setDone(next.doneDays || [])
       setForm(formFromPlan(next))
     } catch (err) {
-      setError(getErrorMessage(err))
+      setPlanError({ at: nextPhase ? 'next' : 'form', message: getErrorMessage(err) })
     } finally {
       setPlanLoading(false)
     }
@@ -109,18 +111,23 @@ export default function RecommendationSection({ subject }) {
   const phase = plan?.phase || null
   const hasNextPhase = Boolean(phase && !phase.isFinal)
   const phaseEnded = Boolean(phase && todayYmd() > phase.endDate)
-  const canNextPhase = hasNextPhase && (phaseEnded || (plan && done.length >= plan.days.length))
+  // Chang tiep theo dung lai ngay thi cua lo trinh da luu: da toi ngay thi thi khong con ngay nao de xep
+  const examLeftOfPlan = daysUntil(plan?.options?.examDate)
+  const examReached = examLeftOfPlan !== null && examLeftOfPlan < 1
+  const canNextPhase = hasNextPhase && !examReached && (phaseEnded || (plan && done.length >= plan.days.length))
+  const planErrorAt = (at) => planError?.at === at && <div className="alert alert--error plan-error" role="alert">{planError.message}</div>
 
   // Cap nhat ngay tren giao dien, luu vao CSDL; luu loi thi tra lai trang thai cu
   const toggleDay = async (day) => {
     const prev = done
     const next = done.includes(day) ? done.filter((d) => d !== day) : [...done, day].sort((a, b) => a - b)
     setDone(next)
+    setPlanError(null)
     try {
       await analyticsApi.savePlanProgress(plan.id, next)
     } catch (err) {
       setDone(prev)
-      setError(getErrorMessage(err))
+      setPlanError({ at: 'days', message: getErrorMessage(err) })
     }
   }
 
@@ -208,6 +215,7 @@ export default function RecommendationSection({ subject }) {
           <button type="submit" className="btn btn--primary" disabled={planLoading || !recs || !planChecked}>
             <Sparkles size={16} className="ico" /> {planLoading ? 'Đang tạo lộ trình...' : plan ? 'Tạo lại lộ trình' : 'Tạo lộ trình cho tôi'}
           </button>
+          {planErrorAt('form')}
         </form>
         {plan && (
           <>
@@ -231,6 +239,7 @@ export default function RecommendationSection({ subject }) {
               <div className="an-bar"><span style={{ width: `${(done.length / plan.days.length) * 100}%`, background: 'var(--success)' }} /></div>
               <span>{done.length}/{plan.days.length} ngày hoàn thành</span>
             </div>
+            {planErrorAt('days')}
             <ol className="plan-list">
               {plan.days.map((d) => {
                 const finished = done.includes(d.day)
@@ -259,9 +268,13 @@ export default function RecommendationSection({ subject }) {
               <div className="plan-next">
                 <button type="button" className="btn btn--ghost btn--sm" disabled={!canNextPhase || planLoading}
                   onClick={() => createPlan(true, true)}>
-                  <Sparkles size={14} className="ico" /> Tạo chặng tiếp theo
+                  <Sparkles size={14} className="ico" /> {planLoading ? 'Đang tạo lộ trình...' : 'Tạo chặng tiếp theo'}
                 </button>
-                {!canNextPhase && <span>Hoàn thành hết các ngày, hoặc sau ngày {formatYmd(phase.endDate)}, để tạo chặng tiếp theo.</span>}
+                {examReached && (
+                  <span>{examLeftOfPlan === 0 ? 'Hôm nay là ngày thi' : 'Ngày thi đã qua'}, hãy chọn ngày thi mới rồi bấm &quot;Tạo lại lộ trình&quot;.</span>
+                )}
+                {!canNextPhase && !examReached && <span>Hoàn thành hết các ngày, hoặc sau ngày {formatYmd(phase.endDate)}, để tạo chặng tiếp theo.</span>}
+                {planErrorAt('next')}
               </div>
             )}
             {plan.tips?.length > 0 && (
