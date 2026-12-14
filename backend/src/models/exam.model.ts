@@ -1,4 +1,5 @@
 import { pool } from '../config/db';
+import { defaultDurationMinutes } from '../constants/exam.constants';
 import { RowDataPacket } from 'mysql2';
 
 export interface ExamRow extends RowDataPacket {
@@ -236,7 +237,7 @@ export async function create(data: CreateExamParams): Promise<ExamSummary> {
       data.title.trim(),
       data.subjectCode.trim().toUpperCase(),
       data.examType || 'THPT',
-      data.durationMinutes ? Number(data.durationMinutes) : 90,
+      data.durationMinutes ? Number(data.durationMinutes) : defaultDurationMinutes(data.subjectCode, data.examType),
       data.description ? data.description.trim() : '',
       data.totalScore ? Number(data.totalScore) : 10.00,
       data.questionCount ? Number(data.questionCount) : 22,

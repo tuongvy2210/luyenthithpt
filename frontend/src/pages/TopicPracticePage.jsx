@@ -55,7 +55,7 @@ export default function TopicPracticePage() {
     setSubmitting(true)
     setError('')
     try {
-      const res = await analyticsApi.checkPractice({ topicId: Number(topicId), questionIds: session.questions.map((q) => q.id), answers })
+      const res = await analyticsApi.checkPractice({ topicId: Number(topicId), ticket: session.ticket, answers })
       setResult(res)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {

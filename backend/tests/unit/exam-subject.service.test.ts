@@ -188,5 +188,25 @@ describe('exam.service - CRUD Môn học, Đề thi & Import Câu hỏi (White-b
       });
       expect(res).toEqual({ imported: true, questionCount: 2 });
     });
+
+    it.each([
+      ['TOAN', 'THPT', 0.5],
+      ['LY', 'THPT', 0.25],
+      ['HOA', 'THPT', 0.25],
+      ['LY', 'DGNL_HCM', 0.5],
+    ])('điểm mặc định mỗi câu Phần III: môn %s, loại đề %s → %s điểm', async (subjectCode, examType, points) => {
+      examModel.findByIdAny.mockResolvedValue({ id: 1, subjectCode, examType });
+      questionModel.replaceExamQuestions.mockClear();
+      questionModel.replaceExamQuestions.mockResolvedValueOnce({ count: 1 });
+      await examService.importQuestions(1, { III: [{ content: 'Q', answer: '1' }] });
+      expect(questionModel.replaceExamQuestions.mock.calls[0][3]).toBe(points);
+    });
+
+    it('thời gian làm bài mặc định: Toán 90 phút, môn khác 50 phút, đề ĐGNL 90 phút', () => {
+      const { defaultDurationMinutes } = require('../../src/constants/exam.constants');
+      expect(defaultDurationMinutes('TOAN', 'THPT')).toBe(90);
+      expect(['ly', 'HOA', 'ANH'].map((c) => defaultDurationMinutes(c))).toEqual([50, 50, 50]);
+      expect(defaultDurationMinutes('LY', 'DGNL_HCM')).toBe(90);
+    });
   });
 });

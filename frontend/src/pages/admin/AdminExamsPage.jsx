@@ -8,6 +8,7 @@ import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import SortTh from '../../components/SortTh'
 import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
+import { defaultDurationMinutes } from '../../utils/examStandard'
 import { useDebounce } from '../../utils/useDebounce'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
@@ -381,10 +382,14 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
   )
 }
 
-const empty = { title: '', subjectCode: '', examType: 'THPT', durationMinutes: '90', description: '' }
+const empty = { title: '', subjectCode: '', examType: 'THPT', durationMinutes: '', description: '' }
 
 function ExamCreateModal({ subjects, onClose, onSaved }) {
-  const [form, setForm] = useState(() => ({ ...empty, subjectCode: subjects[0]?.code || '' }))
+  const [form, setForm] = useState(() => {
+    const subjectCode = subjects[0]?.code || ''
+    return { ...empty, subjectCode, durationMinutes: String(defaultDurationMinutes(subjectCode)) }
+  })
+  const [durationEdited, setDurationEdited] = useState(false) // admin da tu nhap thoi luong thi khong tu doi nua
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -400,8 +405,12 @@ function ExamCreateModal({ subjects, onClose, onSaved }) {
   }, [form.subjectCode])
 
   const onChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-    setErrors({ ...errors, [e.target.name]: undefined })
+    const { name, value } = e.target
+    const next = { ...form, [name]: value }
+    if (name === 'durationMinutes') setDurationEdited(true)
+    else if (!durationEdited) next.durationMinutes = String(defaultDurationMinutes(next.subjectCode, next.examType))
+    setForm(next)
+    setErrors({ ...errors, [name]: undefined })
   }
 
   const onSubmit = async (e) => {
