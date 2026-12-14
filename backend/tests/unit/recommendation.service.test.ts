@@ -137,6 +137,25 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       }
     );
 
+    it.each(['MCQ', 'TRUE_FALSE', 'SHORT_ANSWER'])(
+      'dạng câu %s: làm đúng hết hoặc sai hết 1–4 câu ở mọi độ khó, mức nắm vẫn không thành 0%% hay 100%%',
+      async (type: string) => {
+        topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số' }]);
+        for (const difficulty of ['EASY', 'MEDIUM', 'HARD'] as const) {
+          for (const ok of [0, 1] as const) {
+            for (let n = 1; n <= 4; n += 1) {
+              recommendationModel.getAnswerHistory.mockResolvedValue(
+                Array.from({ length: n }, (_, i) => ({ ...makeHistoryRow(1, ok, difficulty, 0), question_id: i + 1, type }))
+              );
+              const [r] = await getRecommendations(1, 'TOAN');
+              expect(r.mastery).toBeGreaterThan(0);
+              expect(r.mastery).toBeLessThanOrEqual(90);
+            }
+          }
+        }
+      }
+    );
+
     it('làm đủ 5 câu thì không còn lời nhắc chưa đủ dữ liệu', async () => {
       topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Đủ dữ liệu' }]);
       recommendationModel.getAnswerHistory.mockResolvedValue(
@@ -239,6 +258,19 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(r.mastery).toBeGreaterThanOrEqual(70);
       expect(r.recommendationType).toBe('PRACTICE');
       expect(r.reasons[0]).toContain('đúng 3/3 câu');
+    });
+
+    it('sai nhiều nhưng đúng vài câu cuối thì không bị coi là đã nắm vững', async () => {
+      topicModel.findAll.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số' }]);
+      const results = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1] as const; // đúng 3/10, cả 3 câu đúng nằm ở cuối
+      recommendationModel.getAnswerHistory.mockResolvedValue(
+        results.map((ok, i) => ({ ...makeHistoryRow(1, ok, 'MEDIUM', 1), question_id: i + 1, type: 'SHORT_ANSWER' }))
+      );
+
+      const [r] = await getRecommendations(1, 'TOAN');
+      expect(r.accuracy).toBe(30);
+      expect(r.mastery).toBeLessThan(70); // chỉ dùng BKT thì lên trên 90%
+      expect(r.recommendationType).not.toBe('CHALLENGE');
     });
 
     it('đánh dấu câu làm lại trong lý do khuyến nghị', async () => {

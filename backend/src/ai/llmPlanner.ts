@@ -62,7 +62,7 @@ export type PlanResult = { ok: true; plan: ValidatedPlan; cached: boolean } | { 
 export const SYSTEM_PROMPT = `Bạn là trợ lý lập kế hoạch ôn thi tốt nghiệp THPT cho học sinh Việt Nam.
 
 Bạn nhận dữ liệu JSON do hệ thống tính sẵn cho MỘT môn học:
-- "topics": các chủ đề, mỗi chủ đề có priorityScore (0-100, càng cao càng cần ôn sớm), mastery (khả năng đã nắm chủ đề theo mô hình BKT, %; null = chưa làm câu nào), accuracy (tỉ lệ đúng thô, %), totalAnswered, suggestedType, suggestedQuestions, suggestedDifficulty và reasons (lý do hệ thống đưa ra).
+- "topics": các chủ đề, mỗi chủ đề có priorityScore (0-100, càng cao càng cần ôn sớm), mastery (khả năng đã nắm chủ đề, trung bình của mô hình BKT và tỉ lệ đúng, %; null = chưa làm câu nào), accuracy (tỉ lệ đúng thô, %), totalAnswered, suggestedType, suggestedQuestions, suggestedDifficulty và reasons (lý do hệ thống đưa ra).
 - "constraints": totalDays (số ngày của lộ trình), minutesPerDay (nếu có), daysUntilExam (nếu có), targetScore (thang 10, nếu có), studentNote (mong muốn của học sinh, nếu có), phase (nếu có: number = chặng thứ mấy, estimatedTotal = ước tính tổng số chặng, isFinal = chặng này có kéo tới sát ngày thi không, daysAfterPlan = số ngày còn lại đến ngày thi sau khi hết lộ trình này).
 
 Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắc bắt buộc:

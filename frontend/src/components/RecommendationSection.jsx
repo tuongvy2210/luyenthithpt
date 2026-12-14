@@ -136,7 +136,7 @@ export default function RecommendationSection({ subject }) {
       <section className="an-section">
         <div className="an-section__head">
           <h2><Lightbulb size={20} className="ico" /> Khuyến nghị ôn tập cho bạn</h2>
-          <p>Xếp theo điểm ưu tiên: khả năng đã nắm chủ đề (mô hình BKT), thời gian chưa ôn, xu hướng gần đây và các câu khó.</p>
+          <p>Xếp theo điểm ưu tiên: khả năng đã nắm chủ đề (mô hình BKT kết hợp tỉ lệ đúng), thời gian chưa ôn, xu hướng gần đây và các câu khó.</p>
         </div>
         {error && <div className="alert alert--error">{error}</div>}
         {!recs ? (
@@ -152,7 +152,7 @@ export default function RecommendationSection({ subject }) {
                 </div>
                 <span className={`rec-type ${TYPE_CLASS[r.recommendationType]}`}>{r.recommendationLabel}</span>
                 {r.mastery !== null && r.mastery !== undefined && (
-                  <div className="rec-card__mastery" title="Khả năng đã nắm chủ đề, ước lượng bằng mô hình BKT">
+                  <div className="rec-card__mastery" title="Khả năng đã nắm chủ đề, trung bình của mô hình BKT và tỉ lệ đúng">
                     <span>Đã nắm chủ đề</span>
                     <div className="an-bar"><span style={{ width: `${r.mastery}%`, background: 'var(--primary)' }} /></div>
                     <strong>{r.mastery}%</strong>

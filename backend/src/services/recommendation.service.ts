@@ -16,7 +16,7 @@ export interface Recommendation {
   recommendationType: RecommendationType;
   recommendationLabel: string;
   accuracy: number | null; // tỉ lệ đúng thô (%), null nếu chưa làm câu nào
-  mastery: number | null; // xác suất đã nắm chủ đề theo BKT (%), null nếu chưa làm câu nào
+  mastery: number | null; // mức nắm chủ đề (%): trung bình của BKT và tỉ lệ đúng thô, null nếu chưa làm câu nào
   totalAnswered: number;
   suggestedQuestions: number;
   suggestedDifficulty: Difficulty;
@@ -88,6 +88,7 @@ const W = { weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 };
 const RECENT_WINDOW = 10; // số câu gần nhất dùng để đo xu hướng
 const MIN_EVIDENCE = 5; // dưới ngần này câu thì chưa đủ dữ liệu để kết luận
 const STALE_DAYS = 14; // quá ngần này ngày chưa ôn thì tính là "đã lâu"
+const FEW_DATA_MAX_MASTERY = 90; // chưa đủ dữ liệu thì mức nắm (%) không vượt quá mức này, dù làm đúng hết
 const EXPLORE_SCORE = 45; // điểm ưu tiên cho chủ đề chưa từng làm
 const MINUTES_PER_QUESTION = 2; // ước lượng thời gian làm 1 câu khi quy đổi phút/ngày ra số câu
 
@@ -177,9 +178,12 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     }
 
     const rawAccuracy = pct(s.correct, s.total);
-    // Mức thành thạo = xác suất đã nắm chủ đề theo BKT (đã tính đoán mò, độ khó, câu làm lại, đường quên)
+    // Mức nắm chủ đề = trung bình của xác suất đã nắm theo BKT (đã tính đoán mò, độ khó, câu làm lại, đường quên)
+    // và tỉ lệ đúng trên toàn bộ câu đã làm. Chỉ dùng BKT thì vài câu đúng cuối cùng đủ đẩy mức nắm lên trên 90%
+    // dù trước đó sai nhiều (đo bằng npm run test:recommendation).
     const bkt = traceTopic(s.observations, now);
-    const mastery = bkt.pKnown * 100;
+    const fewData = s.total < MIN_EVIDENCE;
+    const mastery = Math.min((bkt.pKnown * 100 + rawAccuracy) / 2, fewData ? FEW_DATA_MAX_MASTERY : 100);
 
     const weakness = 100 - mastery;
     const daysSince = s.lastAt ? (now.getTime() - new Date(s.lastAt).getTime()) / 86_400_000 : STALE_DAYS;
@@ -197,7 +201,6 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
       clamp(W.weakness * weakness + W.recency * recency + W.trend * trend + W.hardGap * hardGap)
     );
 
-    const fewData = s.total < MIN_EVIDENCE;
     let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < 70 ? 'PRACTICE' : 'CHALLENGE';
     // Chưa đủ dữ liệu thì chưa giao thử thách nâng cao, tránh kết luận vội từ vài câu làm đúng
     if (fewData && type === 'CHALLENGE') type = 'PRACTICE';
@@ -209,7 +212,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     const accNote = `(đúng ${s.correct}/${s.total} câu, ${shownAcc}%)`;
     if (mastery < 50) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, thấp hơn ngưỡng 50%.`);
     else if (mastery < 70) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt 70%.`);
-    else if (bkt.mastered) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã đạt mức nắm vững — nên thử câu khó để duy trì.`);
+    else if (mastery >= MASTERED_THRESHOLD * 100) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã đạt mức nắm vững — nên thử câu khó để duy trì.`);
     else reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã khá tốt — nên thử câu khó để duy trì.`);
     if (daysSince >= STALE_DAYS) reasons.push(`Đã ${Math.floor(daysSince)} ngày chưa ôn chủ đề này.`);
     if (recent.length >= 5 && delta <= -10) reasons.push('Kết quả các câu gần đây đang giảm so với trung bình.');

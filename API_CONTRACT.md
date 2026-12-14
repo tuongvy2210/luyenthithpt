@@ -727,7 +727,7 @@ Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp x�
 ```
 
 - `recommendationType`: `REVIEW_THEORY` (<50%), `PRACTICE` (50–70%), `CHALLENGE` (≥70%), `EXPLORE` (chưa làm câu nào, `accuracy: null`).
-- `mastery` (%): khả năng đã nắm chủ đề theo **BKT** (Bayesian Knowledge Tracing, `backend/src/ai/bkt.ts`), `null` nếu chưa làm câu nào. Tham số cố định: ban đầu 30%, học thêm 15%/lần, đoán mò theo dạng câu (trắc nghiệm 25%, Đúng/Sai 10%, trả lời ngắn 5%) và chỉnh theo độ khó, sơ suất 5/10/20% theo Dễ/TB/Khó; câu làm lại tính 1/2; quên dần về mức ban đầu với chu kỳ bán rã 30 ngày. `accuracy` vẫn là tỉ lệ đúng thô.
+- `mastery` (%): khả năng đã nắm chủ đề = trung bình của **BKT** (Bayesian Knowledge Tracing, `backend/src/ai/bkt.ts`) và tỉ lệ đúng thô, `null` nếu chưa làm câu nào; dưới 5 câu thì tối đa 90. Tham số BKT cố định: ban đầu 30%, học thêm 15%/lần, đoán mò theo dạng câu (trắc nghiệm 25%, Đúng/Sai 10%, trả lời ngắn 5%) và chỉnh theo độ khó, sơ suất 5/10/20% theo Dễ/TB/Khó; câu làm lại tính 1/2; quên dần về mức ban đầu với chu kỳ bán rã 30 ngày. `accuracy` vẫn là tỉ lệ đúng thô.
 - `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. `recommendationType` theo mastery: < 50 ôn nền, 50–70 luyện tập, ≥ 70 thử thách (dưới 5 câu thì tối đa là luyện tập). Chủ đề chưa làm có điểm cố định 45.
 
 ## `POST /api/learning/generate-plan`
