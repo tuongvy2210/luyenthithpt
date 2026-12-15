@@ -175,7 +175,7 @@ export default function AdminUsersPage() {
           meta={data ? `${data.pagination.total} người dùng` : null}
         />
         <div className="table-responsive">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
                 <SortTh label="Người dùng" sortKey="fullName" sort={sort} onSort={toggle} />
@@ -196,7 +196,7 @@ export default function AdminUsersPage() {
                   const isSelf = u.id === currentUser?.id
                   return (
                     <tr key={u.id}>
-                      <td>
+                      <td className="table__title-cell">
                         <div className="table-user-cell">
                           <Avatar user={u} size={38} />
                           <div className="table-user-cell__text">
@@ -205,10 +205,10 @@ export default function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td>{u.phone || '—'}</td>
-                      <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
-                      <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
-                      <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                      <td data-label="SĐT">{u.phone || '—'}</td>
+                      <td data-label="Vai trò"><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                      <td data-label="Trạng thái"><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
+                      <td data-label="Ngày tham gia">{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
                       <td className="table__actions">
                         <button className="icon-btn" title="Sửa thông tin" aria-label="Sửa thông tin"
                           onClick={() => setEditingUser(u)}>

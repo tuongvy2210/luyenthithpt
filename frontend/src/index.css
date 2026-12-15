@@ -1325,8 +1325,17 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .table-responsive > .table {
   min-width: 660px;
 }
-.table-responsive > .table.table--fixed {
-  min-width: 820px;
+.table-responsive > .table.table--exams { min-width: 900px; }
+.table td.table__wrap-cell { white-space: normal; min-width: 130px; }
+/* Bang rong hon khung thi cuon ngang, nhung cot thao tac luon ghim ben phai de khong bi khuat */
+.table--cards .table__actions { position: sticky; right: 0; background: #fff; }
+.table--cards th.table__actions { background: #f9fafb; }
+.table--cards tbody tr:hover .table__actions { background: #f9fafb; }
+@media (min-width: 641px) {
+  .table--exams td.table__title-cell { min-width: 220px; }
+}
+@media (min-width: 641px) and (max-width: 1280px) {
+  .table--cards .table__actions { box-shadow: inset 1px 0 0 #e5e7eb; }
 }
 
 .table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
@@ -1482,6 +1491,21 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
     padding: 10px 12px;
     font-size: 13px;
   }
+
+  /* Dien thoai: moi dong cua bang quan tri thanh mot the, moi o ghi ten cot ben trai (data-label) */
+  .table-responsive > .table.table--cards { display: block; min-width: 0; }
+  .table--cards thead { display: none; }
+  .table--cards tbody { display: block; }
+  .table--cards tbody tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--admin-border); }
+  .table--cards tbody tr:last-child { border-bottom: none; }
+  .table--cards tbody td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: none; text-align: right; }
+  .table--cards tbody td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--text-muted); font-weight: 500; text-align: left; }
+  .table--cards tbody td.table__title-cell { text-align: left; justify-content: flex-start; font-size: 14px; }
+  .table--cards tbody td.table__actions { position: static; justify-content: flex-end; gap: 6px; padding-top: 10px; }
+  .table--cards tbody td.table__actions > * + * { margin-left: 0; }
+  .table--cards tbody td.table__empty { justify-content: center; text-align: center; padding: 28px 0; }
+  .table--cards .table-user-cell { min-width: 0; }
+  .table--cards .table-user-cell__text span { overflow-wrap: anywhere; }
 
   .admin-page__head > .btn,
   .admin-page__head .admin-page__actions {
@@ -2681,6 +2705,8 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 }
 .qimg-item__header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
@@ -4054,6 +4080,8 @@ div.math-rendered {
 @media (max-width: 640px) {
   .dash-kpi-grid { grid-template-columns: 1fr; }
   .dash-split { grid-template-columns: 1fr; }
+  /* Chia % tren man hinh hep lam cac cot de len nhau: giu be rong toi thieu va cuon ngang */
+  .table-responsive > .table.table--fit { min-width: 560px; }
   .dash-chart-area { min-height: 200px; }
 }
 

@@ -181,16 +181,7 @@ export default function AdminExamsPage() {
           meta={data ? `${data.totalItems} đề thi` : null}
         />
         <div className="table-responsive">
-          <table className="table table--fixed">
-            <colgroup>
-              <col style={{ width: '31%' }} />
-              <col style={{ width: '11%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '18%' }} />
-            </colgroup>
+          <table className="table table--cards table--exams">
             <thead>
               <tr>
                 <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
@@ -215,11 +206,11 @@ export default function AdminExamsPage() {
                         {e.title}
                       </Link>
                     </td>
-                    <td><span className="tag tag--primary">{e.subjectName}</span></td>
-                    <td>{EXAM_TYPE_LABELS[e.examType]}</td>
-                    <td>{e.durationMinutes} phút</td>
-                    <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
-                    <td>
+                    <td data-label="Môn"><span className="tag tag--primary">{e.subjectName}</span></td>
+                    <td data-label="Loại đề" className="table__wrap-cell">{EXAM_TYPE_LABELS[e.examType]}</td>
+                    <td data-label="Thời lượng">{e.durationMinutes} phút</td>
+                    <td data-label="Lượt làm">{e.attemptCount.toLocaleString('vi-VN')}</td>
+                    <td data-label="Trạng thái">
                       <span className={`tag ${e.isPublished ? 'tag--success' : 'tag--muted'}`}>
                         {e.isPublished ? 'Công khai' : 'Đang ẩn'}
                       </span>
