@@ -5,6 +5,7 @@ import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
 import SubjectIcon from '../components/SubjectIcon'
 import RecommendationSection from '../components/RecommendationSection'
+import TopicPracticeList from '../components/TopicPracticeList'
 import ProgressSection from '../components/ProgressSection'
 import { ChartColumn, TriangleAlert, CircleCheck, Target, ArrowRight, Library, Zap } from 'lucide-react'
 
@@ -82,11 +83,14 @@ export default function LearningAnalyticsPage() {
           {Array.from({ length: 3 }, (_, i) => <div key={i} className="practice-row practice-row--skeleton" />)}
         </div>
       ) : data && data.topicMastery.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state__icon"><ChartColumn size={40} /></div>
-          <p>Chưa có dữ liệu để phân tích môn {currentName || 'này'} — làm vài đề thi thuộc môn này trước đã nhé.</p>
-          <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary">Đến kho đề thi</Link>
-        </div>
+        <>
+          <div className="empty-state">
+            <div className="empty-state__icon"><ChartColumn size={40} /></div>
+            <p>Chưa có dữ liệu để phân tích môn {currentName || 'này'} — nên làm một đề thi trước để biết mình yếu phần nào.</p>
+            <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary">Đến kho đề thi</Link>
+          </div>
+          <TopicPracticeList key={selectedSubject} subject={selectedSubject} />
+        </>
       ) : data && (
         <>
           <div className="an-summary">

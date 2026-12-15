@@ -127,7 +127,8 @@ async function assertSubject(rawSubjectCode: string): Promise<string> {
 export async function getRecommendations(userId: number, rawSubjectCode: string): Promise<Recommendation[]> {
   const subjectCode = await assertSubject(rawSubjectCode);
   const [topics, history] = await Promise.all([
-    topicModel.findAll(subjectCode),
+    // Chỉ gợi ý chủ đề có câu hỏi: chủ đề trống mà lọt vào khuyến nghị hay lộ trình thì bấm luyện sẽ báo lỗi
+    topicModel.findAllWithQuestions(subjectCode),
     recommendationModel.getAnswerHistory(userId, subjectCode),
   ]);
 
@@ -384,7 +385,7 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
   const subjectCode = rawSubjectCode?.trim().toUpperCase();
   const recs = await getRecommendations(userId, subjectCode);
   if (recs.length === 0) {
-    throw new ApiError(400, 'Môn học này chưa có chủ đề nào để lập lộ trình');
+    throw new ApiError(400, 'Môn học này chưa có chủ đề nào có câu hỏi để lập lộ trình');
   }
 
   // Chặng tiếp theo dùng lại ngày thi của chặng trước; chỉ đọc lộ trình cũ khi cần tính chặng

@@ -712,7 +712,7 @@ Cần đăng nhập. Tính từ lịch sử trả lời thật của người d�
 
 ## `GET /api/learning/recommendations?subject=TOAN`
 
-Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp xếp `priorityScore` giảm dần:
+Trả về mảng khuyến nghị cho **mọi chủ đề có ít nhất một câu hỏi của môn** (bỏ qua chủ đề trống vì không luyện được), sắp xếp `priorityScore` giảm dần:
 
 ```json
 {

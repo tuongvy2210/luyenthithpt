@@ -44,6 +44,17 @@ export async function findAll(subjectCode?: string, sortBy?: string, sortOrder?:
   return rows.map(toTopic);
 }
 
+/** Các chủ đề của một môn có ít nhất một câu hỏi (chủ đề trống thì không thể luyện tập) */
+export async function findAllWithQuestions(subjectCode: string): Promise<Topic[]> {
+  const [rows] = await pool.query<TopicRow[]>(
+    `SELECT t.id, t.subject_code, t.name, t.created_at FROM topics t
+     WHERE t.subject_code = ? AND EXISTS (SELECT 1 FROM questions q WHERE q.topic_id = t.id)
+     ORDER BY t.name ASC, t.id ASC`,
+    [subjectCode.trim().toUpperCase()]
+  );
+  return rows.map(toTopic);
+}
+
 export interface TopicListOptions {
   page?: number;
   limit?: number;

@@ -10,7 +10,7 @@ import path from 'path';
 import { buildProfiles, Profile, SITUATION_LABEL, TOPICS } from './profiles';
 
 jest.mock('../../src/models/subject.model', () => ({ findByCode: jest.fn() }));
-jest.mock('../../src/models/topic.model', () => ({ findAll: jest.fn() }));
+jest.mock('../../src/models/topic.model', () => ({ findAllWithQuestions: jest.fn() }));
 jest.mock('../../src/models/recommendation.model', () => ({ getAnswerHistory: jest.fn() }));
 jest.mock('../../src/models/studyPlan.model', () => ({ create: jest.fn(), findLatest: jest.fn() }));
 jest.mock('../../src/ai/llmPlanner', () => ({ isEnabled: () => false, planWithLlm: jest.fn() }));
@@ -122,7 +122,7 @@ describe('Metric 3.1: gợi ý ôn tập trên 15 hồ sơ giả lập', () => {
 
   beforeEach(async () => {
     subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
-    topicModel.findAll.mockResolvedValue(TOPICS);
+    topicModel.findAllWithQuestions.mockResolvedValue(TOPICS);
     studyPlanModel.create.mockResolvedValue(1);
     official ??= await rankAll(buildProfiles(MAIN_SEED, NOW));
   });
