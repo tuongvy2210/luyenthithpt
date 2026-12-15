@@ -814,6 +814,8 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 /* ===== Lam bai thi ===== */
 .exam-taking { display: flex; flex-direction: column; min-height: 100vh; background: var(--bg); }
 .exam-taking__error { padding-top: 48px; }
+.exam-taking__submit-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 40px); max-width: 1060px; margin: 16px auto 0; }
+.exam-taking__submit-error > span { flex: 1 1 260px; }
 
 .exam-taking__header {
   display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: #fff;
