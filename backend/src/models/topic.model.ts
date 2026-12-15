@@ -1,5 +1,7 @@
 import { pool } from '../config/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
+import { QuestionRow } from './question.model';
+import { questionFingerprint } from '../utils/distinctQuestions.util';
 
 export interface TopicRow extends RowDataPacket {
   id: number;
@@ -44,15 +46,26 @@ export async function findAll(subjectCode?: string, sortBy?: string, sortOrder?:
   return rows.map(toTopic);
 }
 
-/** Các chủ đề của một môn có ít nhất một câu hỏi (chủ đề trống thì không thể luyện tập) */
-export async function findAllWithQuestions(subjectCode: string): Promise<Topic[]> {
-  const [rows] = await pool.query<TopicRow[]>(
-    `SELECT t.id, t.subject_code, t.name, t.created_at FROM topics t
-     WHERE t.subject_code = ? AND EXISTS (SELECT 1 FROM questions q WHERE q.topic_id = t.id)
+export interface PracticableTopic extends Topic {
+  availableQuestions: number; // số câu có nội dung khác nhau, đúng bằng số câu tối đa một lượt luyện lấy được
+}
+
+/** Các chủ đề của một môn có ít nhất một câu hỏi (chủ đề trống thì không thể luyện tập), kèm số câu khác nhau */
+export async function findAllWithQuestions(subjectCode: string): Promise<PracticableTopic[]> {
+  const [rows] = await pool.query<(TopicRow & QuestionRow)[]>(
+    `SELECT t.id, t.subject_code, t.name, q.type, q.content, q.options_json, q.statements_json, q.correct_answer_json
+     FROM topics t JOIN questions q ON q.topic_id = t.id
+     WHERE t.subject_code = ?
      ORDER BY t.name ASC, t.id ASC`,
     [subjectCode.trim().toUpperCase()]
   );
-  return rows.map(toTopic);
+  const topics = new Map<number, { topic: Topic; contents: Set<string> }>();
+  for (const row of rows) {
+    const entry = topics.get(row.id) ?? { topic: toTopic(row), contents: new Set<string>() };
+    entry.contents.add(questionFingerprint(row));
+    topics.set(row.id, entry);
+  }
+  return [...topics.values()].map(({ topic, contents }) => ({ ...topic, availableQuestions: contents.size }));
 }
 
 export interface TopicListOptions {

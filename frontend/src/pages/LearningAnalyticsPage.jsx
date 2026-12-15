@@ -150,9 +150,9 @@ export default function LearningAnalyticsPage() {
             <div className="an-section__head">
               <h2><Library size={20} className="ico" /> Thành thạo theo chủ đề</h2>
               <div className="an-legend">
-                <span><i style={{ background: LEVEL_COLOR.WEAK }} />Yếu</span>
-                <span><i style={{ background: LEVEL_COLOR.DEVELOPING }} />Đang phát triển</span>
-                <span><i style={{ background: LEVEL_COLOR.STRONG }} />Thành thạo</span>
+                <span><i style={{ background: LEVEL_COLOR.WEAK }} />Ưu tiên cao</span>
+                <span><i style={{ background: LEVEL_COLOR.DEVELOPING }} />Cần củng cố</span>
+                <span><i style={{ background: LEVEL_COLOR.STRONG }} />Duy trì</span>
               </div>
             </div>
             <div className="an-topic-grid">

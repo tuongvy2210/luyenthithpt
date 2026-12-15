@@ -47,7 +47,7 @@ export const TOPICS = [
   'Hình học không gian',
   'Toạ độ trong không gian Oxyz',
   'Tổ hợp, Xác suất và Thống kê',
-].map((name, i) => ({ id: i + 1, subject_code: 'TOAN', name }));
+].map((name, i) => ({ id: i + 1, subject_code: 'TOAN', name, availableQuestions: 50 }));
 
 const DAY_MS = 86_400_000;
 const SEVERITIES = ['nhẹ', 'vừa', 'nặng'];

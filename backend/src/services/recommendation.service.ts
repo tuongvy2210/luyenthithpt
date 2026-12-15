@@ -18,7 +18,8 @@ export interface Recommendation {
   accuracy: number | null; // tỉ lệ đúng thô (%), null nếu chưa làm câu nào
   mastery: number | null; // mức nắm chủ đề (%): trung bình của BKT và tỉ lệ đúng thô, null nếu chưa làm câu nào
   totalAnswered: number;
-  suggestedQuestions: number;
+  suggestedQuestions: number; // không vượt quá availableQuestions
+  availableQuestions: number; // số câu khác nhau hiện có của chủ đề
   suggestedDifficulty: Difficulty;
   reasons: string[];
 }
@@ -172,7 +173,8 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
         accuracy: null,
         mastery: null,
         totalAnswered: 0,
-        suggestedQuestions: cfg.questions,
+        suggestedQuestions: Math.min(cfg.questions, topic.availableQuestions),
+        availableQuestions: topic.availableQuestions,
         suggestedDifficulty: cfg.difficulty,
         reasons: ['Bạn chưa làm câu hỏi nào thuộc chủ đề này.'],
       };
@@ -231,7 +233,8 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
       accuracy: shownAcc,
       mastery: shownMastery,
       totalAnswered: s.total,
-      suggestedQuestions: cfg.questions,
+      suggestedQuestions: Math.min(cfg.questions, topic.availableQuestions),
+      availableQuestions: topic.availableQuestions,
       suggestedDifficulty: cfg.difficulty,
       reasons,
     };
@@ -341,7 +344,8 @@ export function resolvePhase(
 export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number): StudyDay[] {
   const topK = Math.min(recs.length, 3);
   const cap = minutesPerDay ? Math.max(5, Math.floor(minutesPerDay / MINUTES_PER_QUESTION)) : Infinity;
-  const n = (count: number) => Math.min(count, cap);
+  // Không giao quá thời gian mỗi ngày và quá số câu khác nhau chủ đề đang có
+  const n = (r: Recommendation, count: number) => Math.min(count, cap, r.availableQuestions);
 
   const days: StudyDay[] = [];
   for (let d = 1; d <= totalDays; d += 1) {
@@ -354,17 +358,17 @@ export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, mi
       continue;
     }
     const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => ({
-      day: d, topicId: r.topicId, topicName: r.topicName, activity, questionCount: n(questionCount), difficulty, reason: null,
+      day: d, topicId: r.topicId, topicName: r.topicName, activity, questionCount: n(r, questionCount), difficulty, reason: null,
     });
     switch (slot) {
-      case 0: days.push(item(top, `Ôn kiến thức + ${n(top.suggestedQuestions)} câu cơ bản`, top.suggestedQuestions, 'EASY')); break;
-      case 1: days.push(item(top, `${n(20)} câu trung bình + phân tích lỗi sai`, 20, 'MEDIUM')); break;
-      case 2: days.push(item(pick(1), `${n(pick(1).suggestedQuestions)} câu luyện tập`, pick(1).suggestedQuestions, pick(1).suggestedDifficulty)); break;
-      case 3: days.push(item(top, `Quiz ${n(10)} câu đánh giá lại`, 10, 'MEDIUM')); break;
+      case 0: days.push(item(top, `Ôn kiến thức + ${n(top, top.suggestedQuestions)} câu cơ bản`, top.suggestedQuestions, 'EASY')); break;
+      case 1: days.push(item(top, `${n(top, 20)} câu trung bình + phân tích lỗi sai`, 20, 'MEDIUM')); break;
+      case 2: days.push(item(pick(1), `${n(pick(1), pick(1).suggestedQuestions)} câu luyện tập`, pick(1).suggestedQuestions, pick(1).suggestedDifficulty)); break;
+      case 3: days.push(item(top, `Quiz ${n(top, 10)} câu đánh giá lại`, 10, 'MEDIUM')); break;
       case 4: {
         const r = pick(2);
         const q = Math.min(15, r.suggestedQuestions);
-        days.push(item(r, `Ôn + ${n(q)} câu`, q, r.suggestedDifficulty));
+        days.push(item(r, `Ôn + ${n(r, q)} câu`, q, r.suggestedDifficulty));
         break;
       }
       default: days.push(item(top, 'Bài luyện thích ứng chủ đề yếu nhất', 15, 'HARD'));
