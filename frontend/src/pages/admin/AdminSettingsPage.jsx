@@ -27,12 +27,12 @@ const COLOR_PRESETS = [
 ]
 
 const INITIAL_SETTINGS = {
-  siteName: 'ÔnThi THPT',
+  siteName: 'Ôn Thi THPT',
   siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới',
   supportEmail: 'hotro@onthithpt.edu.vn',
   supportPhone: '1900 636 899',
   address: 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh',
-  copyrightText: '© 2026 ÔnThi THPT. Bảo lưu mọi quyền.',
+  copyrightText: '© 2026 Ôn Thi THPT. Bảo lưu mọi quyền.',
   logoUrl: '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png',
   primaryColor: '#1d4ed8',
   timezone: 'Asia/Ho_Chi_Minh',
@@ -60,7 +60,7 @@ const INITIAL_SETTINGS = {
   allowRegistration: true,
   requireEmailOtp: true,
   allowGoogleLogin: true,
-  googleClientId: '684920194821-bestthpt2026oauth.apps.googleusercontent.com',
+  googleClientId: '684920194821-onthithpt2026oauth.apps.googleusercontent.com',
   minPasswordLength: 8,
   otpExpireMinutes: 10,
   jwtSessionDays: 7,
@@ -70,9 +70,9 @@ const INITIAL_SETTINGS = {
   smtpHost: 'smtp.gmail.com',
   smtpPort: 587,
   smtpEncryption: 'STARTTLS',
-  smtpUsername: 'noreply@bestthpt.edu.vn',
+  smtpUsername: 'noreply@onthithpt.edu.vn',
   smtpPassword: 'app-password-xxxx-yyyy-zzzz',
-  smtpFromName: 'BEST THPT - Hệ thống luyện thi',
+  smtpFromName: 'Ôn Thi THPT - Hệ thống luyện thi',
   notifyOtpEmail: true,
   notifyWelcomeEmail: true,
   notifyWeeklyReport: false,
@@ -86,11 +86,11 @@ const INITIAL_SETTINGS = {
 }
 
 const INITIAL_BACKUPS = [
-  { id: 'BK-20261105-01', fileName: 'bestthpt_db_2026-11-05_0300.sql.gz', type: 'AUTO', size: '42.8 MB', createdAt: '2026-11-05T03:00:00' },
-  { id: 'BK-20261104-02', fileName: 'bestthpt_db_2026-11-04_1830_manual.sql.gz', type: 'MANUAL', size: '42.5 MB', createdAt: '2026-11-04T18:30:00' },
-  { id: 'BK-20261104-01', fileName: 'bestthpt_db_2026-11-04_0300.sql.gz', type: 'AUTO', size: '41.9 MB', createdAt: '2026-11-04T03:00:00' },
-  { id: 'BK-20261103-01', fileName: 'bestthpt_db_2026-11-03_0300.sql.gz', type: 'AUTO', size: '41.2 MB', createdAt: '2026-11-03T03:00:00' },
-  { id: 'BK-20261101-01', fileName: 'bestthpt_db_2026-11-01_before_import.sql.gz', type: 'MANUAL', size: '39.6 MB', createdAt: '2026-11-01T14:15:00' },
+  { id: 'BK-20261105-01', fileName: 'onthithpt_db_2026-11-05_0300.sql.gz', type: 'AUTO', size: '42.8 MB', createdAt: '2026-11-05T03:00:00' },
+  { id: 'BK-20261104-02', fileName: 'onthithpt_db_2026-11-04_1830_manual.sql.gz', type: 'MANUAL', size: '42.5 MB', createdAt: '2026-11-04T18:30:00' },
+  { id: 'BK-20261104-01', fileName: 'onthithpt_db_2026-11-04_0300.sql.gz', type: 'AUTO', size: '41.9 MB', createdAt: '2026-11-04T03:00:00' },
+  { id: 'BK-20261103-01', fileName: 'onthithpt_db_2026-11-03_0300.sql.gz', type: 'AUTO', size: '41.2 MB', createdAt: '2026-11-03T03:00:00' },
+  { id: 'BK-20261101-01', fileName: 'onthithpt_db_2026-11-01_before_import.sql.gz', type: 'MANUAL', size: '39.6 MB', createdAt: '2026-11-01T14:15:00' },
 ]
 
 const BACKUP_TYPE_OPTIONS = [
@@ -99,11 +99,23 @@ const BACKUP_TYPE_OPTIONS = [
   { value: 'MANUAL', label: 'Thủ công' },
 ]
 
+// Muc nao trong tung the da co tac dung that. Khi noi them chuc nang vao may chu thi sua lai ghi chu o day.
+const TAB_NOTES = {
+  general: 'Đang có tác dụng: tên hệ thống, khẩu hiệu, bản quyền, logo và thanh thông báo. Múi giờ, email hỗ trợ, hotline, địa chỉ và màu chủ đạo được lưu lại nhưng web chưa dùng tới.',
+  exam: 'Các mục trong thẻ này được lưu lại nhưng chưa có tác dụng: việc chấm điểm và làm bài vẫn theo quy tắc cố định của hệ thống.',
+  security: 'Các mục trong thẻ này được lưu lại nhưng chưa có tác dụng: đăng ký, mật khẩu, OTP và phiên đăng nhập vẫn theo cấu hình trên máy chủ.',
+  email: 'Các mục trong thẻ này được lưu lại nhưng chưa có tác dụng: email vẫn gửi theo cấu hình trên máy chủ. Nút "Gửi thử" chỉ là mô phỏng, không gửi email thật.',
+  maintenance: 'Trạng thái máy chủ và lịch sử sao lưu là số liệu mẫu, chưa có bản sao lưu thật nào được tạo từ trang này. Chế độ bảo trì và sao lưu tự động cũng chưa có tác dụng.',
+}
+
 /* ---------- Thành phần dùng chung (khai báo ngoài để input không mất focus) ---------- */
 
 function Tip({ text }) {
+  const [openLeft, setOpenLeft] = useState(false)
+  // Khung chu thich rong toi da 260px: khong du cho ben phai thi mo sang trai
+  const place = (e) => setOpenLeft(e.currentTarget.getBoundingClientRect().left + 270 > document.documentElement.clientWidth)
   return (
-    <button type="button" className="st-tip" data-tip={text} aria-label={text} onClick={(e) => e.preventDefault()}>
+    <button type="button" className={`st-tip ${openLeft ? 'is-end' : ''}`} data-tip={text} aria-label={text} onMouseEnter={place} onFocus={place} onClick={(e) => e.preventDefault()}>
       <Info size={14} />
     </button>
   )
@@ -262,7 +274,7 @@ export default function AdminSettingsPage() {
     setTestingEmail(true)
     setTimeout(() => {
       setTestingEmail(false)
-      showToast(`Đã gửi email kiểm tra qua ${form.smtpHost}:${form.smtpPort}.`)
+      showToast('Chỉ là mô phỏng: chưa có email nào được gửi.', 'info')
     }, 600)
   }
 
@@ -287,21 +299,21 @@ export default function AdminSettingsPage() {
       const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`
       const item = {
         id: `BK-${now.getTime().toString().slice(-6)}`,
-        fileName: `bestthpt_db_${stamp}_manual.sql.gz`,
+        fileName: `onthithpt_db_${stamp}_manual.sql.gz`,
         type: 'MANUAL',
         size: '43.1 MB',
         createdAt: now.toISOString(),
       }
       setBackups((prev) => [item, ...prev])
       setCreatingBackup(false)
-      showToast(`Đã tạo bản sao lưu ${item.fileName}`)
+      showToast('Chỉ là mô phỏng: chưa có bản sao lưu thật nào được tạo.', 'info')
     }, 550)
   }
 
   const handleDeleteBackup = (b) => {
     if (!window.confirm(`Xoá bản sao lưu "${b.fileName}"?`)) return
     setBackups((prev) => prev.filter((x) => x.id !== b.id))
-    showToast('Đã xoá bản sao lưu.')
+    showToast('Đã xoá dòng mẫu khỏi danh sách (mô phỏng).', 'info')
   }
 
   const filteredBackups = useMemo(() => {
@@ -350,8 +362,8 @@ export default function AdminSettingsPage() {
         <div className="st-titlebar">
           <h1 className="page-title">Cài đặt hệ thống</h1>
           <span className="tag tag--muted st-sample">
-            Dữ liệu mẫu
-            <Tip text="Chế độ xem trước: thay đổi chỉ lưu tạm trên trang này, chưa gửi về máy chủ." />
+            Chưa hoàn thiện
+            <Tip text="Bấm Lưu là lưu thật lên máy chủ, nhưng nhiều mục chưa có tác dụng. Xem ghi chú ở đầu mỗi thẻ." />
           </span>
         </div>
         <button type="button" className="btn btn--ghost btn--sm st-restore" onClick={handleRestoreDefaults}>
@@ -380,6 +392,7 @@ export default function AdminSettingsPage() {
             <header className="st-card__head">
               <h2>{currentTab.label}<Tip text={currentTab.desc} /></h2>
             </header>
+            <p className="st-note"><Info size={15} /><span>{TAB_NOTES[currentTab.key]}</span></p>
 
             {activeTab === 'general' && (
               <>
@@ -655,7 +668,7 @@ export default function AdminSettingsPage() {
           {activeTab === 'maintenance' && (
             <div className="card admin-panel st-backups">
               <div className="admin-panel__head">
-                <h2 className="section-title">Lịch sử sao lưu</h2>
+                <h2 className="section-title">Lịch sử sao lưu (dữ liệu mẫu)</h2>
                 <button type="button" className="btn btn--primary btn--sm" disabled={creatingBackup} onClick={handleCreateBackup}>
                   <Database size={14} className="ico" />{creatingBackup ? 'Đang tạo...' : 'Tạo bản sao lưu'}
                 </button>

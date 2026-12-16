@@ -26,6 +26,7 @@ const topicModel = require('../../src/models/topic.model');
 const recommendationModel = require('../../src/models/recommendation.model');
 const llmPlanner = require('../../src/ai/llmPlanner');
 const studyPlanModel = require('../../src/models/studyPlan.model');
+const { vnStartOfDay } = require('../../src/utils/vnTime');
 const {
   getRecommendations,
   generatePlan,
@@ -504,7 +505,8 @@ describe('recommendation.service (White-box Unit Tests)', () => {
   describe('Chặng lộ trình khi ngày thi xa hơn số ngày lộ trình', () => {
     const today = new Date(2026, 11, 7); // 07/12/2026
     const ymd = (d: Date) => d.toLocaleDateString('en-CA');
-    const addDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+    // "Hôm nay" tính theo giờ Việt Nam giống service, để test đúng cả khi máy chạy ở múi giờ khác
+    const addDays = (n: number) => { const d = vnStartOfDay(new Date()); d.setDate(d.getDate() + n); return ymd(d); };
     const phaseOf = (patch: any = {}) => ({
       number: 1, estimatedTotal: 4, startDate: '2026-11-01', endDate: '2026-11-30', daysUntilExam: 149, isFinal: false, ...patch,
     });

@@ -1,4 +1,5 @@
 import ApiError from '../utils/ApiError';
+import { vnYmd } from '../utils/vnTime';
 import * as subjectModel from '../models/subject.model';
 import * as progressModel from '../models/progress.model';
 
@@ -31,11 +32,8 @@ export interface ProgressResponse {
 const MAX_DAYS = 60; // chỉ trả về tối đa ngần này ngày gần nhất để biểu đồ gọn
 
 const pct = (correct: number, total: number) => (total > 0 ? Math.round((correct / total) * 100) : 0);
-const dayKey = (d: Date) => {
-  const x = new Date(d);
-  // dùng ngày theo múi giờ máy chủ để khớp với cách người dùng thấy
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-};
+// ngày theo giờ Việt Nam (không theo giờ máy chủ) để khớp với giờ người dùng thấy
+const dayKey = (d: Date) => vnYmd(new Date(d));
 
 export async function getProgress(userId: number, rawSubjectCode: string): Promise<ProgressResponse> {
   const subjectCode = rawSubjectCode?.trim().toUpperCase();

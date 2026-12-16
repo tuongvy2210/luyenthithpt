@@ -10,7 +10,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:api": "newman run tests/api/DOL_THPT_API.postman_collection.json -e tests/api/DOL_THPT_Local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export tests/api/reports/api-test-report.html --reporter-htmlextra-title \"DOL THPT - API Test Report\"",
+    "test:api": "newman run tests/api/OnThi_THPT_API.postman_collection.json -e tests/api/OnThi_THPT_Local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export tests/api/reports/api-test-report.html --reporter-htmlextra-title \"Ôn Thi THPT - API Test Report\"",
     "test:k6": "node tests/performance/run-k6.cjs",
     "test:security": "node tests/security/security-audit.cjs",
     "test:recommendation": "jest --testMatch \"**/evaluation/*.eval.ts\"",

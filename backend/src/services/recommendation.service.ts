@@ -1,4 +1,5 @@
 import ApiError from '../utils/ApiError';
+import { vnStartOfDay, vnYmd } from '../utils/vnTime';
 import * as subjectModel from '../models/subject.model';
 import * as topicModel from '../models/topic.model';
 import * as recommendationModel from '../models/recommendation.model';
@@ -247,9 +248,7 @@ const DEFAULT_DAYS = 7;
 const MIN_DAYS = 3;
 const MAX_DAYS = 30;
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-/** Ngày dạng YYYY-MM-DD theo giờ máy chủ */
+/** Đổi ngày (0 giờ theo máy chủ) sang YYYY-MM-DD. Với thời điểm hiện tại phải dùng vnYmd. */
 export function toYmd(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -258,7 +257,7 @@ export function toYmd(d: Date): string {
 /** Số ngày từ hôm nay đến ngày thi (hôm nay = 0). NaN nếu ngày thi không đọc được. */
 export function daysUntilExam(examDate: string, today: Date = new Date()): number {
   const exam = new Date(`${examDate}T00:00:00`);
-  return Math.floor((exam.getTime() - startOfDay(today).getTime()) / 86_400_000);
+  return Math.floor((exam.getTime() - vnStartOfDay(today).getTime()) / 86_400_000);
 }
 
 /** Số ngày thực tế của lộ trình: theo yêu cầu, nhưng không vượt quá số ngày còn lại đến kỳ thi. */
@@ -308,7 +307,7 @@ export function resolvePhase(
     }
     const doneCount = parseJson<number[]>(prev.done_days, []).length;
     const finished = doneCount >= prev.total_days;
-    const ended = toYmd(today) > prevPhase.endDate;
+    const ended = vnYmd(today) > prevPhase.endDate;
     if (!finished && !ended) {
       throw new ApiError(400, `Chặng hiện tại chưa kết thúc: hãy hoàn thành các ngày còn lại hoặc đợi sau ngày ${prevPhase.endDate}`);
     }
@@ -323,7 +322,7 @@ export function resolvePhase(
     const reason = left === 0 ? 'Hôm nay là ngày thi' : 'Ngày thi đã qua';
     throw new ApiError(400, `${reason}, hãy chọn ngày thi mới rồi bấm "Tạo lại lộ trình"`);
   }
-  const start = startOfDay(today);
+  const start = vnStartOfDay(today);
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + totalDays - 1);
   const remaining = Math.max(0, left - totalDays); // số ngày còn lại sau chặng này đến ngày thi
   return {

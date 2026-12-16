@@ -81,4 +81,15 @@ describe('progress.service - Tiến bộ học tập theo ngày & Trước/Sau l
       },
     ]);
   });
+
+  it('gom ngày theo giờ Việt Nam: bài làm 02:04 sáng 16/12 không bị tính vào 15/12', async () => {
+    subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
+    progressModel.getProgressRows.mockResolvedValue([
+      { topic_id: 1, topic_name: 'Hàm số', source: 'EXAM', is_correct: 1, answered_at: new Date('2026-12-15T13:47:00Z') },
+      { topic_id: 1, topic_name: 'Hàm số', source: 'EXAM', is_correct: 1, answered_at: new Date('2026-12-15T19:04:00Z') },
+    ]);
+
+    const res = await getProgress(1, 'TOAN');
+    expect(res.daily.map((d: { date: string }) => d.date)).toEqual(['2026-12-15', '2026-12-16']);
+  });
 });

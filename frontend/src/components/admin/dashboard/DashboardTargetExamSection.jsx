@@ -151,7 +151,7 @@ export default function DashboardTargetExamSection({
                 onMouseEnter={() => setActiveTargetIdx(idx)}
               >
                 <i style={{ background: t.color }} />
-                <span className="dash-legend__name" title={t.label}>{t.label}</span>
+                <span className="dash-legend__name" title={t.label}>{t.shortLabel || t.label}</span>
                 <b>{t.students}</b>
                 <span className="dash-legend__pct">{t.pct}%</span>
               </li>

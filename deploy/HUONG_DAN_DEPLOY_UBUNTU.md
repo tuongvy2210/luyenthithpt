@@ -1,4 +1,4 @@
-# Hướng dẫn triển khai DOL THPT lên Ubuntu (22.04 / 24.04)
+# Hướng dẫn triển khai Ôn Thi THPT lên Ubuntu (22.04 / 24.04)
 
 Kiến trúc khi chạy thật:
 

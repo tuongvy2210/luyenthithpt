@@ -45,7 +45,7 @@ export default function DashboardScoreDistSection({
               <ResponsiveContainer width="100%" height="100%" debounce={180}>
                 <BarChart data={buckets} margin={{ top: 12, right: 12, left: -18, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="range" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="range" interval={0} tickFormatter={(v) => v.replace(' - ', '–').replace(/\.0/g, '')} tick={{ fontSize: 10.5, fill: '#64748b' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip
                     cursor={{ fill: '#eff6ff' }}

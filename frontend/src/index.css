@@ -699,6 +699,8 @@ select.input:focus {
 .chip.is-active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
 
 /* ===== Responsive ===== */
+/* May rat hep: bo nut Dang ky tren header (van co o trang chu va trong hop dang nhap) */
+@media (max-width: 359px) { .header__actions .btn--ghost { display: none; } }
 @media (max-width: 900px) {
   .auth-card, .profile-page { grid-template-columns: 1fr; }
   .auth-card__aside { display: none; }
@@ -711,6 +713,8 @@ select.input:focus {
   .header__inner > .logo { flex: 1; }
   .nav-toggle { display: flex; order: 2; }
   .user-menu, .header__actions { order: 3; }
+  .header__actions { gap: 2px; }
+  .header__actions .btn { padding: 9px 12px; font-size: 13px; white-space: nowrap; }
   .nav {
     display: flex; flex-direction: column; gap: 2px; flex: none;
     position: absolute; top: calc(100% + 8px); left: 0; right: 0;
@@ -835,7 +839,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-taking__body { flex: 1; display: grid; grid-template-columns: 1fr 280px; gap: 20px; padding: 20px; max-width: 1100px; margin: 0 auto; width: 100%; }
 .exam-taking__question { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
 .exam-taking__question-head { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-weight: 600; }
-.flag-btn { background: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--text-muted); }
+.flag-btn { background: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
 .flag-btn.is-active { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
 .exam-taking__content { font-size: 17px; line-height: 1.6; }
 
@@ -914,6 +918,17 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .option-card--static.is-wrong { border-color: var(--danger); background: var(--danger-light); }
 .option-card__badge { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--danger); white-space: nowrap; }
 .option-card__badge--correct { color: var(--success); }
+/* Vừa "Bạn chọn" vừa "Đáp án đúng": hai nhãn nằm cạnh nhau ở mép phải */
+.option-card__badge + .option-card__badge { margin-left: 0; }
+/* Điện thoại: nhãn xuống dòng dưới để không ép hẹp chữ của đáp án */
+@media (max-width: 600px) {
+  .option-card--static { flex-wrap: wrap; row-gap: 6px; }
+  .option-card--static > .option-card__key + span { flex: 1 1 calc(100% - 40px); min-width: 0; }
+  .option-card--static > span + .option-card__badge { margin-left: 40px; }
+  .option-card--static > .option-card__badge + .option-card__badge { margin-left: 0; }
+}
+/* Giữ các chỗ xuống dòng có trong nội dung câu hỏi */
+.math-text { white-space: pre-line; }
 .exam-review__explanation { margin-top: 14px; color: var(--text-muted); font-size: 14px; background: var(--bg); padding: 12px 14px; border-radius: 10px; }
 
 @media (max-width: 640px) {
@@ -924,7 +939,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 /* ===== Cau hoi 3 phan (MCQ / dung-sai / tra loi ngan) ===== */
 .text-muted { color: var(--text-muted); font-weight: 400; }
 
-.exam-taking__question-head { align-items: flex-start; }
+.exam-taking__question-head { align-items: flex-start; gap: 12px; }
 .exam-taking__part-label { display: block; color: var(--primary); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
 .exam-taking__order { font-weight: 600; color: var(--text); }
 
@@ -983,7 +998,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .otp-input { text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 10px; }
 
 /* ===== Quan ly luyen tap ===== */
-.practice-page { padding: 32px 0 60px; }
+.practice-page { padding: 32px 16px 60px; }
 .btn--sm { padding: 6px 14px; font-size: 13px; }
 .tag--muted { background: var(--bg); color: var(--text-muted); }
 
@@ -1333,6 +1348,12 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .table--cards tbody tr:hover .table__actions { background: #f9fafb; }
 @media (min-width: 641px) {
   .table--exams td.table__title-cell { min-width: 220px; }
+}
+@media (min-width: 641px) and (max-width: 1440px) {
+  /* Man hinh laptop: thu gon khoang cach de du cho ca cot Trang thai, khong bi cot thao tac che */
+  .table--exams th, .table--exams td { padding-left: 10px; padding-right: 10px; }
+  .table--exams td.table__title-cell { min-width: 200px; }
+  .table--exams td.table__wrap-cell { min-width: 110px; }
 }
 @media (min-width: 641px) and (max-width: 1280px) {
   .table--cards .table__actions { box-shadow: inset 1px 0 0 #e5e7eb; }
@@ -2041,6 +2062,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .exam-card__meta { align-items: center; }
 .exam-result__verdict { gap: 8px; justify-content: center; }
 .exam-detail__stats em, .practice-stat-card em, .an-mini em { font-style: normal; display: flex; align-items: center; justify-content: center; }
+.an-mini em { justify-content: flex-start; }
 .exam-detail__stats em { color: var(--primary); margin-bottom: 4px; }
 .practice-stat-card--blue em { color: #2563eb; }
 .practice-stat-card--amber em { color: #d97706; }
@@ -2100,6 +2122,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
 .info-cta { margin-top: 28px; }
 .info-note { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 14px; }
 .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px; }
+@media (min-width: 860px) { .contact-grid { grid-template-columns: 1.25fr 1fr 1fr; } }
 .contact-item { display: flex; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 18px; }
 .contact-item__icon { width: 44px; height: 44px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .contact-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; color: #374151; word-break: break-word; }
@@ -2432,10 +2455,18 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   content: attr(data-tip); position: absolute; left: -8px; bottom: calc(100% + 8px); z-index: 40;
   width: max-content; max-width: min(260px, calc(100vw - 56px)); padding: 8px 11px; border-radius: 8px;
   background: #1d2433; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.5; text-align: left;
-  white-space: normal; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(3px);
-  transition: opacity .15s, transform .15s, visibility .15s;
+  white-space: normal; pointer-events: none;
+  display: none; /* khong chi an bang opacity: chu an van chiem cho va lam trang co thanh cuon ngang */
 }
-.st-tip:hover::after, .st-tip:focus::after { opacity: 1; visibility: visible; transform: none; }
+.st-tip:hover::after, .st-tip:focus::after { display: block; }
+.st-tip.is-end::after { left: auto; right: -8px; } /* gan mep phai man hinh thi mo sang trai */
+
+/* Ghi chu muc nao chua co tac dung / la so lieu mau */
+.st-note {
+  display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 4px; padding: 10px 12px; border-radius: 10px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px; line-height: 1.5;
+}
+.st-note svg { flex-shrink: 0; margin-top: 2px; }
 
 /* Thanh lưu nổi */
 .st-savebar {
@@ -2492,7 +2523,7 @@ button.chip { background: #fff; font: inherit; font-size: 14px; }
   .st-tip::after { left: auto; right: -8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .st-savebar, .st-tip::after, .st-switch, .st-switch i, .st-toast { transition: none; animation: none; }
+  .st-savebar, .st-switch, .st-switch i, .st-toast { transition: none; animation: none; }
 }
 
 /* ===== Hinh anh cau hoi (Exam Taking, Review, Practice) ===== */
@@ -3730,8 +3761,8 @@ div.math-rendered {
 .dash-panel-actions {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
-  flex-wrap: wrap;
 }
 .dash-collapse-btn {
   width: 28px;
@@ -4082,6 +4113,14 @@ div.math-rendered {
   .dash-split { grid-template-columns: 1fr; }
   /* Chia % tren man hinh hep lam cac cot de len nhau: giu be rong toi thieu va cuon ngang */
   .table-responsive > .table.table--fit { min-width: 560px; }
+  /* Dien thoai: tieu de + nut thu gon o dong tren, chu giai / bo chon o dong duoi */
+  .admin-panel__head--stack { flex-wrap: wrap; gap: 10px; }
+  .admin-panel__head--stack .dash-panel-actions { display: contents; }
+  .admin-panel__head--stack .section-title { flex: 1; min-width: 0; }
+  .admin-panel__head--stack .dash-collapse-btn { order: 1; }
+  .admin-panel__head--stack .dash-panel-actions > :not(.dash-collapse-btn) { order: 2; flex: 0 0 auto; max-width: 100%; }
+  .admin-panel__head--stack::after { content: ''; order: 1; flex-basis: 100%; height: 0; margin-top: -10px; }
+  .admin-panel__head--stack:not(:has(.dash-panel-actions > :not(.dash-collapse-btn)))::after { display: none; }
   .dash-chart-area { min-height: 200px; }
 }
 

@@ -8,6 +8,7 @@
  *
  * Quyền riêng tư: chỉ gửi mã/tên chủ đề và số liệu học tập. Không gửi họ tên, email, mã học sinh.
  */
+import { vnStartOfDay } from '../utils/vnTime';
 import { createHash } from 'crypto';
 import OpenAI from 'openai';
 import { zodResponseFormat } from 'openai/helpers/zod';
@@ -98,7 +99,7 @@ export function buildPromptInput(req: PlanRequest, today: Date = new Date()) {
   let daysUntilExam: number | null = null;
   if (options.examDate) {
     const exam = new Date(`${options.examDate}T00:00:00`);
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const start = vnStartOfDay(today);
     const left = Math.floor((exam.getTime() - start.getTime()) / 86_400_000);
     daysUntilExam = Number.isFinite(left) ? left : null;
   }

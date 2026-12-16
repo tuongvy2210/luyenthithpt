@@ -30,7 +30,7 @@ export default function DashboardSubjectStatsSection({
 
   return (
     <div className={`admin-panel card dash-span-7 ${collapsed ? 'is-collapsed' : ''}`}>
-      <div className="admin-panel__head">
+      <div className="admin-panel__head admin-panel__head--stack">
         <h2 className="section-title">Thống kê theo môn học</h2>
         <div className="dash-panel-actions">
           <div className="dash-subject-tabs">

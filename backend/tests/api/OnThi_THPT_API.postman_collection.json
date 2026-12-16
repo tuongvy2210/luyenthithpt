@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "DOL THPT - API Automation Tests",
-    "description": "Bộ kiểm thử API tự động (Postman/Newman) cho backend DOL THPT: chức năng, xác thực JWT, phân quyền RBAC, validation đầu vào, bảo mật cơ bản và CRUD quản trị. Chạy tuần tự theo thứ tự folder.",
+    "name": "Ôn Thi THPT - API Automation Tests",
+    "description": "Bộ kiểm thử API tự động (Postman/Newman) cho backend Ôn Thi THPT: chức năng, xác thực JWT, phân quyền RBAC, validation đầu vào, bảo mật cơ bản và CRUD quản trị. Chạy tuần tự theo thứ tự folder.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [

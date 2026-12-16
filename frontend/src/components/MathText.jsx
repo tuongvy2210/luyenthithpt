@@ -36,17 +36,26 @@ export function renderLatexToHtml(text) {
   try {
     let result = ''
     let lastIndex = 0
+    let afterBlock = false
     MATH_REGEX.lastIndex = 0
+
+    // Cong thuc dang khoi tu chiem rieng mot dong, nen bo ky tu xuong dong sat no de khong bi thua dong trong
+    const plainText = (str, beforeBlock) => {
+      let s = str
+      if (afterBlock) s = s.replace(/^[ \t]*\r?\n/, '')
+      if (beforeBlock) s = s.replace(/\r?\n[ \t]*$/, '')
+      return escapeHtml(s)
+    }
     let match
 
     while ((match = MATH_REGEX.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        result += escapeHtml(text.slice(lastIndex, match.index))
-      }
-
       const [full, b1, b2, i1, i2] = match
       const math = b1 || b2 || i1 || i2
       const isBlock = Boolean(b1 || b2)
+
+      if (match.index > lastIndex) {
+        result += plainText(text.slice(lastIndex, match.index), isBlock)
+      }
 
       if (!math || !math.trim()) {
         result += escapeHtml(full)
@@ -63,10 +72,11 @@ export function renderLatexToHtml(text) {
       }
 
       lastIndex = match.index + full.length
+      afterBlock = isBlock
     }
 
     if (lastIndex < text.length) {
-      result += escapeHtml(text.slice(lastIndex))
+      result += plainText(text.slice(lastIndex), false)
     }
 
     return result
@@ -92,12 +102,12 @@ export default React.memo(function MathText({
   if (str === null) return null
 
   if (!hasLatex) {
-    return <Component className={className} {...props}>{str}</Component>
+    return <Component className={`math-text ${className}`.trim()} {...props}>{str}</Component>
   }
 
   return (
     <Component
-      className={`math-rendered ${className}`.trim()}
+      className={`math-text math-rendered ${className}`.trim()}
       dangerouslySetInnerHTML={{ __html: html }}
       {...props}
     />

@@ -4,7 +4,7 @@ import { Mail, MapPin, Clock, Send } from 'lucide-react'
 
 // Thong tin lien he hien thi tren trang "Lien he": sua tai day khi co thong tin that
 const CONTACT = {
-  email: 'support@bestthpt.vn',
+  email: 'hotro@onthithpt.edu.vn',
   address: 'Trường Đại học Sư phạm Kỹ thuật TP.HCM, Võ Văn Ngân, TP. Thủ Đức, TP.HCM',
   hours: 'Thứ Hai – Thứ Sáu, 8:00 – 17:00',
 }
@@ -34,10 +34,10 @@ function Section({ title, children }) {
 
 export function AboutPage() {
   return (
-    <InfoLayout title="Giới thiệu" subtitle="BEST THPT – nền tảng luyện thi tốt nghiệp THPT và đánh giá năng lực, hoàn toàn miễn phí.">
+    <InfoLayout title="Giới thiệu" subtitle="Ôn Thi THPT – nền tảng luyện thi tốt nghiệp THPT và đánh giá năng lực, hoàn toàn miễn phí.">
       <Section title="Chúng tôi là ai?">
         <p>
-          BEST THPT là nền tảng luyện thi trực tuyến dành cho học sinh lớp 10, 11, 12, được xây dựng trong khuôn khổ
+          Ôn Thi THPT là nền tảng luyện thi trực tuyến dành cho học sinh lớp 10, 11, 12, được xây dựng trong khuôn khổ
           đề tài tiểu luận chuyên ngành. Mục tiêu của dự án là giúp học sinh ôn tập có hệ thống, biết mình đang yếu ở đâu
           và nên ôn gì trước, thay vì học dàn trải.
         </p>
@@ -66,7 +66,7 @@ export function AboutPage() {
 
 export function PrivacyPage() {
   return (
-    <InfoLayout title="Chính sách bảo mật" subtitle={`Cách BEST THPT thu thập, sử dụng và bảo vệ thông tin của bạn. Cập nhật lần cuối: ${UPDATED}.`}>
+    <InfoLayout title="Chính sách bảo mật" subtitle={`Cách Ôn Thi THPT thu thập, sử dụng và bảo vệ thông tin của bạn. Cập nhật lần cuối: ${UPDATED}.`}>
       <Section title="1. Thông tin chúng tôi thu thập">
         <ul>
           <li>Thông tin tài khoản: họ tên, email, số điện thoại, lớp, giới tính, kỳ thi mục tiêu và ảnh đại diện (nếu bạn cung cấp).</li>
@@ -109,7 +109,7 @@ export function PrivacyPage() {
 
 export function TermsPage() {
   return (
-    <InfoLayout title="Điều khoản sử dụng" subtitle={`Vui lòng đọc kỹ trước khi sử dụng BEST THPT. Cập nhật lần cuối: ${UPDATED}.`}>
+    <InfoLayout title="Điều khoản sử dụng" subtitle={`Vui lòng đọc kỹ trước khi sử dụng Ôn Thi THPT. Cập nhật lần cuối: ${UPDATED}.`}>
       <Section title="1. Chấp nhận điều khoản">
         <p>Khi tạo tài khoản hoặc sử dụng dịch vụ, bạn đồng ý tuân thủ các điều khoản dưới đây. Nếu không đồng ý, vui lòng ngừng sử dụng.</p>
       </Section>
@@ -135,7 +135,7 @@ export function TermsPage() {
         </p>
       </Section>
       <Section title="5. Sở hữu trí tuệ">
-        <p>Giao diện, mã nguồn và cách tổ chức nội dung thuộc về nhóm phát triển BEST THPT. Các đề thi có nguồn gốc từ Bộ Giáo dục và Đào tạo hoặc các tác giả khác thuộc quyền của chủ sở hữu tương ứng.</p>
+        <p>Giao diện, mã nguồn và cách tổ chức nội dung thuộc về nhóm phát triển Ôn Thi THPT. Các đề thi có nguồn gốc từ Bộ Giáo dục và Đào tạo hoặc các tác giả khác thuộc quyền của chủ sở hữu tương ứng.</p>
       </Section>
       <Section title="6. Giới hạn trách nhiệm">
         <p>Dịch vụ được cung cấp "nguyên trạng", miễn phí. Chúng tôi không chịu trách nhiệm đối với thiệt hại phát sinh do gián đoạn dịch vụ hoặc việc sử dụng kết quả luyện tập.</p>
@@ -173,7 +173,7 @@ export function ContactPage() {
         </ul>
       </Section>
       <p className="info-cta">
-        <a href={`mailto:${CONTACT.email}?subject=Liên hệ BEST THPT`} className="btn btn--primary">
+        <a href={`mailto:${CONTACT.email}?subject=Liên hệ Ôn Thi THPT`} className="btn btn--primary">
           <Send size={16} className="ico" /> Gửi email cho chúng tôi
         </a>
       </p>

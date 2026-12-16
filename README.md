@@ -1,4 +1,4 @@
-# DOL THPT – Hệ thống ôn luyện thi tốt nghiệp THPT & ĐGNL tích hợp AI
+# Ôn Thi THPT – Hệ thống ôn luyện thi tốt nghiệp THPT & ĐGNL tích hợp AI
 
 | Thư mục | Công nghệ | Cổng |
 |---|---|---|
@@ -57,8 +57,8 @@ cd ai-service && pip install -r requirements.txt && uvicorn main:app --reload --
 ### 2. Kiểm thử API tự động (Postman / Newman)
 
 - **Vị trí file:**
-  - Collection: `backend/tests/api/DOL_THPT_API.postman_collection.json` (5 nhóm, **30 request / 124 assertion** phủ Public API, JWT Auth & Refresh Token rotation, Bảo mật Helmet/SQLi/Token giả, CRUD Chủ đề & dọn dữ liệu, Logout/Blacklist token).
-  - Environment: `backend/tests/api/DOL_THPT_Local.postman_environment.json` (`baseUrl`, `adminEmail`, `adminPassword`, `maxResponseMs`).
+  - Collection: `backend/tests/api/OnThi_THPT_API.postman_collection.json` (5 nhóm, **30 request / 124 assertion** phủ Public API, JWT Auth & Refresh Token rotation, Bảo mật Helmet/SQLi/Token giả, CRUD Chủ đề & dọn dữ liệu, Logout/Blacklist token).
+  - Environment: `backend/tests/api/OnThi_THPT_Local.postman_environment.json` (`baseUrl`, `adminEmail`, `adminPassword`, `maxResponseMs`).
 - **Yêu cầu:** Cần bật backend trước (`cd backend && npm run dev`).
 - **Cách 1 – Chạy tự động bằng dòng lệnh (Newman) & xuất báo cáo HTML:**
   ```bash
@@ -67,16 +67,16 @@ cd ai-service && pip install -r requirements.txt && uvicorn main:app --reload --
   npm run test:api
 
   # Hoặc chạy kèm tài khoản admin từ file backend/.env:
-  npx newman run tests/api/DOL_THPT_API.postman_collection.json \
-    -e tests/api/DOL_THPT_Local.postman_environment.json \
+  npx newman run tests/api/OnThi_THPT_API.postman_collection.json \
+    -e tests/api/OnThi_THPT_Local.postman_environment.json \
     --env-var "adminEmail=<ADMIN_EMAIL>" \
     --env-var "adminPassword=<ADMIN_PASSWORD>"
   ```
   - Báo cáo HTML chi tiết được tự động xuất tại `backend/tests/api/reports/api-test-report.html` (mở bằng trình duyệt để xem & chụp ảnh đưa vào báo cáo).
 - **Cách 2 – Chạy trực tiếp trên ứng dụng Postman Desktop:**
   1. Mở Postman → **Import** cả 2 file trong `backend/tests/api/`.
-  2. Chọn Environment **`DOL THPT - Local`** ở góc phải trên (cập nhật `adminPassword` đúng với `backend/.env` nếu đã đổi).
-  3. Bấm **Run collection** trên `DOL THPT - API Automation Tests` để chạy tuần tự toàn bộ 30 request.
+  2. Chọn Environment **`Ôn Thi THPT - Local`** ở góc phải trên (cập nhật `adminPassword` đúng với `backend/.env` nếu đã đổi).
+  3. Bấm **Run collection** trên `Ôn Thi THPT - API Automation Tests` để chạy tuần tự toàn bộ 30 request.
 
 ### 3. Kiểm thử Frontend – UI E2E Test (Playwright)
 

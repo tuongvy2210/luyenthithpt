@@ -122,7 +122,7 @@ export function ReviewQuestion({ q, type }) {
               <div key={opt.key} className={`option-card option-card--static ${isCorrectOpt ? 'is-correct' : ''} ${isSelectedOpt && !isCorrectOpt ? 'is-wrong' : ''}`}>
                 <span className="option-card__key">{opt.key}</span>
                 <span><MathText text={opt.text} /></span>
-                {isSelectedOpt && <span className="option-card__badge">Bạn chọn</span>}
+                {isSelectedOpt && <span className={`option-card__badge ${isCorrectOpt ? 'option-card__badge--correct' : ''}`.trim()}>Bạn chọn</span>}
                 {isCorrectOpt && <span className="option-card__badge option-card__badge--correct">Đáp án đúng</span>}
               </div>
             )

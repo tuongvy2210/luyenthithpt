@@ -137,7 +137,7 @@ export async function setupBaseMocks(page, overrides = {}) {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          data: { siteName: 'ÔnThi THPT', announcementEnabled: false, announcementText: '' },
+          data: { siteName: 'Ôn Thi THPT', announcementEnabled: false, announcementText: '' },
         }),
       })
     }

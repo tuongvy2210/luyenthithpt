@@ -1,6 +1,6 @@
 # Hướng dẫn Kiểm thử Bảo mật Tự động (OWASP API Security)
 
-Thư mục này chứa bộ kiểm thử bảo mật tự động cho Backend DOL THPT theo chuẩn **OWASP API Security Top 10 (2023)**, kết hợp kiểm tra phân quyền (RBAC, IDOR/BOLA, Mass Assignment), xác thực JWT, chống tiêm (SQLi/XSS), kiểm soát tải lên, quét lỗ hổng thư viện (`npm audit --omit=dev`) và chống Brute-Force (Rate Limiting).
+Thư mục này chứa bộ kiểm thử bảo mật tự động cho Backend Ôn Thi THPT theo chuẩn **OWASP API Security Top 10 (2023)**, kết hợp kiểm tra phân quyền (RBAC, IDOR/BOLA, Mass Assignment), xác thực JWT, chống tiêm (SQLi/XSS), kiểm soát tải lên, quét lỗ hổng thư viện (`npm audit --omit=dev`) và chống Brute-Force (Rate Limiting).
 
 ```text
 backend/tests/security/

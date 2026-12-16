@@ -169,7 +169,7 @@ Response: **200** + `User` (đã có `avatarUrl` mới). Lỗi: **400** sai lo�
 ## 4. CORS và cơ sở dữ liệu
 
 - CORS cho phép origin `http://localhost:5173`, các method GET/POST/PUT/PATCH/DELETE/OPTIONS và header `Authorization`.
-- Database MySQL `dolthpt`, bảng tối thiểu:
+- Database MySQL `nhom05_thpt_ai`, bảng tối thiểu:
   - `users`: id, email (unique), phone (unique, null được), password (bcrypt), full_name, avatar_url, birth_date, gender, school, province, target_exam, role, created_at, updated_at
   - `revoked_tokens`: jti (khoá chính), expires_at
 

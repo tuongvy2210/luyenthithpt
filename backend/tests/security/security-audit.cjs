@@ -1,5 +1,5 @@
 /**
- * Kiểm thử bảo mật API tự động (OWASP API Security Top 10) cho backend DOL THPT.
+ * Kiểm thử bảo mật API tự động (OWASP API Security Top 10) cho backend Ôn Thi THPT.
  *
  * Chạy:  npm --prefix backend run test:security
  * Yêu cầu: Node >= 18 (fetch/FormData toàn cục) và backend đang chạy.
@@ -747,7 +747,7 @@ function buildHtmlReport(results, meta) {
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<title>DOL THPT - Báo cáo Kiểm thử Bảo mật</title>
+<title>Ôn Thi THPT - Báo cáo Kiểm thử Bảo mật</title>
 <style>
   body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 32px; }
   .wrap { max-width: 1240px; margin: 0 auto; }
@@ -771,7 +771,7 @@ function buildHtmlReport(results, meta) {
 </head>
 <body>
 <div class="wrap">
-  <h1>Báo cáo Kiểm thử Bảo mật Tự động – DOL THPT Backend</h1>
+  <h1>Báo cáo Kiểm thử Bảo mật Tự động – Ôn Thi THPT Backend</h1>
   <div class="meta">
     Target: <strong>${escapeHtml(BASE_URL)}</strong> · Chuẩn tham chiếu: <strong>OWASP API Security Top 10 (2023)</strong> · Node ${escapeHtml(process.version)} · ${escapeHtml(new Date().toLocaleString('vi-VN'))} · Thời gian chạy: <strong>${meta.seconds}s</strong><br />
     Dữ liệu tạm: <strong>${escapeHtml(ctx.cleanup)}</strong>
