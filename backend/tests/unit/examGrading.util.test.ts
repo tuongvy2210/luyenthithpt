@@ -178,6 +178,108 @@ describe('examGrading.util - gradeSingleQuestion (White-box Unit Tests)', () => 
     });
   });
 
+  describe('Bổ sung: điểm câu khác mặc định, dữ liệu thiếu và tổng điểm cả đề', () => {
+    it('MCQ dùng đúng điểm của câu khi khác 0,25', () => {
+      const res = gradeSingleQuestion({ type: 'MCQ', points: 0.5, correctAnswer: 'D' }, 'd');
+      expect(res.isCorrect).toBe(true);
+      expect(res.earnedPoints).toBe(0.5);
+      expect(res.maxPoints).toBe(0.5);
+    });
+
+    it('Đúng/Sai nhân tỉ lệ với điểm câu khác 1 (3/4 ý, câu 2 điểm -> 1 điểm)', () => {
+      const res = gradeSingleQuestion(
+        { type: 'TRUE_FALSE', points: 2, correctAnswer: { a: true, b: true, c: false, d: false } },
+        { a: true, b: true, c: false, d: true }
+      );
+      expect(res.correctCount).toBe(3);
+      expect(res.earnedPoints).toBe(1);
+      expect(res.maxPoints).toBe(2);
+    });
+
+    it('Đúng/Sai: ý bỏ trống không được tính là đúng', () => {
+      const res = gradeSingleQuestion(
+        { type: 'TRUE_FALSE', points: 1, correctAnswer: { a: true, b: false, c: true, d: false } },
+        { a: true, b: false }
+      );
+      expect(res.correctCount).toBe(2);
+      expect(res.earnedPoints).toBe(0.25);
+      expect(res.isCorrect).toBe(false);
+    });
+
+    it('Đúng/Sai: đáp án thiếu một ý thì ý đó được hiểu là Sai', () => {
+      const res = gradeSingleQuestion(
+        { type: 'TRUE_FALSE', points: 1, correctAnswer: { a: true, b: false, c: true } },
+        { a: true, b: false, c: true, d: false }
+      );
+      expect(res.correctCount).toBe(4);
+      expect(res.earnedPoints).toBe(1);
+      expect(res.isCorrect).toBe(true);
+    });
+
+    it('Đúng/Sai: câu trả lời sai kiểu dữ liệu (chuỗi, mảng) được 0 điểm', () => {
+      const q = { type: 'TRUE_FALSE' as const, points: 1, correctAnswer: { a: true, b: false, c: true, d: false } };
+      expect(gradeSingleQuestion(q, 'a,c').earnedPoints).toBe(0);
+      expect(gradeSingleQuestion(q, [true, false, true, false]).correctCount).toBe(0);
+    });
+
+    it('Đúng/Sai: điểm được làm tròn 2 chữ số thập phân', () => {
+      const res = gradeSingleQuestion(
+        { type: 'TRUE_FALSE', points: 0.3, correctAnswer: { a: true, b: true, c: true, d: true } },
+        { a: true, b: false, c: false, d: false }
+      );
+      expect(res.correctCount).toBe(1);
+      expect(res.earnedPoints).toBe(0.03);
+    });
+
+    it('Trả lời ngắn: chấp nhận dấu + và dấu chấm cuối ("+5", "5." đều bằng 5)', () => {
+      const sa = (answer: string) =>
+        gradeSingleQuestion({ type: 'SHORT_ANSWER', points: 0.25, correctAnswer: '5' }, answer).isCorrect;
+      expect(sa('+5')).toBe(true);
+      expect(sa('5.')).toBe(true);
+      expect(sa('-5')).toBe(false);
+    });
+
+    it('Trả lời ngắn: chỉ gõ khoảng trắng thì coi như bỏ trống', () => {
+      const res = gradeSingleQuestion({ type: 'SHORT_ANSWER', points: 0.25, correctAnswer: '0' }, '   ');
+      expect(res.selected).toBe('');
+      expect(res.isCorrect).toBe(false);
+      expect(res.earnedPoints).toBe(0);
+    });
+
+    it('Trả lời ngắn: nhiều đáp án viết bằng dấu phẩy thập phân vẫn so đúng giá trị', () => {
+      const sa = (answer: string) =>
+        gradeSingleQuestion({ type: 'SHORT_ANSWER', points: 0.25, correctAnswer: '0,5; 0,25' }, answer).isCorrect;
+      expect(sa('0.25')).toBe(true);
+      expect(sa('0,50')).toBe(true);
+      expect(sa('0,2')).toBe(false);
+    });
+
+    const totalOf = (counts: { mcq: number; tf: number; sa: number }, saPoints: number) => {
+      let total = 0;
+      for (let i = 0; i < counts.mcq; i++) {
+        total += gradeSingleQuestion({ type: 'MCQ', points: 0.25, correctAnswer: 'A' }, 'A').earnedPoints;
+      }
+      for (let i = 0; i < counts.tf; i++) {
+        total += gradeSingleQuestion(
+          { type: 'TRUE_FALSE', points: 1, correctAnswer: { a: true, b: false, c: true, d: false } },
+          { a: true, b: false, c: true, d: false }
+        ).earnedPoints;
+      }
+      for (let i = 0; i < counts.sa; i++) {
+        total += gradeSingleQuestion({ type: 'SHORT_ANSWER', points: saPoints, correctAnswer: '1,5' }, '1.5').earnedPoints;
+      }
+      return total;
+    };
+
+    it('Đề Toán làm đúng hết (12 + 4 + 6 câu, Phần III 0,5đ/câu) được đúng 10 điểm', () => {
+      expect(totalOf({ mcq: 12, tf: 4, sa: 6 }, 0.5)).toBeCloseTo(10, 6);
+    });
+
+    it('Đề môn khác làm đúng hết (18 + 4 + 6 câu, Phần III 0,25đ/câu) được đúng 10 điểm', () => {
+      expect(totalOf({ mcq: 18, tf: 4, sa: 6 }, 0.25)).toBeCloseTo(10, 6);
+    });
+  });
+
   describe('parseShortAnswerNumber / splitAcceptedAnswers', () => {
     it('đọc số chặt chẽ, nhận cả dấu phẩy', () => {
       expect(parseShortAnswerNumber('3,25')).toBe(3.25);
