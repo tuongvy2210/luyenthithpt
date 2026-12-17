@@ -47,7 +47,7 @@ export function AboutPage() {
           <li><strong>Kho đề thi phong phú:</strong> lọc theo môn học, khối lớp và loại kỳ thi (thi thử, đề minh hoạ, đề chính thức…).</li>
           <li><strong>Thi thử đúng cấu trúc:</strong> đủ ba dạng câu hỏi trắc nghiệm, đúng/sai và trả lời ngắn, có đồng hồ đếm ngược.</li>
           <li><strong>Chấm điểm tức thì:</strong> xem đáp án và lời giải từng câu ngay sau khi nộp bài.</li>
-          <li><strong>Phân tích học tập:</strong> thống kê mức độ thành thạo theo từng chủ đề và gợi ý chủ đề nên ôn tập trước.</li>
+          <li><strong>Phân tích học tập:</strong> thống kê tỉ lệ làm đúng theo từng chủ đề và gợi ý chủ đề nên ôn tập trước.</li>
           <li><strong>Quản lý luyện tập:</strong> lưu lại lịch sử làm bài, điểm trung bình và tiến bộ của bạn.</li>
         </ul>
       </Section>
