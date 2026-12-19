@@ -15,6 +15,7 @@ jest.mock('../../src/models/studyPlan.model', () => ({
   findLatest: jest.fn(),
   updateDoneDays: jest.fn(),
 }));
+jest.mock('../../src/models/setting.model', () => ({ findAllSettings: jest.fn(), upsertBatch: jest.fn() }));
 // LLM được kiểm thử riêng ở llmPlanner.test.ts; ở đây giả lập để không gọi API thật
 jest.mock('../../src/ai/llmPlanner', () => ({
   isEnabled: jest.fn(() => false),
@@ -26,6 +27,8 @@ const topicModel = require('../../src/models/topic.model');
 const recommendationModel = require('../../src/models/recommendation.model');
 const llmPlanner = require('../../src/ai/llmPlanner');
 const studyPlanModel = require('../../src/models/studyPlan.model');
+const settingModel = require('../../src/models/setting.model');
+const settingService = require('../../src/services/setting.service');
 const { vnStartOfDay } = require('../../src/utils/vnTime');
 const {
   getRecommendations,
@@ -56,6 +59,38 @@ describe('recommendation.service (White-box Unit Tests)', () => {
     subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
     llmPlanner.isEnabled.mockReturnValue(false);
     studyPlanModel.create.mockResolvedValue(42);
+    settingService.invalidateCache();
+    settingModel.findAllSettings.mockResolvedValue({});
+  });
+
+  describe('Ngưỡng quản trị viên đặt ở trang Cài đặt', () => {
+    const run = async (settings: object, rows: object[]) => {
+      settingService.invalidateCache();
+      settingModel.findAllSettings.mockResolvedValue(settings);
+      topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, name: 'Hàm số', availableQuestions: 50 }]);
+      recommendationModel.getAnswerHistory.mockResolvedValue(rows);
+      return (await getRecommendations(1, 'TOAN'))[0];
+    };
+
+    it('nâng ngưỡng thành thạo thì chủ đề đang khá chuyển từ thử thách về luyện tập', async () => {
+      const rows = [1, 0, 1, 0, 1, 1, 1, 1].map((ok) => makeHistoryRow(1, ok as 0 | 1, 'MEDIUM', 0));
+      const normal = await run({}, rows);
+      expect(normal.recommendationType).toBe('CHALLENGE');
+
+      const strict = await run({ masteryThresholdPct: 95 }, rows);
+      expect(strict.mastery).toBe(normal.mastery);
+      expect(strict.recommendationType).toBe('PRACTICE');
+      expect(strict.reasons[0]).toContain('để đạt 95%');
+    });
+
+    it('nâng số câu tối thiểu thì chủ đề mới làm 6 câu bị coi là chưa đủ dữ liệu', async () => {
+      const rows = Array.from({ length: 6 }, () => makeHistoryRow(1, 1, 'MEDIUM', 0));
+      expect((await run({}, rows)).recommendationType).toBe('CHALLENGE');
+
+      const strict = await run({ weakTopicMinAnswered: 10 }, rows);
+      expect(strict.recommendationType).toBe('PRACTICE');
+      expect(strict.reasons.join(' ')).toContain('cần ít nhất 10 câu');
+    });
   });
 
   describe('getRecommendations - Kiểm thử đầu vào & nhánh EXPLORE', () => {

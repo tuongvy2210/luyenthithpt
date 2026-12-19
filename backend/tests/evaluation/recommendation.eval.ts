@@ -12,6 +12,7 @@ import { buildProfiles, Profile, SITUATION_LABEL, TOPICS } from './profiles';
 jest.mock('../../src/models/subject.model', () => ({ findByCode: jest.fn() }));
 jest.mock('../../src/models/topic.model', () => ({ findAllWithQuestions: jest.fn() }));
 jest.mock('../../src/models/recommendation.model', () => ({ getAnswerHistory: jest.fn() }));
+jest.mock('../../src/models/setting.model', () => ({ findAllSettings: async () => ({}) }));
 jest.mock('../../src/models/studyPlan.model', () => ({ create: jest.fn(), findLatest: jest.fn() }));
 jest.mock('../../src/ai/llmPlanner', () => ({ isEnabled: () => false, planWithLlm: jest.fn() }));
 

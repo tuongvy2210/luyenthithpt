@@ -70,7 +70,7 @@ Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắ
 1. Mảng "days" có đúng totalDays phần tử, "day" đánh số liên tục từ 1.
 2. "topicId" chỉ được lấy từ các topicId có trong dữ liệu. Ngày làm đề tổng hợp thì topicId = null, difficulty = null, questionCount = 0.
 3. questionCount từ 5 đến 40 cho ngày luyện chủ đề và không vượt quá availableQuestions của chủ đề đó (chủ đề có ít hơn 5 câu thì lấy đúng availableQuestions). Nếu có minutesPerDay, ước lượng khoảng 2 phút một câu và không vượt quá thời gian đó.
-4. difficulty là EASY, MEDIUM hoặc HARD. Chủ đề mastery thấp (dưới 50%) bắt đầu từ EASY rồi tăng dần; chủ đề đã khá (từ 70%) dùng HARD.
+4. difficulty là EASY, MEDIUM hoặc HARD. Chủ đề mastery thấp (dưới 50%) bắt đầu từ EASY rồi tăng dần; chủ đề đã khá (suggestedDifficulty = HARD) dùng HARD.
 5. Ưu tiên chủ đề có priorityScore cao: xuất hiện sớm và nhiều buổi hơn. Ôn lặp lại có giãn cách: quay lại chủ đề yếu sau 2-3 ngày bằng một bài kiểm tra ngắn.
 6. Nếu totalDays từ 5 trở lên, ngày cuối là đề tổng hợp. Lộ trình dài thì cứ khoảng 7 ngày có một ngày đề tổng hợp.
    - Nếu phase.isFinal = false: lộ trình này CHƯA tới ngày thi. Ngày cuối là đề tổng hợp để đánh giá cuối chặng, không phải buổi về đích. Tập trung lấp lỗ hổng các chủ đề yếu và kiến thức nền; "summary" nói rõ đây là chặng mấy và sau chặng này còn chặng tiếp theo.
@@ -245,7 +245,7 @@ export function cacheKey(req: PlanRequest): string {
     o: { ...req.options, refresh: undefined, nextPhase: undefined },
     d: req.totalDays,
     p: req.phase ? [req.phase.number, req.phase.isFinal, req.phase.startDate] : null,
-    r: req.recs.map((r) => [r.topicId, r.totalAnswered, r.priorityScore, r.mastery, r.availableQuestions]),
+    r: req.recs.map((r) => [r.topicId, r.totalAnswered, r.priorityScore, r.mastery, r.availableQuestions, r.recommendationType]),
   });
   return `${req.userId}:${req.subjectCode}:${createHash('sha256').update(fingerprint).digest('hex')}`;
 }

@@ -272,7 +272,7 @@ async function main(): Promise<void> {
         ['shuffleQuestions', 'exam', 'BOOLEAN', 'false', 0, 'Tự động xáo trộn thứ tự câu hỏi khi bắt đầu thi'],
         ['showExplanationImmediately', 'exam', 'BOOLEAN', 'true', 0, 'Hiển thị giải thích chi tiết ngay sau khi nộp bài'],
         ['allowRetakeExam', 'exam', 'BOOLEAN', 'true', 0, 'Cho phép thí sinh làm lại đề thi nhiều lần'],
-        ['masteryThresholdPct', 'exam', 'NUMBER', '75', 0, 'Ngưỡng điểm tỷ lệ để đạt mức Thành thạo AI (%)'],
+        ['masteryThresholdPct', 'exam', 'NUMBER', '70', 0, 'Từ mức này trở lên, chủ đề được xem là làm tốt (%)'],
         ['weakTopicMinAnswered', 'exam', 'NUMBER', '5', 0, 'Số câu tối thiểu để hệ thống bắt đầu đánh giá chủ đề yếu'],
         ['part1PointPerQuestion', 'exam', 'NUMBER', '0.25', 0, 'Điểm mỗi câu trắc nghiệm nhiều lựa chọn (Phần 1)'],
         ['part2Score1Correct', 'exam', 'NUMBER', '0.1', 0, 'Điểm đúng 1 ý phần Đúng/Sai'],

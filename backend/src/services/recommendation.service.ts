@@ -6,6 +6,7 @@ import * as recommendationModel from '../models/recommendation.model';
 import * as studyPlanModel from '../models/studyPlan.model';
 import { traceTopic, BktObservation, MASTERED_THRESHOLD } from '../ai/bkt';
 import * as llmPlanner from '../ai/llmPlanner';
+import { getAnalysisThresholds } from './setting.service';
 
 export type RecommendationType = 'REVIEW_THEORY' | 'PRACTICE' | 'CHALLENGE' | 'EXPLORE';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
@@ -88,7 +89,6 @@ export interface PlanOptions {
 // Trọng số priority_score (tổng = 1), theo đặc tả mục 9
 const W = { weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 };
 const RECENT_WINDOW = 10; // số câu gần nhất dùng để đo xu hướng
-const MIN_EVIDENCE = 5; // dưới ngần này câu thì chưa đủ dữ liệu để kết luận
 const STALE_DAYS = 14; // quá ngần này ngày chưa ôn thì tính là "đã lâu"
 const FEW_DATA_MAX_MASTERY = 90; // chưa đủ dữ liệu thì mức nắm (%) không vượt quá mức này, dù làm đúng hết
 const EXPLORE_SCORE = 45; // điểm ưu tiên cho chủ đề chưa từng làm
@@ -128,10 +128,11 @@ async function assertSubject(rawSubjectCode: string): Promise<string> {
 
 export async function getRecommendations(userId: number, rawSubjectCode: string): Promise<Recommendation[]> {
   const subjectCode = await assertSubject(rawSubjectCode);
-  const [topics, history] = await Promise.all([
+  const [topics, history, { masteryPct, minAnswered }] = await Promise.all([
     // Chỉ gợi ý chủ đề có câu hỏi: chủ đề trống mà lọt vào khuyến nghị hay lộ trình thì bấm luyện sẽ báo lỗi
     topicModel.findAllWithQuestions(subjectCode),
     recommendationModel.getAnswerHistory(userId, subjectCode),
+    getAnalysisThresholds(), // ngưỡng quản trị viên đặt ở trang Cài đặt
   ]);
 
   const stats = new Map<number, TopicStats>();
@@ -186,7 +187,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     // và tỉ lệ đúng trên toàn bộ câu đã làm. Chỉ dùng BKT thì vài câu đúng cuối cùng đủ đẩy mức nắm lên trên 90%
     // dù trước đó sai nhiều (đo bằng npm run test:recommendation).
     const bkt = traceTopic(s.observations, now);
-    const fewData = s.total < MIN_EVIDENCE;
+    const fewData = s.total < minAnswered;
     const mastery = Math.min((bkt.pKnown * 100 + rawAccuracy) / 2, fewData ? FEW_DATA_MAX_MASTERY : 100);
 
     const weakness = 100 - mastery;
@@ -205,7 +206,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
       clamp(W.weakness * weakness + W.recency * recency + W.trend * trend + W.hardGap * hardGap)
     );
 
-    let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < 70 ? 'PRACTICE' : 'CHALLENGE';
+    let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < masteryPct ? 'PRACTICE' : 'CHALLENGE';
     // Chưa đủ dữ liệu thì chưa giao thử thách nâng cao, tránh kết luận vội từ vài câu làm đúng
     if (fewData && type === 'CHALLENGE') type = 'PRACTICE';
     const cfg = TYPE_CONFIG[type];
@@ -215,7 +216,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     const shownAcc = Math.round(rawAccuracy);
     const accNote = `(đúng ${s.correct}/${s.total} câu, ${shownAcc}%)`;
     if (mastery < 50) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, thấp hơn ngưỡng 50%.`);
-    else if (mastery < 70) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt 70%.`);
+    else if (mastery < masteryPct) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt ${masteryPct}%.`);
     else if (mastery >= MASTERED_THRESHOLD * 100) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã đạt mức nắm vững — nên thử câu khó để duy trì.`);
     else reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã khá tốt — nên thử câu khó để duy trì.`);
     if (daysSince >= STALE_DAYS) reasons.push(`Đã ${Math.floor(daysSince)} ngày chưa ôn chủ đề này.`);
@@ -223,7 +224,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     if (recent.length >= 5 && delta >= 10) reasons.push('Kết quả gần đây đang tiến bộ, hãy tiếp tục.');
     if (hardAcc !== null && hardAcc < 40) reasons.push(`Chỉ đúng ${Math.round(hardAcc)}% các câu khó.`);
     if (bkt.repeatedAnswers > 0) reasons.push(`Có ${bkt.repeatedAnswers} lần làm lại câu cũ, được tính nhẹ hơn vì có thể do nhớ đáp án.`);
-    if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${MIN_EVIDENCE} câu).`);
+    if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${minAnswered} câu).`);
 
     return {
       topicId: topic.id,
