@@ -1,6 +1,6 @@
 # Hướng dẫn Kiểm thử Giao diện Tự động (Playwright E2E)
 
-Thư mục này chứa bộ kiểm thử giao diện tự động (End-to-End UI Testing) bằng **Playwright** cho Frontend DOL THPT.
+Thư mục này chứa bộ kiểm thử giao diện tự động (End-to-End UI Testing) bằng **Playwright** cho Frontend Ôn Thi THPT.
 
 ## 1. Cấu trúc thư mục
 

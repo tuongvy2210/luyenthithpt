@@ -1,4 +1,5 @@
 import ApiError from '../utils/ApiError';
+import { defaultShortAnswerPoints } from '../constants/exam.constants';
 import * as subjectModel from '../models/subject.model';
 import * as examModel from '../models/exam.model';
 import * as questionModel from '../models/question.model';
@@ -187,7 +188,8 @@ export async function importQuestions(examId: number, source: questionModel.Ques
     }
   }
 
-  const result = await questionModel.replaceExamQuestions(examId, source, topicMap);
+  const shortAnswerPoints = defaultShortAnswerPoints(existing.subjectCode, existing.examType);
+  const result = await questionModel.replaceExamQuestions(examId, source, topicMap, shortAnswerPoints);
   return { imported: true, questionCount: result.count };
 }
 

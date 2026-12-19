@@ -1,4 +1,4 @@
-# DOL THPT – Frontend
+# Ôn Thi THPT – Frontend
 
 Giao diện người dùng **React 18 + Vite** cho hệ thống ôn luyện thi tốt nghiệp THPT & ĐGNL tích hợp AI.
 

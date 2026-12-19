@@ -9,6 +9,12 @@ const AuthContext = createContext(null)
 // hoc sinh dung chung 1 trinh duyet khong ghi de len nhau (moi khu vuc luu token o khoa rieng, xem api/client.js).
 const areaOf = (pathname) => (pathname.startsWith('/admin') ? 'admin' : 'site')
 const hasToken = (area) => !!localStorage.getItem(keysFor(area).access)
+// Loi tam thoi (mat mang, 429, may chu dang loi): phien van con dung nen giu lai va thu lai sau, khong dang xuat
+const isTemporary = (err) => {
+  const status = err?.response?.status
+  return !status || status === 429 || status >= 500
+}
+const RETRY_MS = 5000
 const clearTokens = (area) => {
   const keys = keysFor(area)
   localStorage.removeItem(keys.access)
@@ -27,33 +33,48 @@ export function AuthProvider({ children }) {
   const user = loaded ? state.user : null
   // Dang kiem tra token luc mo trang / doi khu vuc -> chua render route bao ve
   const initializing = !loaded && hasToken(area)
+  // Chua tai duoc phien vi loi tam thoi, dang tu thu lai
+  const [reconnecting, setReconnecting] = useState(false)
 
   useEffect(() => {
-    if (!hasToken(area)) {
-      setState({ area, user: null })
-      return undefined
-    }
+    setReconnecting(false)
     let cancelled = false
-    authApi
-      .me()
-      .then((me) => {
-        if (cancelled) return
-        // Phong ngua token cu (tu truoc khi tach phien): khu vuc hoc sinh khong duoc mang tai khoan ADMIN,
-        // khu vuc quan tri khong duoc mang tai khoan khac ADMIN.
-        const wrongArea = (area === 'site' && me.role === 'ADMIN') || (area === 'admin' && me.role !== 'ADMIN')
-        if (wrongArea) {
+    let timer
+    const load = () => {
+      if (!hasToken(area)) {
+        setReconnecting(false)
+        setState({ area, user: null })
+        return
+      }
+      authApi
+        .me()
+        .then((me) => {
+          if (cancelled) return
+          setReconnecting(false)
+          // Phong ngua token cu (tu truoc khi tach phien): khu vuc hoc sinh khong duoc mang tai khoan ADMIN,
+          // khu vuc quan tri khong duoc mang tai khoan khac ADMIN.
+          const wrongArea = (area === 'site' && me.role === 'ADMIN') || (area === 'admin' && me.role !== 'ADMIN')
+          if (wrongArea) {
+            clearTokens(area)
+            setState({ area, user: null })
+          } else {
+            setState({ area, user: me })
+          }
+        })
+        .catch((err) => {
+          if (cancelled) return
+          if (isTemporary(err) && hasToken(area)) {
+            setReconnecting(true)
+            timer = setTimeout(load, RETRY_MS)
+            return
+          }
+          setReconnecting(false)
           clearTokens(area)
           setState({ area, user: null })
-        } else {
-          setState({ area, user: me })
-        }
-      })
-      .catch(() => {
-        if (cancelled) return
-        clearTokens(area)
-        setState({ area, user: null })
-      })
-    return () => { cancelled = true }
+        })
+    }
+    load()
+    return () => { cancelled = true; clearTimeout(timer) }
   }, [area])
 
   useEffect(() => {
@@ -127,10 +148,10 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user, setUser, initializing, isAuthenticated: !!user, isAdmin: user?.role === 'ADMIN',
+      user, setUser, initializing, reconnecting, isAuthenticated: !!user, isAdmin: user?.role === 'ADMIN',
       register, verifyRegister, resendCode, login, adminLogin, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword,
     }),
-    [user, setUser, initializing, register, verifyRegister, resendCode, login, adminLogin, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword],
+    [user, setUser, initializing, reconnecting, register, verifyRegister, resendCode, login, adminLogin, loginWithGoogleCode, loginWithTokens, logout, forgotPassword, resetPassword],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

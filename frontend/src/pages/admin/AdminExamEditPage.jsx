@@ -376,7 +376,7 @@ export default function AdminExamEditPage() {
           <p className="import-hint" style={{ marginBottom: '16px' }}>
             Tải file mẫu và điền câu hỏi vào các sheet. Môn không có phần nào thì để trống sheet đó (ví dụ Tiếng Anh chỉ có Phần I,
             Sử/Địa/GDCD không có Phần III); xoá dòng mẫu ở sheet không dùng. Tổng điểm đề bằng tổng điểm các câu
-            (mỗi câu Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ). Tải file lên sẽ thay toàn bộ câu hỏi của đề này.
+            (mỗi câu Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ với môn Toán và 0,25đ với các môn khác). Tải file lên sẽ thay toàn bộ câu hỏi của đề này.
           </p>
 
           {importError && <div className="alert alert--error">{importError}</div>}

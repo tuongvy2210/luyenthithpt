@@ -301,7 +301,7 @@ function ChangePasswordForm() {
     e.preventDefault()
     const errs = {}
     if (!form.currentPassword) errs.currentPassword = 'Vui lòng nhập mật khẩu hiện tại'
-    if (form.newPassword.length < 6) errs.newPassword = 'Mật khẩu mới phải có ít nhất 6 ký tự'
+    if (form.newPassword.length < 8) errs.newPassword = 'Mật khẩu mới phải có ít nhất 8 ký tự'
     if (form.confirmPassword !== form.newPassword) errs.confirmPassword = 'Mật khẩu xác nhận không khớp'
     setErrors(errs)
     if (Object.keys(errs).length) return

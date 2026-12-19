@@ -15,13 +15,13 @@ describe('setting.service - Cài đặt hệ thống & Cache (White-box Unit Tes
 
   it('getPublicSettings chỉ trả các khóa công khai, KHÔNG lộ smtpPassword hay cấu hình nội bộ', async () => {
     settingModel.findAllSettings.mockResolvedValue({
-      siteName: 'ÔnThi THPT Pro',
+      siteName: 'Ôn Thi THPT Pro',
       smtpPassword: 'super-secret-password',
       jwtSessionDays: 30,
     });
 
     const pub = await settingService.getPublicSettings();
-    expect(pub.siteName).toBe('ÔnThi THPT Pro');
+    expect(pub.siteName).toBe('Ôn Thi THPT Pro');
     expect(pub.smtpPassword).toBeUndefined();
     expect(pub.jwtSessionDays).toBeUndefined();
     expect(Object.keys(pub).every((k) => settingService.PUBLIC_KEYS.has(k))).toBe(true);

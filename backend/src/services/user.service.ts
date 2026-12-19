@@ -109,8 +109,8 @@ export async function changePassword(userId: number, { currentPassword, newPassw
   if (!currentPassword) {
     throw new ApiError(400, 'Mật khẩu hiện tại không được để trống');
   }
-  if (!newPassword || newPassword.length < 6 || newPassword.length > 64) {
-    throw new ApiError(400, 'Mật khẩu mới phải từ 6 đến 64 ký tự');
+  if (!newPassword || newPassword.length < 8 || newPassword.length > 64) {
+    throw new ApiError(400, 'Mật khẩu mới phải từ 8 đến 64 ký tự');
   }
 
   const user = await userModel.findById(userId);

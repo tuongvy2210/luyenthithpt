@@ -8,6 +8,7 @@ import MathSyntaxHint from '../../components/admin/MathSyntaxHint'
 import SortTh from '../../components/SortTh'
 import TableToolbar from '../../components/TableToolbar'
 import { useSort } from '../../utils/useSort'
+import { defaultDurationMinutes } from '../../utils/examStandard'
 import { useDebounce } from '../../utils/useDebounce'
 import Modal from '../../components/Modal'
 import ConfirmDialog from '../../components/ConfirmDialog'
@@ -180,16 +181,7 @@ export default function AdminExamsPage() {
           meta={data ? `${data.totalItems} đề thi` : null}
         />
         <div className="table-responsive">
-          <table className="table table--fixed">
-            <colgroup>
-              <col style={{ width: '31%' }} />
-              <col style={{ width: '11%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '18%' }} />
-            </colgroup>
+          <table className="table table--cards table--exams">
             <thead>
               <tr>
                 <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
@@ -214,11 +206,11 @@ export default function AdminExamsPage() {
                         {e.title}
                       </Link>
                     </td>
-                    <td><span className="tag tag--primary">{e.subjectName}</span></td>
-                    <td>{EXAM_TYPE_LABELS[e.examType]}</td>
-                    <td>{e.durationMinutes} phút</td>
-                    <td>{e.attemptCount.toLocaleString('vi-VN')}</td>
-                    <td>
+                    <td data-label="Môn"><span className="tag tag--primary">{e.subjectName}</span></td>
+                    <td data-label="Loại đề" className="table__wrap-cell">{EXAM_TYPE_LABELS[e.examType]}</td>
+                    <td data-label="Thời lượng">{e.durationMinutes} phút</td>
+                    <td data-label="Lượt làm">{e.attemptCount.toLocaleString('vi-VN')}</td>
+                    <td data-label="Trạng thái">
                       <span className={`tag ${e.isPublished ? 'tag--success' : 'tag--muted'}`}>
                         {e.isPublished ? 'Công khai' : 'Đang ẩn'}
                       </span>
@@ -381,10 +373,14 @@ function ExcelQuestionPicker({ source, onChange, onPendingChange, topics = [] })
   )
 }
 
-const empty = { title: '', subjectCode: '', examType: 'THPT', durationMinutes: '90', description: '' }
+const empty = { title: '', subjectCode: '', examType: 'THPT', durationMinutes: '', description: '' }
 
 function ExamCreateModal({ subjects, onClose, onSaved }) {
-  const [form, setForm] = useState(() => ({ ...empty, subjectCode: subjects[0]?.code || '' }))
+  const [form, setForm] = useState(() => {
+    const subjectCode = subjects[0]?.code || ''
+    return { ...empty, subjectCode, durationMinutes: String(defaultDurationMinutes(subjectCode)) }
+  })
+  const [durationEdited, setDurationEdited] = useState(false) // admin da tu nhap thoi luong thi khong tu doi nua
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -400,8 +396,12 @@ function ExamCreateModal({ subjects, onClose, onSaved }) {
   }, [form.subjectCode])
 
   const onChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-    setErrors({ ...errors, [e.target.name]: undefined })
+    const { name, value } = e.target
+    const next = { ...form, [name]: value }
+    if (name === 'durationMinutes') setDurationEdited(true)
+    else if (!durationEdited) next.durationMinutes = String(defaultDurationMinutes(next.subjectCode, next.examType))
+    setForm(next)
+    setErrors({ ...errors, [name]: undefined })
   }
 
   const onSubmit = async (e) => {

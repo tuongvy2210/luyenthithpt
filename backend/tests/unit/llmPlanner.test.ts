@@ -38,8 +38,8 @@ const {
 } = require('../../src/ai/llmPlanner');
 
 const recs = [
-  { topicId: 1, topicName: 'Hàm số', priorityScore: 80, recommendationType: 'REVIEW_THEORY', recommendationLabel: '', accuracy: 30, mastery: 20, totalAnswered: 10, suggestedQuestions: 20, suggestedDifficulty: 'EASY', reasons: ['r1'] },
-  { topicId: 2, topicName: 'Tích phân', priorityScore: 50, recommendationType: 'PRACTICE', recommendationLabel: '', accuracy: 60, mastery: 62, totalAnswered: 8, suggestedQuestions: 15, suggestedDifficulty: 'MEDIUM', reasons: ['r2'] },
+  { topicId: 1, topicName: 'Hàm số', priorityScore: 80, recommendationType: 'REVIEW_THEORY', recommendationLabel: '', accuracy: 30, mastery: 20, totalAnswered: 10, suggestedQuestions: 20, availableQuestions: 50, suggestedDifficulty: 'EASY', reasons: ['r1'] },
+  { topicId: 2, topicName: 'Tích phân', priorityScore: 50, recommendationType: 'PRACTICE', recommendationLabel: '', accuracy: 60, mastery: 62, totalAnswered: 8, suggestedQuestions: 15, availableQuestions: 50, suggestedDifficulty: 'MEDIUM', reasons: ['r2'] },
 ];
 
 function rawPlan(totalDays: number, patch: (d: any, i: number) => any = (d) => d) {
@@ -84,6 +84,24 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     ['không có ngày luyện chủ đề nào', rawPlan(5, (d) => ({ ...d, topicId: null })), /không có ngày luyện/],
   ])('từ chối lộ trình: %s', (_label, raw, message) => {
     expect(() => validatePlan(raw, 5, recs)).toThrow(message as RegExp);
+  });
+
+  it('đổi từ kỹ thuật LLM chép từ dữ liệu sang từ học sinh hiểu được', () => {
+    const raw = rawPlan(5, (d, i) =>
+      i === 0 ? { ...d, activity: 'Làm 15 câu EASY, rồi mức MEDIUM.', reason: 'Mastery chỉ 16%, accuracy 14% và priorityScore 68.' } : d
+    );
+    raw.summary = 'Ưu tiên chủ đề có mastery thấp.';
+    const plan = validatePlan(raw, 5, recs);
+    expect(plan.days[0].activity).toBe('Làm 15 câu dễ, rồi mức trung bình.');
+    expect(plan.days[0].reason).toBe('Mức đã nắm chỉ 16%, tỉ lệ đúng 14% và điểm ưu tiên 68.');
+    expect(plan.summary).toBe('Ưu tiên chủ đề có mức đã nắm thấp.');
+    expect(plan.days[0].difficulty).toBe('EASY');
+  });
+
+  it('hạ số câu (cả trong mô tả) khi LLM giao nhiều hơn số câu chủ đề đang có', () => {
+    const few = recs.map((r) => ({ ...r, availableQuestions: 4 }));
+    const plan = validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 15, activity: 'Luyện 15 câu' } : d)), 5, few);
+    expect(plan.days[0]).toMatchObject({ questionCount: 4, activity: 'Luyện 4 câu' });
   });
 
   it('giới hạn số câu theo thời gian học mỗi ngày (khoảng 2 phút/câu)', () => {

@@ -17,7 +17,7 @@ export default function DashboardTrendSection({
 }) {
   return (
     <div className={`admin-panel card dash-span-8 ${collapsed ? 'is-collapsed' : ''}`}>
-      <div className="admin-panel__head">
+      <div className="admin-panel__head admin-panel__head--stack">
         <h2 className="section-title">Xu hướng luyện đề &amp; chủ đề</h2>
         <div className="dash-panel-actions">
           <div className="dash-inline-legend">

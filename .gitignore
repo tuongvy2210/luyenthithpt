@@ -12,6 +12,7 @@ test-results/
 backend/tests/api/reports/
 backend/tests/performance/reports/
 backend/tests/security/reports/
+backend/tests/evaluation/reports/
 coverage/
 
 # Ghi chu ca nhan, khong dua len git

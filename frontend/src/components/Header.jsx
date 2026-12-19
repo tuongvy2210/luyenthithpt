@@ -46,10 +46,10 @@ export default function Header() {
   return (
     <header className={`header ${isScrolled ? 'is-scrolled' : ''}`}>
       <div className="container header__inner">
-        <Link to="/" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
+        <Link to="/" className="logo" aria-label={settings.siteName || 'Ôn Thi THPT'}>
           <img
             src={settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'}
-            alt={settings.siteName || 'ÔnThi THPT'}
+            alt={settings.siteName || 'Ôn Thi THPT'}
             className="logo__img"
           />
         </Link>

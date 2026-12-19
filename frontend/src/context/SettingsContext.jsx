@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { settingsApi } from '../api/settingsApi'
 
 const DEFAULT_PUBLIC_SETTINGS = {
-  siteName: 'ÔnThi THPT',
+  siteName: 'Ôn Thi THPT',
   siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới',
   supportEmail: 'hotro@onthithpt.edu.vn',
   supportPhone: '1900 636 899',
   address: 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh',
-  copyrightText: '© 2026 ÔnThi THPT. Bảo lưu mọi quyền.',
+  copyrightText: '© 2026 Ôn Thi THPT. Bảo lưu mọi quyền.',
   logoUrl: '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png',
   primaryColor: '#1d4ed8',
   timezone: 'Asia/Ho_Chi_Minh',

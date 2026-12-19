@@ -139,7 +139,7 @@ export default function AdminTopicsPage() {
           meta={data ? `${data.pagination.total} chủ đề` : null}
         />
         <div className="table-responsive">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
                 <SortTh label="Chủ đề" sortKey="name" sort={sort} onSort={toggle} />
@@ -158,7 +158,7 @@ export default function AdminTopicsPage() {
                 topicRows.map((t) => (
                   <tr key={t.id}>
                     <td className="table__title-cell">{t.name}</td>
-                    <td><span className="tag tag--primary">{subjects.find((s) => s.code === t.subjectCode)?.name || t.subjectCode}</span></td>
+                    <td data-label="Môn"><span className="tag tag--primary">{subjects.find((s) => s.code === t.subjectCode)?.name || t.subjectCode}</span></td>
                     <td className="table__actions">
                       <button
                         className="icon-btn"

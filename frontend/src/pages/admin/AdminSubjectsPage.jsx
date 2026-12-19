@@ -132,7 +132,7 @@ export default function AdminSubjectsPage() {
           meta={`${subjectRows.length} / ${subjects.length} môn học`}
         />
         <div className="table-responsive">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
                 <SortTh label="Mã môn" sortKey="code" sort={sort} onSort={toggle} />
@@ -152,10 +152,10 @@ export default function AdminSubjectsPage() {
               ) : (
                 subjectRows.map((s) => (
                   <tr key={s.code}>
-                    <td><span className="tag">{s.code}</span></td>
+                    <td data-label="Mã môn"><span className="tag">{s.code}</span></td>
                     <td className="table__title-cell">{s.name}</td>
-                    <td>{s.hot ? <span className="tag tag--primary">Hot</span> : '—'}</td>
-                    <td>{s.examCount}</td>
+                    <td data-label="Nổi bật">{s.hot ? <span className="tag tag--primary">Hot</span> : '—'}</td>
+                    <td data-label="Số đề thi">{s.examCount}</td>
                     <td className="table__actions">
                       <button
                         className="icon-btn"

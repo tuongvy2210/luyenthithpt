@@ -1,3 +1,4 @@
+import { vnStartOfDay } from '../utils/vnTime';
 import { body, param, query } from 'express-validator';
 
 export const analyticsQuery = [
@@ -28,9 +29,7 @@ export const generatePlan = [
     .bail()
     .custom((value: string) => {
       const exam = new Date(`${value.slice(0, 10)}T00:00:00`);
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      return exam.getTime() > today.getTime();
+      return exam.getTime() > vnStartOfDay(new Date()).getTime();
     })
     .withMessage('Ngày thi phải sau hôm nay'),
   body('targetScore')
