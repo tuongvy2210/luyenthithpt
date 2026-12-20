@@ -7,13 +7,6 @@ import Avatar from '../components/Avatar'
 import CustomSelect from '../components/CustomSelect'
 import { Eye, EyeOff } from 'lucide-react'
 
-const TARGET_EXAMS = [
-  { value: 'THPT', label: 'Tốt nghiệp THPT' },
-  { value: 'DGNL_HCM', label: 'ĐGNL ĐHQG TP.HCM' },
-  { value: 'DGNL_HN', label: 'ĐGNL ĐHQG Hà Nội' },
-  { value: 'DGTD_BK', label: 'ĐGTD ĐH Bách khoa Hà Nội' },
-]
-
 const GENDERS = [
   { value: 'MALE', label: 'Nam' },
   { value: 'FEMALE', label: 'Nữ' },
@@ -36,7 +29,6 @@ const toForm = (u) => ({
   gender: u.gender || '',
   school: u.school || '',
   province: u.province || '',
-  targetExam: u.targetExam || '',
 })
 
 export default function ProfilePage() {
@@ -55,13 +47,6 @@ export default function ProfilePage() {
         <AvatarUploader user={user} onUploaded={setUser} />
         <h2 className="profile-sidebar__name">{user.fullName}</h2>
         <p className="profile-sidebar__email">{user.email}</p>
-        <div className="profile-sidebar__meta">
-          {user.targetExam && (
-            <span className="tag tag--primary">
-              {TARGET_EXAMS.find((t) => t.value === user.targetExam)?.label}
-            </span>
-          )}
-        </div>
         <p className="profile-sidebar__joined">
           Tham gia từ {new Date(user.createdAt).toLocaleDateString('vi-VN')}
         </p>
@@ -234,26 +219,14 @@ function ProfileForm({ user, onSaved }) {
           />
         </div>
         <div className="form-group">
-          <label htmlFor="targetExam">Mục tiêu thi</label>
-          <CustomSelect
-            id="targetExam"
-            name="targetExam"
-            value={form.targetExam}
-            options={TARGET_EXAMS}
-            placeholder="-- Chọn mục tiêu thi --"
-            onChange={onChange}
-            clearable
-          />
-        </div>
-      </div>
-
-      <div className="form-row">
-        <div className="form-group">
           <label htmlFor="school">Trường THPT</label>
           <input id="school" name="school" className={cls('school')} value={form.school}
             onChange={onChange} placeholder="THPT Nguyễn Thị Minh Khai" />
           {err('school')}
         </div>
+      </div>
+
+      <div className="form-row">
         <div className="form-group">
           <label htmlFor="province">Tỉnh / Thành phố</label>
           <CustomSelect

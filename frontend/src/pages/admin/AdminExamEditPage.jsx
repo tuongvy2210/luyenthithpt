@@ -291,34 +291,17 @@ export default function AdminExamEditPage() {
                 {errors.subjectCode && <span className="field-error">{errors.subjectCode}</span>}
               </div>
               <div className="form-group">
-                <label htmlFor="examType">Loại đề</label>
-                <select
-                  id="examType"
-                  name="examType"
+                <label htmlFor="durationMinutes">Thời lượng (phút)</label>
+                <input
+                  id="durationMinutes"
+                  name="durationMinutes"
+                  type="number"
+                  min="1"
                   className="input"
-                  value={form.examType}
+                  value={form.durationMinutes}
                   onChange={onChange}
-                >
-                  {Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="durationMinutes">Thời lượng (phút)</label>
-              <input
-                id="durationMinutes"
-                name="durationMinutes"
-                type="number"
-                min="1"
-                className="input"
-                value={form.durationMinutes}
-                onChange={onChange}
-              />
             </div>
 
             <div className="form-group">

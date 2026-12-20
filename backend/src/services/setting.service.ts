@@ -9,7 +9,7 @@ const CACHE_TTL_MS = 60 * 1000; // 1 phut
 export const DEFAULT_SETTINGS: Record<string, any> = {
   // General (Public)
   siteName: 'Ôn Thi THPT',
-  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới',
+  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT chuẩn cấu trúc mới',
   supportEmail: 'hotro@onthithpt.edu.vn',
   supportPhone: '1900 636 899',
   address: 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh',

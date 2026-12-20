@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -25,8 +25,13 @@ function answerStatus(question, value) {
   return typeof value === 'string' && value.trim() !== '' ? 'answered' : 'empty'
 }
 
+// Doi sang de khac thi lam moi toan bo man hinh: khong giu lai vi tri cau, cau tra loi, dong ho cua de truoc
 export default function ExamTakingPage() {
   const { id } = useParams()
+  return <ExamTaking key={id} id={id} />
+}
+
+function ExamTaking({ id }) {
   const navigate = useNavigate()
 
   const [exam, setExam] = useState(null)
@@ -84,11 +89,11 @@ export default function ExamTakingPage() {
 
   // Dem nguoc thoi gian, tu dong nop khi het gio
   useEffect(() => {
-    if (secondsLeft === null) return
+    if (secondsLeft === null || flatQuestions.length === 0) return
     if (secondsLeft <= 0) { doSubmit(); return }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
     return () => clearTimeout(timer)
-  }, [secondsLeft, doSubmit])
+  }, [secondsLeft, doSubmit, flatQuestions.length])
 
   // Canh bao neu roi trang khi dang lam dang do
   useEffect(() => {
@@ -129,6 +134,15 @@ export default function ExamTakingPage() {
   }
   if (!exam || !parts) {
     return <div className="page-loading">Đang tải đề thi...</div>
+  }
+
+  if (total === 0) {
+    return (
+      <div className="container exam-taking__error">
+        <div className="alert alert--error">Đề thi này chưa có câu hỏi.</div>
+        <Link to={`/exams/${id}`} className="btn btn--primary">Quay lại đề thi</Link>
+      </div>
+    )
   }
 
   const q = flatQuestions[current]

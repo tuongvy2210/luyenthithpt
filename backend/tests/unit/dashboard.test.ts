@@ -148,6 +148,11 @@ describe('Admin Dashboard - Date Range Filtering & Stats (White-box Unit Tests)'
       expect(stats.totalQuestions).toBe(1000);
       expect(stats.avgScore).toBe(7.25);
 
+      // Lượt làm bài: tổng bài nộp thật từ trước tới nay, không theo from/to và không cộng attempt_count
+      expect(stats.totalAttempts).toBe(500);
+      expect(calls[1][0]).toContain('FROM exam_attempts');
+      expect(calls[1][0]).not.toContain('attempt_count');
+
       expect(stats.trend).toEqual([
         { iso: '2026-11-01', date: '01/11', attempts: 4, practice: 0 },
         { iso: '2026-11-02', date: '02/11', attempts: 0, practice: 5 },

@@ -6,6 +6,7 @@ import { userApi } from '../api/authApi'
 import { examApi } from '../api/examApi'
 import { topicApi } from '../api/topicApi'
 import Avatar from '../components/Avatar'
+import ErrorBoundary from '../components/ErrorBoundary'
 import {
   IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout, AdminSidebarArt,
 } from '../components/AdminIcons'
@@ -331,7 +332,9 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

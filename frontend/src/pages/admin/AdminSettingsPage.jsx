@@ -13,7 +13,7 @@ const TABS = [
 
 const INITIAL_SETTINGS = {
   siteName: 'Ôn Thi THPT',
-  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới',
+  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT chuẩn cấu trúc mới',
   copyrightText: '© 2026 Ôn Thi THPT. Bảo lưu mọi quyền.',
   logoUrl: '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png',
   bannerEnabled: true,

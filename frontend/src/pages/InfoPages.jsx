@@ -34,7 +34,7 @@ function Section({ title, children }) {
 
 export function AboutPage() {
   return (
-    <InfoLayout title="Giới thiệu" subtitle="Ôn Thi THPT – nền tảng luyện thi tốt nghiệp THPT và đánh giá năng lực, hoàn toàn miễn phí.">
+    <InfoLayout title="Giới thiệu" subtitle="Ôn Thi THPT – nền tảng luyện thi tốt nghiệp THPT, hoàn toàn miễn phí.">
       <Section title="Chúng tôi là ai?">
         <p>
           Ôn Thi THPT là nền tảng luyện thi trực tuyến dành cho học sinh lớp 10, 11, 12, được xây dựng trong khuôn khổ
@@ -44,7 +44,7 @@ export function AboutPage() {
       </Section>
       <Section title="Bạn có thể làm gì ở đây?">
         <ul>
-          <li><strong>Kho đề thi phong phú:</strong> lọc theo môn học, khối lớp và loại kỳ thi (thi thử, đề minh hoạ, đề chính thức…).</li>
+          <li><strong>Kho đề thi phong phú:</strong> lọc theo môn học hoặc tìm theo tên đề, gồm đề thi thử và đề chính thức.</li>
           <li><strong>Thi thử đúng cấu trúc:</strong> đủ ba dạng câu hỏi trắc nghiệm, đúng/sai và trả lời ngắn, có đồng hồ đếm ngược.</li>
           <li><strong>Chấm điểm tức thì:</strong> xem đáp án và lời giải từng câu ngay sau khi nộp bài.</li>
           <li><strong>Phân tích học tập:</strong> thống kê tỉ lệ làm đúng theo từng chủ đề và gợi ý chủ đề nên ôn tập trước.</li>

@@ -21,6 +21,7 @@ export default function DashboardScoreDistSection({
 
   const b1 = buckets[0]?.count || 0
   const b2 = buckets[1]?.count || 0
+  const b3 = buckets[2]?.count || 0
   const b4 = buckets[3]?.count || 0
   const b5 = buckets[4]?.count || 0
   const belowAvgCount = b1 + b2
@@ -69,6 +70,10 @@ export default function DashboardScoreDistSection({
             <div>
               <span>Khá (6.5 – 8.0)</span>
               <strong style={{ color: '#1d4ed8' }}>{fmtPct(b4)}% ({b4.toLocaleString('vi-VN')} bài)</strong>
+            </div>
+            <div>
+              <span>Trung bình (5.0 – 6.5)</span>
+              <strong style={{ color: '#2563eb' }}>{fmtPct(b3)}% ({b3.toLocaleString('vi-VN')} bài)</strong>
             </div>
             <div>
               <span>Dưới TB (&lt; 5.0)</span>

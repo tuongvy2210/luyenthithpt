@@ -7,7 +7,7 @@ test.describe('Luồng học sinh & Kho đề thi (Student UI)', () => {
     await setupBaseMocks(page)
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: /Luyện thi tốt nghiệp THPT và ĐGNL miễn phí/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Luyện thi tốt nghiệp THPT miễn phí/i })).toBeVisible()
     await expect(page.locator('.hero__stats')).toContainText('3')
     await expect(page.locator('.hero__stats')).toContainText('90')
 
@@ -37,7 +37,7 @@ test.describe('Luồng học sinh & Kho đề thi (Student UI)', () => {
     await page.getByRole('button', { name: 'Tìm kiếm' }).click()
 
     await expect(page.getByText('1 đề thi')).toBeVisible()
-    await expect(page.getByText('Đề thi thử ĐGNL Tiếng Anh 2026')).toBeVisible()
+    await expect(page.getByText('Đề thi thử THPT Tiếng Anh 2026')).toBeVisible()
     expect(pageErrors).toEqual([])
   })
 

@@ -13,7 +13,6 @@ import DashboardKpiSection from '../../components/admin/dashboard/DashboardKpiSe
 import DashboardTrendSection from '../../components/admin/dashboard/DashboardTrendSection'
 import DashboardScoreDistSection from '../../components/admin/dashboard/DashboardScoreDistSection'
 import DashboardSubjectStatsSection from '../../components/admin/dashboard/DashboardSubjectStatsSection'
-import DashboardTargetExamSection from '../../components/admin/dashboard/DashboardTargetExamSection'
 import DashboardRecentAttemptsSection from '../../components/admin/dashboard/DashboardRecentAttemptsSection'
 import DashboardHotExamsSection from '../../components/admin/dashboard/DashboardHotExamsSection'
 import DashboardRecentUsersSection from '../../components/admin/dashboard/DashboardRecentUsersSection'
@@ -163,17 +162,12 @@ export default function AdminDashboardPage() {
             />
           </div>
 
-          {/* Hàng 3: Thống kê môn học (7) + Kỳ thi mục tiêu (5) */}
+          {/* Hàng 3: Thống kê môn học (12) */}
           <div className="dash-grid-2">
             <DashboardSubjectStatsSection
               subjectPerformance={subjectPerformance}
               collapsed={Boolean(collapsed.subjectStats)}
               onToggle={() => toggleSection('subjectStats')}
-            />
-            <DashboardTargetExamSection
-              targetExamBreakdown={examStats?.targetExamBreakdown}
-              collapsed={Boolean(collapsed.targetExam)}
-              onToggle={() => toggleSection('targetExam')}
             />
           </div>
 

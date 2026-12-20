@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { examAdminApi, EXAM_TYPE_LABELS } from '../../api/examApi'
+import { examAdminApi } from '../../api/examApi'
 import { topicApi } from '../../api/topicApi'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { downloadTemplate, parseExamWorkbook, readWorkbookFile } from '../../utils/examExcel'
@@ -16,10 +16,6 @@ import Pagination from '../../components/Pagination'
 import { Eye, EyeOff, FileSpreadsheet, Image as ImageIcon, Pencil, Plus, Trash2 } from 'lucide-react'
 
 const PAGE_SIZE = 10
-const TYPE_OPTIONS = [
-  { value: '', label: 'Tất cả loại đề' },
-  ...Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-]
 const STATUS_OPTIONS = [
   { value: '', label: 'Tất cả trạng thái' },
   { value: 'published', label: 'Công khai' },
@@ -29,7 +25,6 @@ const STATUS_OPTIONS = [
 export default function AdminExamsPage() {
   const [params, setParams] = useSearchParams()
   const subject = params.get('subject') || ''
-  const examType = params.get('examType') || ''
   const keyword = params.get('keyword') || ''
   const status = params.get('status') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
@@ -51,7 +46,6 @@ export default function AdminExamsPage() {
   const { sorted: examRows, sort, toggle } = useSort(data?.items, {
     title: (e) => e.title,
     subjectName: (e) => e.subjectName,
-    examType: (e) => EXAM_TYPE_LABELS[e.examType],
     durationMinutes: (e) => e.durationMinutes,
     attemptCount: (e) => e.attemptCount,
     isPublished: (e) => (e.isPublished ? 1 : 0),
@@ -67,7 +61,6 @@ export default function AdminExamsPage() {
     setError('')
     examAdminApi.exams({
       subject: subject || undefined,
-      examType: examType || undefined,
       keyword: keyword || undefined,
       status: status || undefined,
       sortBy: sort.key || undefined,
@@ -79,7 +72,7 @@ export default function AdminExamsPage() {
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [subject, examType, keyword, status, page, sort.key, sort.dir, reloadTick])
+  }, [subject, keyword, status, page, sort.key, sort.dir, reloadTick])
 
   const update = (changes) => {
     setParams((prev) => {
@@ -163,13 +156,6 @@ export default function AdminExamsPage() {
               onChange: (v) => update({ subject: v }),
             },
             {
-              key: 'examType',
-              label: 'Loại đề',
-              value: examType,
-              options: TYPE_OPTIONS,
-              onChange: (v) => update({ examType: v }),
-            },
-            {
               key: 'status',
               label: 'Trạng thái',
               value: status,
@@ -186,7 +172,6 @@ export default function AdminExamsPage() {
               <tr>
                 <SortTh label="Tên đề thi" sortKey="title" sort={sort} onSort={toggle} />
                 <SortTh label="Môn" sortKey="subjectName" sort={sort} onSort={toggle} />
-                <SortTh label="Loại đề" sortKey="examType" sort={sort} onSort={toggle} />
                 <SortTh label="Thời lượng" sortKey="durationMinutes" sort={sort} onSort={toggle} />
                 <SortTh label="Lượt làm" sortKey="attemptCount" sort={sort} onSort={toggle} />
                 <SortTh label="Trạng thái" sortKey="isPublished" sort={sort} onSort={toggle} />
@@ -195,9 +180,9 @@ export default function AdminExamsPage() {
             </thead>
             <tbody>
               {loading && !data ? (
-                <tr><td colSpan={7} className="table__empty">Đang tải...</td></tr>
+                <tr><td colSpan={6} className="table__empty">Đang tải...</td></tr>
               ) : data?.items.length === 0 ? (
-                <tr><td colSpan={7} className="table__empty">Không tìm thấy đề thi nào</td></tr>
+                <tr><td colSpan={6} className="table__empty">Không tìm thấy đề thi nào</td></tr>
               ) : (
                 examRows?.map((e) => (
                   <tr key={e.id}>
@@ -207,7 +192,6 @@ export default function AdminExamsPage() {
                       </Link>
                     </td>
                     <td data-label="Môn"><span className="tag tag--primary">{e.subjectName}</span></td>
-                    <td data-label="Loại đề" className="table__wrap-cell">{EXAM_TYPE_LABELS[e.examType]}</td>
                     <td data-label="Thời lượng">{e.durationMinutes} phút</td>
                     <td data-label="Lượt làm">{e.attemptCount.toLocaleString('vi-VN')}</td>
                     <td data-label="Trạng thái">
@@ -450,19 +434,10 @@ function ExamCreateModal({ subjects, onClose, onSaved }) {
             {errors.subjectCode && <span className="field-error">{errors.subjectCode}</span>}
           </div>
           <div className="form-group">
-            <label htmlFor="examType">Loại đề</label>
-            <select id="examType" name="examType" className="input" value={form.examType} onChange={onChange}>
-              {Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+            <label htmlFor="durationMinutes">Thời lượng (phút)</label>
+            <input id="durationMinutes" name="durationMinutes" type="number" min="1" className="input"
+              value={form.durationMinutes} onChange={onChange} />
           </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="durationMinutes">Thời lượng (phút)</label>
-          <input id="durationMinutes" name="durationMinutes" type="number" min="1" className="input"
-            value={form.durationMinutes} onChange={onChange} />
         </div>
 
         <div className="form-group">

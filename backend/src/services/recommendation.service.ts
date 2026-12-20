@@ -91,6 +91,7 @@ const W = { weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 };
 const RECENT_WINDOW = 10; // số câu gần nhất dùng để đo xu hướng
 const STALE_DAYS = 14; // quá ngần này ngày chưa ôn thì tính là "đã lâu"
 const FEW_DATA_MAX_MASTERY = 90; // chưa đủ dữ liệu thì mức nắm (%) không vượt quá mức này, dù làm đúng hết
+const WEAK_HARD_PCT = 40; // đúng dưới mức này (%) ở câu khó thì coi là còn yếu câu khó
 const EXPLORE_SCORE = 45; // điểm ưu tiên cho chủ đề chưa từng làm
 const MINUTES_PER_QUESTION = 2; // ước lượng thời gian làm 1 câu khi quy đổi phút/ngày ra số câu
 
@@ -207,22 +208,32 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     );
 
     let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < masteryPct ? 'PRACTICE' : 'CHALLENGE';
-    // Chưa đủ dữ liệu thì chưa giao thử thách nâng cao, tránh kết luận vội từ vài câu làm đúng
-    if (fewData && type === 'CHALLENGE') type = 'PRACTICE';
+    const shownMastery = Math.round(mastery);
+    const shownAcc = Math.round(rawAccuracy);
+    const weakHard = hardAcc !== null && hardAcc < WEAK_HARD_PCT;
+    // BKT có thể kéo mức nắm qua ngưỡng dù học sinh còn sai nhiều. Chỉ giao thử thách nâng cao khi đủ dữ liệu,
+    // tỉ lệ đúng cũng đạt ngưỡng và không yếu câu khó; nếu không thì luyện củng cố trước.
+    const notReady = fewData
+      ? 'cần làm thêm câu để đánh giá chắc hơn'
+      : shownAcc < masteryPct
+        ? `nhưng tỉ lệ đúng chưa đạt ${masteryPct}% — nên luyện củng cố trước khi thử câu khó`
+        : weakHard
+          ? 'nhưng câu khó còn yếu — nên luyện củng cố trước khi thử câu khó'
+          : null;
+    if (type === 'CHALLENGE' && notReady) type = 'PRACTICE';
     const cfg = TYPE_CONFIG[type];
 
     const reasons: string[] = [];
-    const shownMastery = Math.round(mastery);
-    const shownAcc = Math.round(rawAccuracy);
     const accNote = `(đúng ${s.correct}/${s.total} câu, ${shownAcc}%)`;
     if (mastery < 50) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, thấp hơn ngưỡng 50%.`);
     else if (mastery < masteryPct) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt ${masteryPct}%.`);
+    else if (notReady) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, ${notReady}.`);
     else if (mastery >= MASTERED_THRESHOLD * 100) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã đạt mức nắm vững — nên thử câu khó để duy trì.`);
     else reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã khá tốt — nên thử câu khó để duy trì.`);
     if (daysSince >= STALE_DAYS) reasons.push(`Đã ${Math.floor(daysSince)} ngày chưa ôn chủ đề này.`);
     if (recent.length >= 5 && delta <= -10) reasons.push('Kết quả các câu gần đây đang giảm so với trung bình.');
     if (recent.length >= 5 && delta >= 10) reasons.push('Kết quả gần đây đang tiến bộ, hãy tiếp tục.');
-    if (hardAcc !== null && hardAcc < 40) reasons.push(`Chỉ đúng ${Math.round(hardAcc)}% các câu khó.`);
+    if (weakHard) reasons.push(`Chỉ đúng ${Math.round(hardAcc!)}% các câu khó.`);
     if (bkt.repeatedAnswers > 0) reasons.push(`Có ${bkt.repeatedAnswers} lần làm lại câu cũ, được tính nhẹ hơn vì có thể do nhớ đáp án.`);
     if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${minAnswered} câu).`);
 

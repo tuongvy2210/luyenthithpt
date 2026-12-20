@@ -15,7 +15,7 @@ export default function Footer() {
               className="logo__img"
             />
           </Link>
-          <p className="footer__desc">{settings.siteTagline || 'Nền tảng luyện thi tốt nghiệp THPT và ĐGNL miễn phí.'}</p>
+          <p className="footer__desc">{settings.siteTagline || 'Nền tảng luyện thi tốt nghiệp THPT miễn phí.'}</p>
         </div>
         <ul className="footer__links">
           <li><Link to="/about">Giới thiệu</Link></li>

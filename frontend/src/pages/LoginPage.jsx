@@ -136,7 +136,7 @@ export function AuthAside() {
           className="logo__img"
         />
       </div>
-      <h2>Luyện thi tốt nghiệp THPT và ĐGNL miễn phí</h2>
+      <h2>Luyện thi tốt nghiệp THPT miễn phí</h2>
       <ul className="auth-benefits">
         <li><Check size={16} className="ico" /> Kho đề thi phong phú, cập nhật liên tục</li>
         <li><Check size={16} className="ico" /> Thi thử đúng format, chấm điểm tức thì</li>

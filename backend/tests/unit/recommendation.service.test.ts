@@ -309,6 +309,38 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(r.recommendationType).not.toBe('CHALLENGE');
     });
 
+    describe('chỉ giao Thử thách khi tỉ lệ đúng đạt ngưỡng và không yếu câu khó', () => {
+      const run = async (rows: object[]) => {
+        topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, name: 'Xác suất', availableQuestions: 50 }]);
+        recommendationModel.getAnswerHistory.mockResolvedValue(rows);
+        return (await getRecommendations(1, 'TOAN'))[0];
+      };
+      const rows = (results: (0 | 1)[], difficulty: 'MEDIUM' | 'HARD') => results.map((r) => makeHistoryRow(1, r, difficulty));
+
+      it('đúng 4/8 câu, BKT kéo mức nắm qua 70% thì vẫn chỉ luyện củng cố', async () => {
+        const r = await run(rows([0, 0, 0, 0, 1, 1, 1, 1], 'MEDIUM'));
+        expect(r.accuracy).toBe(50);
+        expect(r.mastery).toBeGreaterThanOrEqual(70);
+        expect(r.recommendationType).toBe('PRACTICE');
+        expect(r.suggestedDifficulty).toBe('MEDIUM');
+        expect(r.reasons[0]).toContain('nhưng tỉ lệ đúng chưa đạt 70%');
+      });
+
+      it('tỉ lệ đúng cao nhưng câu khó đúng dưới 40% thì luyện củng cố', async () => {
+        const r = await run([...rows([0, 0, 1], 'HARD'), ...rows([1, 1, 1, 1, 1, 1, 1, 1, 1], 'MEDIUM')]);
+        expect(r.accuracy).toBeGreaterThanOrEqual(70);
+        expect(r.recommendationType).toBe('PRACTICE');
+        expect(r.reasons[0]).toContain('câu khó còn yếu');
+        expect(r.reasons).toContain('Chỉ đúng 33% các câu khó.');
+      });
+
+      it('tỉ lệ đúng đạt ngưỡng và câu khó ổn thì vẫn giao Thử thách', async () => {
+        const r = await run([...rows([0, 1, 1], 'HARD'), ...rows([1, 1, 1, 1, 1, 1, 1], 'MEDIUM')]);
+        expect(r.recommendationType).toBe('CHALLENGE');
+        expect(r.reasons[0]).toContain('nên thử câu khó');
+      });
+    });
+
     it('đánh dấu câu làm lại trong lý do khuyến nghị', async () => {
       topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số', availableQuestions: 50 }]);
       recommendationModel.getAnswerHistory.mockResolvedValue(
