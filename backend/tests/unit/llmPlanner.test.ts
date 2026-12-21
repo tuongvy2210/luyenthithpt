@@ -35,7 +35,9 @@ const {
   isEnabled,
   SYSTEM_PROMPT,
   findSameTopicStreak,
+  estimateCostUsd,
 } = require('../../src/ai/llmPlanner');
+const logger = require('../../src/utils/logger').default;
 
 const recs = [
   { topicId: 1, topicName: 'Hàm số', priorityScore: 80, recommendationType: 'REVIEW_THEORY', recommendationLabel: '', accuracy: 30, mastery: 20, totalAnswered: 10, suggestedQuestions: 20, availableQuestions: 50, suggestedDifficulty: 'EASY', reasons: ['r1'] },
@@ -244,5 +246,76 @@ describe('llmPlanner - gọi LLM, bộ nhớ đệm và dự phòng (planWithLlm
     mockParse.mockRejectedValue(new sdk.APIError(429));
     const result = await planWithLlm(request());
     expect(result).toEqual({ ok: false, reason: 'Lỗi API LLM (429)' });
+  });
+});
+
+describe('llmPlanner - nhật ký mỗi lần gọi LLM (mô hình, thời gian, token, chi phí, lý do)', () => {
+  const usage = {
+    prompt_tokens: 3000,
+    completion_tokens: 2000,
+    total_tokens: 5000,
+    prompt_tokens_details: { cached_tokens: 1000 },
+    completion_tokens_details: { reasoning_tokens: 1200 },
+  };
+  const lastLog = (level: 'info' | 'warn') => {
+    const calls = (logger[level] as jest.Mock).mock.calls;
+    return calls[calls.length - 1][1];
+  };
+
+  beforeEach(() => {
+    clearCache();
+    mockParse.mockReset();
+    (logger.info as jest.Mock).mockClear();
+    (logger.warn as jest.Mock).mockClear();
+  });
+
+  it('ước tính chi phí theo token: phần đầu vào đã lưu đệm tính giá rẻ hơn, mô hình kèm ngày phiên bản vẫn nhận ra', () => {
+    // (2000 × 0,25 + 1000 × 0,025 + 2000 × 2) / 1.000.000 = 0,004525 USD
+    expect(estimateCostUsd('gpt-5-mini', usage)).toBeCloseTo(0.004525, 6);
+    expect(estimateCostUsd('gpt-5-mini-2025-08-07', usage)).toBeCloseTo(0.004525, 6);
+  });
+
+  it('không đoán chi phí khi không biết giá mô hình hoặc không có số token', () => {
+    expect(estimateCostUsd('mo-hinh-la', usage)).toBeNull();
+    expect(estimateCostUsd('gpt-5-mini', undefined)).toBeNull();
+  });
+
+  it('gọi thành công: ghi mô hình thật, thời gian, token và chi phí; không ghi thông tin học sinh', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(5)), model: 'gpt-5-mini-2025-08-07', usage });
+    await planWithLlm(request());
+
+    expect(logger.warn).not.toHaveBeenCalled();
+    const log = lastLog('info');
+    expect(log).toMatchObject({
+      event: 'llm_plan', outcome: 'AI', subjectCode: 'TOAN', totalDays: 5, model: 'gpt-5-mini-2025-08-07',
+      promptTokens: 3000, cachedPromptTokens: 1000, completionTokens: 2000, reasoningTokens: 1200, totalTokens: 5000, reason: null,
+    });
+    expect(log.durationMs).toBeGreaterThanOrEqual(0);
+    expect(log.estimatedCostUsd).toBeCloseTo(0.004525, 6);
+    expect(JSON.stringify(log)).not.toMatch(/userId|email|fullName/);
+  });
+
+  it('lấy từ bộ nhớ đệm: ghi là CACHE, chi phí 0', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(5)), usage });
+    await planWithLlm(request());
+    await planWithLlm(request());
+    expect(lastLog('info')).toMatchObject({ outcome: 'CACHE', estimatedCostUsd: 0, durationMs: 0 });
+  });
+
+  it('kết quả bị loại vẫn ghi số token đã tốn và lý do dùng lộ trình mẫu', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(3)), usage });
+    await planWithLlm(request());
+    const log = lastLog('warn');
+    expect(log).toMatchObject({ outcome: 'FALLBACK', promptTokens: 3000, completionTokens: 2000 });
+    expect(log.reason).toMatch(/Số ngày/);
+    expect(log.estimatedCostUsd).toBeCloseTo(0.004525, 6);
+  });
+
+  it('lỗi API: ghi lý do, không có token và chi phí', async () => {
+    mockParse.mockRejectedValue(new sdk.APIError(429));
+    await planWithLlm(request());
+    expect(lastLog('warn')).toMatchObject({
+      outcome: 'FALLBACK', model: 'gpt-5-mini', reason: 'Lỗi API LLM (429)', promptTokens: null, estimatedCostUsd: null,
+    });
   });
 });

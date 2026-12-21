@@ -422,6 +422,8 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
     } else {
       notice = 'AI tạm thời chưa sắp xếp được lộ trình, hệ thống dùng lộ trình mẫu dựa trên điểm ưu tiên.';
     }
+  } else {
+    llmPlanner.logPlanCall({ outcome: 'FALLBACK', subjectCode, totalDays, reason: 'Chưa cấu hình OPENAI_API_KEY' });
   }
   if (!content) {
     content = { source: 'RULE_BASED', summary: null, tips: [], notice, days: buildRuleBasedDays(recs, totalDays, options.minutesPerDay) };

@@ -79,6 +79,12 @@ const env = {
     model: process.env.LLM_MODEL || 'gpt-5-mini',
     timeoutMs: Number(process.env.LLM_TIMEOUT_MS) || 30_000,
     cacheTtlMinutes: Number(process.env.LLM_PLAN_CACHE_MINUTES) || 360,
+    // Giá (USD / 1 triệu token) để ước tính chi phí trong nhật ký; để trống thì dùng giá tham khảo trong ai/llmPlanner.ts
+    prices: {
+      input: Number(process.env.LLM_PRICE_INPUT_PER_1M) || 0,
+      cachedInput: Number(process.env.LLM_PRICE_CACHED_INPUT_PER_1M) || 0,
+      output: Number(process.env.LLM_PRICE_OUTPUT_PER_1M) || 0,
+    },
   },
 };
 

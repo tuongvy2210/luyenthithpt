@@ -46,7 +46,7 @@ export function AboutPage() {
         <ul>
           <li><strong>Kho đề thi phong phú:</strong> lọc theo môn học hoặc tìm theo tên đề, gồm đề thi thử và đề chính thức.</li>
           <li><strong>Thi thử đúng cấu trúc:</strong> đủ ba dạng câu hỏi trắc nghiệm, đúng/sai và trả lời ngắn, có đồng hồ đếm ngược.</li>
-          <li><strong>Chấm điểm tức thì:</strong> xem đáp án và lời giải từng câu ngay sau khi nộp bài.</li>
+          <li><strong>Chấm điểm tức thì:</strong> xem điểm, đáp án đúng và kết quả đúng/sai từng câu ngay sau khi nộp bài.</li>
           <li><strong>Phân tích học tập:</strong> thống kê tỉ lệ làm đúng theo từng chủ đề và gợi ý chủ đề nên ôn tập trước.</li>
           <li><strong>Quản lý luyện tập:</strong> lưu lại lịch sử làm bài, điểm trung bình và tiến bộ của bạn.</li>
         </ul>
@@ -129,7 +129,7 @@ export function TermsPage() {
       </Section>
       <Section title="4. Nội dung học tập">
         <p>
-          Đề thi và lời giải được cung cấp nhằm mục đích ôn tập, tham khảo. Chúng tôi cố gắng đảm bảo tính chính xác nhưng
+          Đề thi và đáp án được cung cấp nhằm mục đích ôn tập, tham khảo. Chúng tôi cố gắng đảm bảo tính chính xác nhưng
           không cam kết nội dung luôn hoàn toàn không có sai sót, và kết quả trên hệ thống không thay thế kết quả thi chính thức.
           Gợi ý phân tích học tập mang tính tham khảo.
         </p>

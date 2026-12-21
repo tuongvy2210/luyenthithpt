@@ -20,6 +20,7 @@ jest.mock('../../src/models/setting.model', () => ({ findAllSettings: jest.fn(),
 jest.mock('../../src/ai/llmPlanner', () => ({
   isEnabled: jest.fn(() => false),
   planWithLlm: jest.fn(),
+  logPlanCall: jest.fn(),
 }));
 
 const subjectModel = require('../../src/models/subject.model');
@@ -464,6 +465,8 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       const plan = await generatePlan(1, 'TOAN');
       expect(llmPlanner.planWithLlm).not.toHaveBeenCalled();
       expect(plan).toMatchObject({ source: 'RULE_BASED', notice: null, totalDays: 7 });
+      // vẫn ghi nhật ký lý do dùng lộ trình mẫu
+      expect(llmPlanner.logPlanCall).toHaveBeenCalledWith({ outcome: 'FALLBACK', subjectCode: 'TOAN', totalDays: 7, reason: 'Chưa cấu hình OPENAI_API_KEY' });
     });
   });
 

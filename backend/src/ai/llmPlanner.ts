@@ -254,14 +254,88 @@ export function clearCache(): void {
   cache.clear();
 }
 
+// ---- Nhật ký mỗi lần tạo lộ trình bằng LLM (không ghi họ tên, email hay mã học sinh) ----
+type LlmUsage = {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number } | null;
+  completion_tokens_details?: { reasoning_tokens?: number } | null;
+} | null | undefined;
+
+type TokenPrice = { input: number; cachedInput: number; output: number };
+
+/**
+ * Giá tham khảo (USD cho 1 triệu token) để ƯỚC TÍNH chi phí trong nhật ký, không dùng để tính tiền.
+ * Giá có thể đổi: kiểm tra lại trên trang giá của OpenAI, hoặc đặt LLM_PRICE_* trong .env để ghi đè.
+ */
+const REFERENCE_PRICES: Record<string, TokenPrice> = {
+  'gpt-5-mini': { input: 0.25, cachedInput: 0.025, output: 2.0 },
+};
+
+function priceFor(model: string): TokenPrice | null {
+  const p = env.llm.prices;
+  if (p && p.input > 0 && p.output > 0) return { input: p.input, cachedInput: p.cachedInput > 0 ? p.cachedInput : p.input, output: p.output };
+  // Mô hình trả về có thể kèm ngày phiên bản (vd. gpt-5-mini-2025-08-07): khớp theo tiền tố dài nhất
+  const name = Object.keys(REFERENCE_PRICES).sort((a, b) => b.length - a.length).find((k) => model === k || model.startsWith(`${k}-`));
+  return name ? REFERENCE_PRICES[name] : null;
+}
+
+/** Chi phí ước tính (USD) của một lần gọi; null nếu không có số token hoặc không biết giá mô hình */
+export function estimateCostUsd(model: string, usage: LlmUsage): number | null {
+  if (!usage || usage.prompt_tokens == null || usage.completion_tokens == null) return null;
+  const price = priceFor(model);
+  if (!price) return null;
+  const cached = Math.min(usage.prompt_tokens_details?.cached_tokens ?? 0, usage.prompt_tokens);
+  const cost = ((usage.prompt_tokens - cached) * price.input + cached * price.cachedInput + usage.completion_tokens * price.output) / 1_000_000;
+  return Math.round(cost * 1e6) / 1e6;
+}
+
+export type LlmCallOutcome = 'AI' | 'CACHE' | 'FALLBACK';
+
+/** Ghi 1 dòng nhật ký cho mỗi lần tạo lộ trình: mô hình, thời gian, token, chi phí ước tính, lý do dùng lộ trình mẫu */
+export function logPlanCall(entry: {
+  outcome: LlmCallOutcome;
+  subjectCode: string;
+  totalDays: number;
+  model?: string;
+  durationMs?: number;
+  usage?: LlmUsage;
+  reason?: string;
+}): void {
+  const model = entry.model || env.llm.model;
+  const u = entry.usage;
+  const context: Record<string, unknown> = {
+    event: 'llm_plan',
+    outcome: entry.outcome,
+    subjectCode: entry.subjectCode,
+    totalDays: entry.totalDays,
+    model,
+    durationMs: entry.durationMs ?? null,
+    promptTokens: u?.prompt_tokens ?? null,
+    cachedPromptTokens: u?.prompt_tokens_details?.cached_tokens ?? null,
+    completionTokens: u?.completion_tokens ?? null,
+    reasoningTokens: u?.completion_tokens_details?.reasoning_tokens ?? null,
+    totalTokens: u?.total_tokens ?? null,
+    estimatedCostUsd: entry.outcome === 'CACHE' ? 0 : estimateCostUsd(model, u),
+    reason: entry.reason ?? null,
+  };
+  if (entry.outcome === 'FALLBACK') logger.warn('LLM không sắp xếp được lộ trình, dùng lộ trình mẫu', context);
+  else logger.info(entry.outcome === 'CACHE' ? 'Lộ trình AI lấy từ bộ nhớ đệm, không gọi LLM' : 'LLM đã sắp xếp lộ trình', context);
+}
+
 /** Gọi LLM, kiểm tra kết quả. Không bao giờ ném lỗi: thất bại trả { ok: false } để dùng lộ trình dự phòng. */
 export async function planWithLlm(req: PlanRequest): Promise<PlanResult> {
   const key = cacheKey(req);
   const hit = cache.get(key);
   if (hit && hit.expiresAt > Date.now() && !req.options.refresh) {
+    logPlanCall({ outcome: 'CACHE', subjectCode: req.subjectCode, totalDays: req.totalDays, durationMs: 0 });
     return { ok: true, plan: hit.plan, cached: true };
   }
 
+  const startedAt = Date.now();
+  let model: string = env.llm.model;
+  let usage: LlmUsage;
   try {
     // Structured Outputs: OpenAI buộc câu trả lời đúng JSON Schema sinh từ LlmPlanSchema
     const completion = await getClient().chat.completions.parse({
@@ -273,6 +347,9 @@ export async function planWithLlm(req: PlanRequest): Promise<PlanResult> {
       ],
       response_format: zodResponseFormat(LlmPlanSchema, 'study_plan'),
     });
+    // Ghi lại mô hình thật và số token ngay khi có phản hồi: kể cả khi kết quả bị loại thì vẫn đã tốn tiền
+    if (completion.model) model = completion.model;
+    usage = completion.usage;
 
     const choice = completion.choices[0];
     if (!choice) throw new Error('LLM không trả về kết quả');
@@ -287,10 +364,11 @@ export async function planWithLlm(req: PlanRequest): Promise<PlanResult> {
       if (oldest !== undefined) cache.delete(oldest);
     }
     cache.set(key, { plan, expiresAt: Date.now() + env.llm.cacheTtlMinutes * 60_000 });
+    logPlanCall({ outcome: 'AI', subjectCode: req.subjectCode, totalDays: req.totalDays, model, durationMs: Date.now() - startedAt, usage });
     return { ok: true, plan, cached: false };
   } catch (err) {
     const reason = err instanceof OpenAI.APIError ? `Lỗi API LLM (${err.status ?? 'kết nối'})` : err instanceof Error ? err.message : String(err);
-    logger.warn('LLM không sắp xếp được lộ trình, dùng lộ trình rule-based', { subjectCode: req.subjectCode, reason });
+    logPlanCall({ outcome: 'FALLBACK', subjectCode: req.subjectCode, totalDays: req.totalDays, model, durationMs: Date.now() - startedAt, usage, reason });
     return { ok: false, reason };
   }
 }
