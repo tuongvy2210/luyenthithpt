@@ -214,6 +214,32 @@ describe('llmPlanner - gọi LLM, bộ nhớ đệm và dự phòng (planWithLlm
     expect(mockParse).toHaveBeenCalledTimes(1);
   });
 
+  it('nội dung thật gửi sang OpenAI chỉ gồm trường học tập cho phép, không lộ mã, họ tên, email, số điện thoại của học sinh', async () => {
+    mockParse.mockResolvedValue(completion(rawPlan(5)));
+    const personal = { userId: 98765, fullName: 'Nguyễn Văn Riêng', email: 'hocsinh.rieng@example.com', phone: '0912345678' };
+    const recsWithExtra = recs.map((r) => ({ ...r, ...personal }));
+    await planWithLlm({ ...request({ minutesPerDay: 30, targetScore: 8, note: 'Bận thứ 7' }), ...personal, userId: 98765, recs: recsWithExtra });
+
+    const { messages } = mockParse.mock.calls[0][0];
+    expect(messages).toHaveLength(2);
+    expect(messages[0].content).toBe(SYSTEM_PROMPT);
+    const sent = JSON.stringify(messages);
+    for (const value of ['98765', 'Nguyễn Văn Riêng', 'hocsinh.rieng@example.com', '0912345678']) expect(sent).not.toContain(value);
+    expect(sent).not.toMatch(/userId|fullName|email|phone/);
+
+    const payload = JSON.parse(messages[1].content);
+    expect(Object.keys(payload).sort()).toEqual(['constraints', 'subjectCode', 'topics']);
+    for (const t of payload.topics) {
+      expect(Object.keys(t).sort()).toEqual(
+        ['accuracy', 'availableQuestions', 'mastery', 'priorityScore', 'reasons', 'suggestedDifficulty', 'suggestedQuestions', 'suggestedType', 'topicId', 'topicName', 'totalAnswered'].sort()
+      );
+    }
+    expect(Object.keys(payload.constraints).sort()).toEqual(
+      ['daysUntilExam', 'minutesPerDay', 'phase', 'studentNote', 'targetScore', 'totalDays'].sort()
+    );
+    expect(payload.constraints.studentNote).toBe('Bận thứ 7');
+  });
+
   it('refresh = true thì bỏ qua bộ nhớ đệm và gọi lại LLM', async () => {
     mockParse.mockResolvedValue(completion(rawPlan(5)));
     await planWithLlm(request());
