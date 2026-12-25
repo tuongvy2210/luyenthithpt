@@ -1,6 +1,6 @@
 # Hướng dẫn Kiểm thử Hiệu năng (Grafana k6)
 
-Thư mục này chứa kịch bản kiểm thử hiệu năng chuẩn bằng **Grafana k6** cho Backend DOL THPT, tự động xuất báo cáo HTML Web Dashboard kèm biểu đồ timeline và bảng metric (`avg`, `med`, `p90`, `p95`, `p99`, `checks`, `thresholds`).
+Thư mục này chứa kịch bản kiểm thử hiệu năng chuẩn bằng **Grafana k6** cho Backend Ôn Thi THPT, tự động xuất báo cáo HTML Web Dashboard kèm biểu đồ timeline và bảng metric (`avg`, `med`, `p90`, `p95`, `p99`, `checks`, `thresholds`).
 
 ```text
 backend/tests/performance/

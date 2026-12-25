@@ -5,6 +5,7 @@ import { analyticsApi } from '../api/analyticsApi'
 import { getErrorMessage } from '../api/client'
 import SubjectIcon from '../components/SubjectIcon'
 import RecommendationSection from '../components/RecommendationSection'
+import TopicPracticeList from '../components/TopicPracticeList'
 import ProgressSection from '../components/ProgressSection'
 import { ChartColumn, TriangleAlert, CircleCheck, Target, ArrowRight, Library, Zap } from 'lucide-react'
 
@@ -54,6 +55,7 @@ export default function LearningAnalyticsPage() {
   }, [selectedSubject])
 
   const avg = data ? Math.round(data.avgAccuracy) : 0
+  const { weakPct, strongPct, minAnswered } = data?.thresholds || { weakPct: 50, strongPct: 70, minAnswered: 5 }
   const strongCount = data ? data.topicMastery.filter((t) => t.level === 'STRONG').length : 0
   const currentName = subjects.find((s) => s.code === selectedSubject)?.name
 
@@ -62,7 +64,7 @@ export default function LearningAnalyticsPage() {
       <div className="page-banner">
         <h1 className="page-banner__title">Phân tích học tập</h1>
         <p className="page-banner__desc">
-          Mức độ thành thạo theo từng chủ đề, dựa trên lịch sử làm bài của bạn để biết nên ôn phần nào trước.
+          Tỉ lệ làm đúng theo từng chủ đề, tính từ lịch sử làm bài và luyện tập của bạn để biết nên ôn phần nào trước.
         </p>
         <div className="an-subjects">
           {subjects.map((s) => (
@@ -82,11 +84,14 @@ export default function LearningAnalyticsPage() {
           {Array.from({ length: 3 }, (_, i) => <div key={i} className="practice-row practice-row--skeleton" />)}
         </div>
       ) : data && data.topicMastery.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state__icon"><ChartColumn size={40} /></div>
-          <p>Chưa có dữ liệu để phân tích môn {currentName || 'này'} — làm vài đề thi thuộc môn này trước đã nhé.</p>
-          <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary">Đến kho đề thi</Link>
-        </div>
+        <>
+          <div className="empty-state">
+            <div className="empty-state__icon"><ChartColumn size={40} /></div>
+            <p>Chưa có dữ liệu để phân tích môn {currentName || 'này'} — nên làm một đề thi trước để biết mình yếu phần nào.</p>
+            <Link to={`/exams?subject=${selectedSubject}`} className="btn btn--primary">Đến kho đề thi</Link>
+          </div>
+          <TopicPracticeList key={selectedSubject} subject={selectedSubject} />
+        </>
       ) : data && (
         <>
           <div className="an-summary">
@@ -95,11 +100,14 @@ export default function LearningAnalyticsPage() {
                 <strong>{avg}%</strong>
               </div>
               <div>
-                <h2>Mức thành thạo trung bình</h2>
+                <h2>Tỉ lệ làm đúng trung bình</h2>
                 <p>
-                  {avg >= 70 ? 'Nền tảng rất tốt, hãy giữ phong độ!'
-                    : avg >= 50 ? 'Đang tiến bộ, cần củng cố thêm vài chủ đề.'
+                  {avg >= strongPct ? 'Nền tảng rất tốt, hãy giữ phong độ!'
+                    : avg >= weakPct ? 'Đang tiến bộ, cần củng cố thêm vài chủ đề.'
                     : 'Cần ôn tập thêm để nắm chắc kiến thức.'}
+                </p>
+                <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  Trung bình của các chủ đề đã làm; chủ đề chưa làm không được tính.
                 </p>
               </div>
             </div>
@@ -111,7 +119,7 @@ export default function LearningAnalyticsPage() {
             <div className="an-mini card an-mini--green">
               <em><CircleCheck size={24} /></em>
               <strong>{strongCount}</strong>
-              <span>Chủ đề đã thành thạo</span>
+              <span>Chủ đề làm tốt (từ {strongPct}%)</span>
             </div>
           </div>
 
@@ -119,7 +127,7 @@ export default function LearningAnalyticsPage() {
             <section className="an-section">
               <div className="an-section__head">
                 <h2><Target size={20} className="ico" /> Nên ôn tập trước</h2>
-                <p>Những chủ đề có mức thành thạo dưới 50%.</p>
+                <p>Những chủ đề đã làm ít nhất {minAnswered} câu và có tỉ lệ đúng dưới {weakPct}%.</p>
               </div>
               <div className="an-weak-grid">
                 {data.weakTopics.map((t, i) => (
@@ -144,11 +152,11 @@ export default function LearningAnalyticsPage() {
 
           <section className="an-section">
             <div className="an-section__head">
-              <h2><Library size={20} className="ico" /> Thành thạo theo chủ đề</h2>
+              <h2><Library size={20} className="ico" /> Tỉ lệ đúng theo chủ đề</h2>
               <div className="an-legend">
-                <span><i style={{ background: LEVEL_COLOR.WEAK }} />Yếu</span>
-                <span><i style={{ background: LEVEL_COLOR.DEVELOPING }} />Đang phát triển</span>
-                <span><i style={{ background: LEVEL_COLOR.STRONG }} />Thành thạo</span>
+                <span><i style={{ background: LEVEL_COLOR.WEAK }} />Ưu tiên cao</span>
+                <span><i style={{ background: LEVEL_COLOR.DEVELOPING }} />Cần củng cố</span>
+                <span><i style={{ background: LEVEL_COLOR.STRONG }} />Duy trì</span>
               </div>
             </div>
             <div className="an-topic-grid">

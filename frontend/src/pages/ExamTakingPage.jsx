@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { examApi, STATEMENT_LETTERS } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -25,13 +25,19 @@ function answerStatus(question, value) {
   return typeof value === 'string' && value.trim() !== '' ? 'answered' : 'empty'
 }
 
+// Doi sang de khac thi lam moi toan bo man hinh: khong giu lai vi tri cau, cau tra loi, dong ho cua de truoc
 export default function ExamTakingPage() {
   const { id } = useParams()
+  return <ExamTaking key={id} id={id} />
+}
+
+function ExamTaking({ id }) {
   const navigate = useNavigate()
 
   const [exam, setExam] = useState(null)
   const [parts, setParts] = useState(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState('') // loi tai de: khong co gi de hien thi
+  const [submitError, setSubmitError] = useState('') // loi nop bai: van giu man hinh va cau tra loi de nop lai
   const [answers, setAnswers] = useState({})
   const [flagged, setFlagged] = useState(() => new Set())
   const [current, setCurrent] = useState(0)
@@ -67,24 +73,27 @@ export default function ExamTakingPage() {
     if (submittedRef.current) return
     submittedRef.current = true
     setSubmitting(true)
-    const durationSeconds = Math.round((Date.now() - startedAtRef.current) / 1000)
+    setSubmitError('')
+    // Nop lai sau khi het gio (do mat mang) thi thoi gian lam van chi tinh den luc het gio
+    const durationSeconds = Math.min(Math.round((Date.now() - startedAtRef.current) / 1000), exam.durationMinutes * 60)
     try {
       const result = await examApi.submit(id, answers, durationSeconds)
       navigate(`/exams/${id}/results/${result.attemptId}`, { replace: true })
     } catch (err) {
       submittedRef.current = false
       setSubmitting(false)
-      setError(getErrorMessage(err))
+      setShowSubmitConfirm(false)
+      setSubmitError(getErrorMessage(err))
     }
-  }, [id, answers, navigate])
+  }, [id, answers, exam, navigate])
 
   // Dem nguoc thoi gian, tu dong nop khi het gio
   useEffect(() => {
-    if (secondsLeft === null) return
+    if (secondsLeft === null || flatQuestions.length === 0) return
     if (secondsLeft <= 0) { doSubmit(); return }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000)
     return () => clearTimeout(timer)
-  }, [secondsLeft, doSubmit])
+  }, [secondsLeft, doSubmit, flatQuestions.length])
 
   // Canh bao neu roi trang khi dang lam dang do
   useEffect(() => {
@@ -100,10 +109,13 @@ export default function ExamTakingPage() {
   const total = flatQuestions.length
   const answeredCount = flatQuestions.filter((q) => answerStatus(q, answers[q.id]) === 'answered').length
 
-  const selectMcq = (qid, key) => setAnswers((prev) => ({ ...prev, [qid]: key }))
+  // Het gio thi khoa bai: nop loi van nop lai duoc nhung khong sua cau tra loi nua
+  const timeUp = secondsLeft !== null && secondsLeft <= 0
+  const updateAnswers = (updater) => { if (!timeUp) setAnswers(updater) }
+  const selectMcq = (qid, key) => updateAnswers((prev) => ({ ...prev, [qid]: key }))
   const selectStatement = (qid, key, value) =>
-    setAnswers((prev) => ({ ...prev, [qid]: { ...(prev[qid] || {}), [key]: value } }))
-  const setShortAnswer = (qid, value) => setAnswers((prev) => ({ ...prev, [qid]: value }))
+    updateAnswers((prev) => ({ ...prev, [qid]: { ...(prev[qid] || {}), [key]: value } }))
+  const setShortAnswer = (qid, value) => updateAnswers((prev) => ({ ...prev, [qid]: value }))
 
   const toggleFlag = (qid) => {
     setFlagged((prev) => {
@@ -124,6 +136,15 @@ export default function ExamTakingPage() {
     return <div className="page-loading">Đang tải đề thi...</div>
   }
 
+  if (total === 0) {
+    return (
+      <div className="container exam-taking__error">
+        <div className="alert alert--error">Đề thi này chưa có câu hỏi.</div>
+        <Link to={`/exams/${id}`} className="btn btn--primary">Quay lại đề thi</Link>
+      </div>
+    )
+  }
+
   const q = flatQuestions[current]
   const low = secondsLeft <= 300
 
@@ -142,6 +163,17 @@ export default function ExamTakingPage() {
           {submitting ? 'Đang nộp...' : 'Nộp bài'}
         </button>
       </header>
+
+      {submitError && (
+        <div className="alert alert--error exam-taking__submit-error" role="alert">
+          <span>
+            <strong>Chưa nộp được bài: {submitError}.</strong>{' '}
+            {timeUp ? 'Đã hết giờ làm bài, câu trả lời của bạn vẫn còn.' : 'Câu trả lời của bạn vẫn còn, bạn có thể làm tiếp.'}{' '}
+            Đừng tải lại hoặc đóng trang, hãy kiểm tra mạng rồi nộp lại.
+          </span>
+          <button type="button" className="btn btn--primary btn--sm" onClick={doSubmit} disabled={submitting}>Nộp lại</button>
+        </div>
+      )}
 
       <div className="exam-taking__body">
         <main className="exam-taking__question card">

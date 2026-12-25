@@ -19,9 +19,9 @@ const ADMIN_EMAIL = __ENV.ADMIN_EMAIL || "";
 const ADMIN_PASSWORD = __ENV.ADMIN_PASSWORD || "";
 
 // Custom metrics theo nhóm nghiệp vụ
-const publicFlowDuration = new Trend("dol_public_flow_ms", true);
-const adminStatsDuration = new Trend("dol_admin_stats_ms", true);
-const businessErrorRate = new Rate("dol_business_errors");
+const publicFlowDuration = new Trend("onthi_public_flow_ms", true);
+const adminStatsDuration = new Trend("onthi_admin_stats_ms", true);
+const businessErrorRate = new Rate("onthi_business_errors");
 
 export const options = {
   // Mô hình tải nhiều giai đoạn: Warm-up -> Normal Load -> Peak -> Ramp-down
@@ -44,7 +44,7 @@ export const options = {
     http_req_failed: ["rate<0.01"], // Tỷ lệ lỗi HTTP < 1%
     http_req_duration: ["p(95)<2000", "p(99)<3000"], // Đúng chuẩn p95 & p99 của k6
     checks: ["rate>0.99"], // > 99% check nghiệp vụ đạt
-    dol_business_errors: ["rate<0.01"],
+    onthi_business_errors: ["rate<0.01"],
   },
   summaryTrendStats: ["avg", "min", "med", "p(90)", "p(95)", "p(99)", "max"],
 };

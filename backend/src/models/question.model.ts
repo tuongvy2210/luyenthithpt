@@ -89,7 +89,7 @@ function parseJsonField<T>(field: unknown): T | null {
 
 export async function findPublicQuestionsByExamId(examId: number): Promise<PartSectionPublic[]> {
   const [rows] = await pool.query<QuestionRow[]>(
-    `SELECT id, exam_id, part, order_index, type, content, image_url, options_json, statements_json
+    `SELECT id, exam_id, part, order_index, type, content, image_url, options_json, statements_json, points
      FROM questions
      WHERE exam_id = ?
      ORDER BY
@@ -103,6 +103,10 @@ export async function findPublicQuestionsByExamId(examId: number): Promise<PartS
        id ASC`,
     [examId]
   );
+
+  // Điểm mỗi câu lấy từ dữ liệu của đề (Phần III: Toán 0,5đ, môn khác 0,25đ)
+  const pointsOf = (part: 'I' | 'III') =>
+    Number(rows.find((r) => r.part === part)?.points) || PART_META[part].pointsPerQuestion;
 
   const partsMap: Record<'I' | 'II' | 'III', QuestionPublic[]> = {
     I: [],
@@ -135,6 +139,7 @@ export async function findPublicQuestionsByExamId(examId: number): Promise<PartS
     {
       key: 'I',
       ...PART_META.I,
+      pointsPerQuestion: pointsOf('I'),
       questions: partsMap.I,
     },
     {
@@ -145,6 +150,7 @@ export async function findPublicQuestionsByExamId(examId: number): Promise<PartS
     {
       key: 'III',
       ...PART_META.III,
+      pointsPerQuestion: pointsOf('III'),
       questions: partsMap.III,
     },
   ];
@@ -223,7 +229,9 @@ export async function replaceExamQuestions(
   examId: number,
   source: QuestionImportSource,
   /** Map topicName -> topic_id, do service tra cuu truoc va truyen vao */
-  topicMap: Map<string, number> = new Map()
+  topicMap: Map<string, number> = new Map(),
+  /** Điểm mỗi câu Phần III khi file nhập không ghi điểm (Toán 0,5đ, môn khác 0,25đ) */
+  shortAnswerPoints = 0.5
 ): Promise<{ count: number }> {
   const conn = await pool.getConnection();
   try {
@@ -278,7 +286,7 @@ export async function replaceExamQuestions(
     if (source.II && Array.isArray(source.II)) {
       source.II.forEach((item, idx) => {
         const orderIndex = idx + 1;
-        let statementsFormatted: Array<{ key: string; text: string }> = [];
+        const statementsFormatted: Array<{ key: string; text: string }> = [];
         const correctMap: Record<string, boolean> = {};
 
         if (Array.isArray(item.statements)) {
@@ -328,7 +336,7 @@ export async function replaceExamQuestions(
           null,
           null,
           JSON.stringify(answer),
-          item.points ?? 0.50,
+          item.points ?? shortAnswerPoints,
           item.topicName ? (topicMap.get(item.topicName.trim()) ?? null) : null,
           item.difficulty || null,
           item.explanation || null,

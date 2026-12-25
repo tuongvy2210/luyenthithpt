@@ -68,7 +68,7 @@ export default function ExamResultPage() {
           <Link to={`/exams/${id}`} className="btn btn--ghost">Làm lại đề này</Link>
           <Link to="/exams" className="btn btn--ghost">Về kho đề thi</Link>
           <button className="btn btn--primary" onClick={() => setShowReview((s) => !s)}>
-            {showReview ? 'Ẩn lời giải chi tiết' : 'Xem lời giải chi tiết'}
+            {showReview ? 'Ẩn toàn bộ đáp án' : 'Xem toàn bộ đáp án'}
           </button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export function ReviewQuestion({ q, type }) {
               <div key={opt.key} className={`option-card option-card--static ${isCorrectOpt ? 'is-correct' : ''} ${isSelectedOpt && !isCorrectOpt ? 'is-wrong' : ''}`}>
                 <span className="option-card__key">{opt.key}</span>
                 <span><MathText text={opt.text} /></span>
-                {isSelectedOpt && <span className="option-card__badge">Bạn chọn</span>}
+                {isSelectedOpt && <span className={`option-card__badge ${isCorrectOpt ? 'option-card__badge--correct' : ''}`.trim()}>Bạn chọn</span>}
                 {isCorrectOpt && <span className="option-card__badge option-card__badge--correct">Đáp án đúng</span>}
               </div>
             )

@@ -1,4 +1,5 @@
 import ApiError from '../utils/ApiError';
+import { defaultShortAnswerPoints } from '../constants/exam.constants';
 import * as subjectModel from '../models/subject.model';
 import * as examModel from '../models/exam.model';
 import * as questionModel from '../models/question.model';
@@ -21,8 +22,32 @@ export async function getExamById(id: number) {
   return exam;
 }
 
-export async function getExamQuestions(examId: number) {
-  const exam = await examModel.findById(examId);
+/** Danh sach de cho admin: thay ca de dang an, loc duoc theo trang thai. */
+export async function getExamsForAdmin(params: examModel.ExamQueryParams) {
+  return examModel.findExams({ ...params, includeHidden: true });
+}
+
+/** Chi tiet de cho admin: lay duoc ca de dang an. */
+export async function getExamByIdForAdmin(id: number) {
+  const exam = await examModel.findByIdAny(id);
+  if (!exam) {
+    throw new ApiError(404, 'Không tìm thấy đề thi');
+  }
+  return exam;
+}
+
+/** An/hien de thi: isPublished=false thi hoc sinh khong con thay va khong lam duoc de nay. */
+export async function setExamVisibility(id: number, isPublished: boolean) {
+  const existing = await examModel.findByIdAny(id);
+  if (!existing) {
+    throw new ApiError(404, 'Không tìm thấy đề thi');
+  }
+  return examModel.update(id, { isPublished });
+}
+
+/** allowHidden = true khi nguoi goi la admin (xem/quan ly cau hoi cua de dang an). */
+export async function getExamQuestions(examId: number, allowHidden = false) {
+  const exam = allowHidden ? await examModel.findByIdAny(examId) : await examModel.findById(examId);
   if (!exam) {
     throw new ApiError(404, 'Không tìm thấy đề thi');
   }
@@ -75,7 +100,7 @@ export async function createExam(data: examModel.CreateExamParams) {
 }
 
 export async function updateExam(id: number, data: examModel.UpdateExamParams) {
-  const existing = await examModel.findById(id);
+  const existing = await examModel.findByIdAny(id);
   if (!existing) {
     throw new ApiError(404, 'Không tìm thấy đề thi');
   }
@@ -91,7 +116,7 @@ export async function updateExam(id: number, data: examModel.UpdateExamParams) {
 }
 
 export async function deleteExam(id: number) {
-  const existing = await examModel.findById(id);
+  const existing = await examModel.findByIdAny(id);
   if (!existing) {
     throw new ApiError(404, 'Không tìm thấy đề thi');
   }
@@ -163,7 +188,8 @@ export async function importQuestions(examId: number, source: questionModel.Ques
     }
   }
 
-  const result = await questionModel.replaceExamQuestions(examId, source, topicMap);
+  const shortAnswerPoints = defaultShortAnswerPoints(existing.subjectCode, existing.examType);
+  const result = await questionModel.replaceExamQuestions(examId, source, topicMap, shortAnswerPoints);
   return { imported: true, questionCount: result.count };
 }
 

@@ -25,10 +25,10 @@ function cleanupOldQuestionImage(oldImageUrl?: string | null, newImageUrl?: stri
   }
 }
 
-export const getExams = asyncHandler(async (req: Request, res: Response) => {
-  const { subject, subjectCode, examType, keyword, page, size, sortBy, sortOrder } = req.query;
+function parseExamQuery(query: Request['query']) {
+  const { subject, subjectCode, examType, keyword, page, size, sortBy, sortOrder } = query;
   const filterSubject = subject || subjectCode;
-  const data = await examService.getExams({
+  return {
     subject: filterSubject ? String(filterSubject) : undefined,
     examType: examType ? String(examType) : undefined,
     keyword: keyword ? String(keyword) : undefined,
@@ -36,7 +36,18 @@ export const getExams = asyncHandler(async (req: Request, res: Response) => {
     size: size !== undefined ? Number(size) : undefined,
     sortBy: sortBy ? String(sortBy) : undefined,
     sortOrder: sortOrder as ('ASC' | 'DESC' | 'asc' | 'desc') | undefined,
-  });
+  };
+}
+
+export const getExams = asyncHandler(async (req: Request, res: Response) => {
+  const data = await examService.getExams(parseExamQuery(req.query));
+  success(res, data);
+});
+
+export const getExamsForAdmin = asyncHandler(async (req: Request, res: Response) => {
+  const rawStatus = String(req.query.status || '');
+  const status = rawStatus === 'published' || rawStatus === 'hidden' ? rawStatus : undefined;
+  const data = await examService.getExamsForAdmin({ ...parseExamQuery(req.query), status });
   success(res, data);
 });
 
@@ -58,9 +69,22 @@ export const getExamById = asyncHandler(async (req: Request, res: Response) => {
   success(res, data);
 });
 
+export const getExamByIdForAdmin = asyncHandler(async (req: Request, res: Response) => {
+  const id = parsePositiveInt(req.params.id);
+  const data = await examService.getExamByIdForAdmin(id);
+  success(res, data);
+});
+
+export const setExamVisibility = asyncHandler(async (req: Request, res: Response) => {
+  const id = parsePositiveInt(req.params.id);
+  const isPublished = Boolean(req.body.isPublished);
+  const data = await examService.setExamVisibility(id, isPublished);
+  success(res, data, isPublished ? 'Đã công khai đề thi' : 'Đã ẩn đề thi');
+});
+
 export const getExamQuestions = asyncHandler(async (req: Request, res: Response) => {
   const id = parsePositiveInt(req.params.id);
-  const data = await examService.getExamQuestions(id);
+  const data = await examService.getExamQuestions(id, req.user?.role === 'ADMIN');
   success(res, data);
 });
 

@@ -29,8 +29,8 @@ export default function DashboardSubjectStatsSection({
     : { key: 'attempts', unit: ' lượt', domain: [0, 'auto'], fmt: (v) => Number(v).toLocaleString('vi-VN') }
 
   return (
-    <div className={`admin-panel card dash-span-7 ${collapsed ? 'is-collapsed' : ''}`}>
-      <div className="admin-panel__head">
+    <div className={`admin-panel card dash-span-12 ${collapsed ? 'is-collapsed' : ''}`}>
+      <div className="admin-panel__head admin-panel__head--stack">
         <h2 className="section-title">Thống kê theo môn học</h2>
         <div className="dash-panel-actions">
           <div className="dash-subject-tabs">

@@ -169,7 +169,7 @@ Response: **200** + `User` (đã có `avatarUrl` mới). Lỗi: **400** sai lo�
 ## 4. CORS và cơ sở dữ liệu
 
 - CORS cho phép origin `http://localhost:5173`, các method GET/POST/PUT/PATCH/DELETE/OPTIONS và header `Authorization`.
-- Database MySQL `dolthpt`, bảng tối thiểu:
+- Database MySQL `nhom05_thpt_ai`, bảng tối thiểu:
   - `users`: id, email (unique), phone (unique, null được), password (bcrypt), full_name, avatar_url, birth_date, gender, school, province, target_exam, role, created_at, updated_at
   - `revoked_tokens`: jti (khoá chính), expires_at
 
@@ -266,6 +266,9 @@ Response **200**:
 ```
 
 Đề mới nhất xếp trước. Không có kết quả thì trả `items: []` (vẫn là 200, không phải 404).
+API này **chỉ trả đề đang công khai** (`isPublished: true`); đề bị ẩn không xuất hiện, và `GET /api/exams/{id}`,
+`GET /api/exams/{id}/questions`, `POST /api/exams/{id}/submit` với đề ẩn đều trả **404** cho học sinh.
+Mỗi `ExamSummary` có thêm trường `"isPublished": true | false`.
 
 ## GET `/api/exams/{id}` – Chi tiết một đề
 
@@ -288,7 +291,7 @@ Tất cả API dưới đây **cần đăng nhập** (có `Authorization: Bearer
 |---|---|---|---|
 | I | Trắc nghiệm nhiều phương án lựa chọn (4 phương án, chọn 1) | 12 | 0,25đ/câu → 3đ |
 | II | Trắc nghiệm đúng/sai (mỗi câu có 4 ý a, b, c, d) | 4 | theo số ý đúng → tối đa 4đ |
-| III | Trắc nghiệm trả lời ngắn (điền đáp án số) | 6 | 0,5đ/câu → 3đ |
+| III | Trắc nghiệm trả lời ngắn (điền đáp án số) | 6 | Toán 0,5đ/câu → 3đ; môn khác 0,25đ/câu |
 
 **Cách chấm Phần II** (áp dụng cho từng câu, tối đa 1 điểm/câu):
 
@@ -515,16 +518,38 @@ Request:
   "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13",
   "subjectCode": "LY",
   "examType": "THPT",
-  "durationMinutes": 90,
+  "durationMinutes": 50,
   "description": "Mô tả ngắn về đề thi"
 }
 ```
+`durationMinutes` bỏ trống thì lấy theo chuẩn thi THPT 2025: Toán 90 phút, môn khác 50 phút (đề ĐGNL/ĐGTD: 90 phút).
+
 Response **201**: trả về `ExamSummary` (xem định nghĩa ở phần "Kho đề thi") của đề vừa tạo.
 
 ## PUT `/api/exams/{id}` – Sửa thông tin đề thi (ADMIN)
 
 Request: giống `POST /api/exams`, các field đều optional (chỉ gửi field muốn đổi).
-Response **200**: `ExamSummary` sau khi cập nhật.
+Có thể gửi thêm `"isPublished": false` để ẩn đề (hoặc `true` để công khai lại).
+Response **200**: `ExamSummary` sau khi cập nhật (lấy được cả khi đề đang ẩn).
+
+## GET `/api/exams/admin` – Danh sách đề cho admin, gồm cả đề đang ẩn (ADMIN)
+
+Query giống `GET /api/exams`, thêm `status` (tuỳ chọn): `published` = chỉ đề công khai, `hidden` = chỉ đề đang ẩn,
+bỏ trống = tất cả. Response **200**: giống `GET /api/exams`.
+
+## GET `/api/exams/{id}/admin` – Chi tiết đề cho admin, bất kể trạng thái (ADMIN)
+
+Response **200**: giống `GET /api/exams/{id}`. Lỗi **404** nếu `id` không tồn tại.
+
+## PATCH `/api/exams/{id}/visibility` – Ẩn / công khai đề thi (ADMIN)
+
+Request:
+```json
+{ "isPublished": false }
+```
+`isPublished` bắt buộc, phải là `true`/`false` (kiểu boolean). Response **200**: `ExamSummary` sau khi đổi,
+message `"Đã ẩn đề thi"` hoặc `"Đã công khai đề thi"`. Lỗi **400** nếu thiếu/sai kiểu, **404** nếu không có đề.
+Ẩn đề không xoá câu hỏi hay lịch sử làm bài; học sinh chỉ không thấy và không làm được đề đó nữa.
 
 ## DELETE `/api/exams/{id}` – Xoá đề thi (ADMIN)
 
@@ -553,7 +578,7 @@ Request:
 - Gọi lại API này sẽ **thay thế toàn bộ** câu hỏi cũ của đề bằng bộ câu hỏi mới gửi lên (không phải thêm nối tiếp).
 - `topicName`/`difficulty` (`EASY`/`MEDIUM`/`HARD`): **mới thêm, BE hiện chưa lưu 2 trường này** — xem phần "Quản lý chủ đề" bên dưới để biết lý do và việc cần làm.
 
-Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Số câu mỗi phần **linh hoạt** (không còn bắt buộc 12/4/6): mỗi phần có thể trống (vd. Tiếng Anh chỉ có Phần I; Sử/Địa/GDCD không có Phần III), tối đa 60 câu Phần I, 20 câu Phần II, 20 câu Phần III, và đề cần ít nhất 1 câu. Sau khi nhập, `question_count` và `total_score` của đề được cập nhật = tổng điểm các câu (mặc định Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ; 12/4/6 → 10đ, 40 câu MCQ → 10đ, 24 MCQ + 4 đúng/sai → 10đ). Lỗi **400** nếu vượt giới hạn, đề rỗng, hoặc thiếu nội dung/đáp án ở câu nào đó.
+Response **200**: `{ "message": "Nhập câu hỏi thành công" }`. Số câu mỗi phần **linh hoạt** (không còn bắt buộc 12/4/6): mỗi phần có thể trống (vd. Tiếng Anh chỉ có Phần I; Sử/Địa/GDCD không có Phần III), tối đa 60 câu Phần I, 20 câu Phần II, 20 câu Phần III, và đề cần ít nhất 1 câu. Sau khi nhập, `question_count` và `total_score` của đề được cập nhật = tổng điểm các câu (mặc định Phần I 0,25đ, Phần II 1đ, Phần III 0,5đ với Toán và 0,25đ với môn khác; Toán 12/4/6 → 10đ, Lý/Hóa 18/4/6 → 10đ, 40 câu MCQ → 10đ, 24 MCQ + 4 đúng/sai → 10đ). Lỗi **400** nếu vượt giới hạn, đề rỗng, hoặc thiếu nội dung/đáp án ở câu nào đó.
 
 ---
 
@@ -687,7 +712,7 @@ Cần đăng nhập. Tính từ lịch sử trả lời thật của người d�
 
 ## `GET /api/learning/recommendations?subject=TOAN`
 
-Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp xếp `priorityScore` giảm dần:
+Trả về mảng khuyến nghị cho **mọi chủ đề có ít nhất một câu hỏi của môn** (bỏ qua chủ đề trống vì không luyện được), sắp xếp `priorityScore` giảm dần:
 
 ```json
 {
@@ -695,29 +720,84 @@ Trả về mảng khuyến nghị cho **mọi chủ đề của môn**, sắp x�
   "priorityScore": 66,
   "recommendationType": "REVIEW_THEORY",
   "recommendationLabel": "Ôn lại kiến thức nền",
-  "accuracy": 27, "totalAnswered": 22,
-  "suggestedQuestions": 20, "suggestedDifficulty": "EASY",
+  "accuracy": 27, "mastery": 18, "totalAnswered": 22,
+  "suggestedQuestions": 20, "availableQuestions": 34, "suggestedDifficulty": "EASY",
   "reasons": ["Mức thành thạo mới đạt 27%, thấp hơn ngưỡng 50%."]
 }
 ```
 
+- `availableQuestions`: số câu có nội dung khác nhau chủ đề đang có. `suggestedQuestions` (20/15/10 theo loại khuyến nghị) không vượt quá số này.
 - `recommendationType`: `REVIEW_THEORY` (<50%), `PRACTICE` (50–70%), `CHALLENGE` (≥70%), `EXPLORE` (chưa làm câu nào, `accuracy: null`).
-- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. Mastery được làm mịn (kéo về 50% khi < 5 câu) để tránh kết luận vội. Chủ đề chưa làm có điểm cố định 45.
+- `mastery` (%): khả năng đã nắm chủ đề = trung bình của **BKT** (Bayesian Knowledge Tracing, `backend/src/ai/bkt.ts`) và tỉ lệ đúng thô, `null` nếu chưa làm câu nào; dưới 5 câu thì tối đa 90. Tham số BKT cố định: ban đầu 30%, học thêm 15%/lần, đoán mò theo dạng câu (trắc nghiệm 25%, Đúng/Sai 10%, trả lời ngắn 5%) và chỉnh theo độ khó, sơ suất 5/10/20% theo Dễ/TB/Khó; câu làm lại tính 1/2; quên dần về mức ban đầu với chu kỳ bán rã 30 ngày. `accuracy` vẫn là tỉ lệ đúng thô.
+- `priorityScore` (0–100) = 0.55·(100−mastery) + 0.15·thời gian chưa ôn (tối đa 14 ngày) + 0.15·xu hướng 10 câu gần nhất + 0.15·khoảng cách ở các câu khó. `recommendationType` theo mastery: < 50 ôn nền, 50–70 luyện tập, ≥ 70 thử thách (dưới 5 câu thì tối đa là luyện tập). Chủ đề chưa làm có điểm cố định 45.
 
 ## `POST /api/learning/generate-plan`
 
-Body `{ "subject": "TOAN" }`. Trả lộ trình 7 ngày (không lưu DB, FE tự lưu trạng thái hoàn thành):
-`{ subjectCode, totalDays: 7, days: [{ day, topicId, topicName, activity, questionCount, difficulty }] }`.
-Ngày 7 là "Tổng hợp" (`topicId: null`, `difficulty: null`).
+Cần đăng nhập. Giới hạn 20 lần / 15 phút / IP (vì có thể gọi LLM).
 
-Mở rộng sau (cần thêm trường hồ sơ): điểm mục tiêu và ngày thi vào `priorityScore`.
+Body (chỉ `subject` bắt buộc):
+
+```json
+{ "subject": "TOAN", "days": 14, "minutesPerDay": 60, "examDate": "2027-06-25", "targetScore": 8, "note": "tuần này bận thứ 4", "refresh": false }
+```
+
+| Trường | Ràng buộc |
+|---|---|
+| `days` | 3–30, mặc định 7. Không vượt quá số ngày còn lại đến `examDate`. |
+| `minutesPerDay` | 15–300 phút. Quy đổi khoảng 2 phút/câu để giới hạn số câu mỗi ngày. |
+| `examDate` | `YYYY-MM-DD`, phải sau hôm nay. |
+| `targetScore` | 0–10. |
+| `note` | ≤ 300 ký tự, chỉ là mong muốn về lịch học. |
+| `refresh` | `true` để bỏ qua bộ nhớ đệm, yêu cầu AI sắp xếp lại. |
+| `nextPhase` | `true` để tạo **chặng tiếp theo** của lộ trình gần nhất; dùng lại `examDate` của chặng trước (bỏ qua `examDate` gửi lên). |
+
+Trả về:
+
+```json
+{
+  "id": 42, "createdAt": "2026-12-03T08:15:00.000Z",
+  "options": { "days": 14, "minutesPerDay": 60, "examDate": "2027-06-25", "targetScore": 8, "note": "tuần này bận thứ 4" },
+  "phase": { "number": 1, "estimatedTotal": 15, "startDate": "2026-12-03", "endDate": "2026-12-16", "daysUntilExam": 204, "isFinal": false },
+  "doneDays": [],
+  "subjectCode": "TOAN", "totalDays": 14, "source": "AI",
+  "summary": "…", "tips": ["…"], "notice": null,
+  "days": [{ "day": 1, "topicId": 3, "topicName": "…", "activity": "…", "questionCount": 15, "difficulty": "EASY", "reason": "…" }]
+}
+```
+
+- `source = "AI"`: LLM (OpenAI, mặc định `gpt-5-mini`, dùng Structured Outputs để buộc trả JSON đúng cấu trúc) sắp xếp lộ trình từ đúng số liệu của Recommendation Engine (điểm ưu tiên, mức nắm chủ đề BKT). Backend kiểm tra chặt kết quả: đủ số ngày, đánh số liên tục, `topicId` phải tồn tại, số câu 1–40 (và theo `minutesPerDay`), độ khó hợp lệ; tên chủ đề luôn lấy từ CSDL. Lộ trình AI được lưu đệm trong bộ nhớ (mặc định 6 giờ) theo học sinh + môn + số liệu + yêu cầu.
+- `source = "RULE_BASED"`: không cấu hình `OPENAI_API_KEY`, hoặc LLM lỗi / quá thời gian / trả kết quả sai. Lặp mẫu 7 ngày của đặc tả (mục 10), mỗi chu kỳ 7 ngày dịch sang chủ đề ưu tiên kế tiếp; ngày 7, 14… và ngày cuối là "Tổng hợp" (`topicId: null`, `difficulty: null`, `questionCount: 0`). `reason` = `null`. Nếu LLM có cấu hình mà thất bại thì `notice` có câu thông báo.
+- Chỉ gửi cho LLM tên/mã chủ đề và số liệu học tập, **không** gửi họ tên, email, mã học sinh.
+- Biến môi trường (tùy chọn, xem `backend/.env.example`): `OPENAI_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_MS` (mặc định 30000), `LLM_PLAN_CACHE_MINUTES` (mặc định 360).
+- Mỗi lộ trình tạo ra đều được **lưu vào bảng `study_plans`** (mỗi lần tạo lại là một dòng mới, giữ lịch sử). `options` là ràng buộc đã chọn (`days` = số ngày thực tế sau khi giới hạn), không lưu `refresh`. Lưu lỗi thì trả lỗi 500, không trả lộ trình chưa lưu.
+- **Chặng (`phase`)**: chỉ có khi nhập `examDate` (không nhập thì `phase = null`). Một lộ trình tối đa 30 ngày; nếu ngày thi xa hơn, lộ trình là một chặng. `daysUntilExam` tính từ `startDate`; `isFinal = true` khi chặng kéo tới sát ngày thi (`daysUntilExam ≤ totalDays`); `estimatedTotal = number + ⌈(daysUntilExam − totalDays) / totalDays⌉`. Ví dụ hôm nay 07/12/2026, thi 30/03/2027 (còn 113 ngày), lộ trình 30 ngày → chặng 1, ước tính 4 chặng, từ 07/12/2026 đến 05/01/2027. Chặng lưu chung cột `options` của `study_plans` (không đổi cấu trúc bảng) nhưng trả riêng ở trường `phase`.
+- Tạo lại (không có `nextPhase`) với cùng `examDate` thì giữ số chặng của lộ trình gần nhất; đổi `examDate` thì về chặng 1.
+- `nextPhase = true` trả `400` khi: chưa có lộ trình theo ngày thi, lộ trình gần nhất đã là chặng cuối, chặng hiện tại chưa xong hết các ngày **và** chưa qua `endDate`, hoặc ngày thi của chặng trước đã qua.
+- LLM nhận thêm `constraints.phase` (`number`, `estimatedTotal`, `isFinal`, `daysAfterPlan`): chặng chưa phải cuối thì ngày cuối là đề tổng hợp đánh giá cuối chặng, tập trung lấp lỗ hổng; chặng cuối thì tăng đề tổng hợp về cuối và ưu tiên chủ đề có điểm ưu tiên cao nhất.
+
+## `GET /api/learning/plan?subject=TOAN`
+
+Cần đăng nhập. Trả lộ trình **gần nhất** đã lưu của học sinh trong môn, cùng cấu trúc với kết quả `generate-plan` (kèm `doneDays` hiện tại). `data = null` nếu chưa tạo lộ trình nào. `400` nếu thiếu hoặc sai mã môn. Trang phân tích gọi API này khi mở để hiện lại lộ trình và điền lại form.
+
+## `PATCH /api/learning/plans/:id/progress`
+
+Cần đăng nhập. Lưu các ngày đã đánh dấu hoàn thành (ghi đè cả danh sách).
+
+```json
+{ "doneDays": [1, 2, 4] }
+```
+
+- `doneDays`: mảng số nguyên, mỗi số từ 1 đến `totalDays` của lộ trình; trùng thì bỏ, tự sắp xếp tăng dần. Mảng rỗng = bỏ hết đánh dấu.
+- Trả lộ trình đã cập nhật (cùng cấu trúc như trên).
+- `404` nếu lộ trình không tồn tại **hoặc thuộc học sinh khác** (không tiết lộ lộ trình của người khác có tồn tại hay không). `400` nếu ngày vượt quá số ngày của lộ trình.
+- Bảng `study_plans` được thêm vào cuối `sql/schema.sql` (`CREATE TABLE IF NOT EXISTS`), tạo bằng `npm run db:init` (chạy lại an toàn). Các cột `options`, `tips`, `days`, `done_days` kiểu `JSON` (cần MySQL 5.7.8 trở lên).
 
 ## Luyện tập theo chủ đề (có lưu, tính vào phân tích)
 
 Cần đăng nhập. Dùng cho nút "Luyện ngay" ở thẻ khuyến nghị.
 
-- `GET /api/learning/practice?topic=3&difficulty=EASY&count=10` — bốc ngẫu nhiên tối đa `count` (mặc định 10, tối đa 30) câu của chủ đề, ưu tiên đúng `difficulty` (`EASY|MEDIUM|HARD`, tùy chọn), thiếu thì bổ sung từ độ khó khác. Trả `{ topic: {id,name,subjectCode}, difficulty, questions: [{id, order, type, content, options?, statements?}] }`. **Không** kèm đáp án đúng/lời giải. `404` nếu chủ đề không có câu hỏi.
-- `POST /api/learning/practice/check` — body `{ topicId, questionIds: number[], answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Chỉ chấm các câu thuộc `topicId`. Trả `{ sessionId, totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
+- `GET /api/learning/practice?topic=3&difficulty=EASY&count=10` — bốc ngẫu nhiên tối đa `count` (mặc định 10, tối đa 30) câu của chủ đề, ưu tiên đúng `difficulty` (`EASY|MEDIUM|HARD`, tùy chọn), thiếu thì bổ sung từ độ khó khác. Trả `{ topic: {id,name,subjectCode}, difficulty, questions: [{id, order, type, content, options?, statements?}], ticket }`. `ticket` là phiếu do máy chủ ký (hạn 12 giờ), ghi lại đúng học sinh, chủ đề và các câu đã phát. **Không** kèm đáp án đúng/lời giải. `404` nếu chủ đề không có câu hỏi.
+- `POST /api/learning/practice/check` — body `{ topicId, ticket, answers: { [questionId]: answer } }` (định dạng answer giống nộp đề: MCQ `"A"`, đúng/sai `{a:true,...}`, trả lời ngắn `"12"`). Chỉ chấm và trả đáp án các câu ghi trong `ticket` (không nhận danh sách mã câu từ client, để không thể xin đáp án của đề đang thi). `400` nếu phiếu thiếu, sai, hết hạn hoặc của người khác. Trả `{ sessionId, totalQuestions, correctCount, questions: [...] }` với mỗi câu có đáp án đúng + `explanation`, cùng cấu trúc câu trong `GET /api/attempts/:id`.
 - Kết quả được lưu vào 2 bảng MỚI `practice_sessions` + `practice_answers` (đã thêm vào cuối `sql/schema.sql`, tạo bằng `CREATE TABLE IF NOT EXISTS` nên `npm run db:init` chạy lại an toàn). Không sửa bảng cũ vì `exam_attempts.exam_id` bắt buộc gắn đề thi.
 - `learning.model.ts` (analytics) và `recommendation.model.ts` đọc câu trả lời từ `UNION ALL` của `attempt_answers` và `practice_answers`, nên luyện theo chủ đề cập nhật mức thành thạo và khuyến nghị.
 

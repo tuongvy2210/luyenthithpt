@@ -31,13 +31,6 @@ const GENDERS = [
   { value: 'FEMALE', label: 'Nữ' },
   { value: 'OTHER', label: 'Khác' },
 ]
-const TARGET_EXAMS = [
-  { value: '', label: '-- Chọn --' },
-  { value: 'THPT', label: 'Tốt nghiệp THPT' },
-  { value: 'DGNL_HCM', label: 'ĐGNL ĐHQG TP.HCM' },
-  { value: 'DGNL_HN', label: 'ĐGNL ĐHQG Hà Nội' },
-  { value: 'DGTD_BK', label: 'ĐGTD ĐH Bách khoa Hà Nội' },
-]
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
@@ -175,7 +168,7 @@ export default function AdminUsersPage() {
           meta={data ? `${data.pagination.total} người dùng` : null}
         />
         <div className="table-responsive">
-          <table className="table">
+          <table className="table table--cards">
             <thead>
               <tr>
                 <SortTh label="Người dùng" sortKey="fullName" sort={sort} onSort={toggle} />
@@ -196,7 +189,7 @@ export default function AdminUsersPage() {
                   const isSelf = u.id === currentUser?.id
                   return (
                     <tr key={u.id}>
-                      <td>
+                      <td className="table__title-cell">
                         <div className="table-user-cell">
                           <Avatar user={u} size={38} />
                           <div className="table-user-cell__text">
@@ -205,10 +198,10 @@ export default function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td>{u.phone || '—'}</td>
-                      <td><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
-                      <td><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
-                      <td>{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
+                      <td data-label="SĐT">{u.phone || '—'}</td>
+                      <td data-label="Vai trò"><span className={`tag ${u.role === 'ADMIN' ? 'tag--primary' : 'tag--info'}`}>{ROLE_LABELS[u.role] || u.role}</span></td>
+                      <td data-label="Trạng thái"><span className={`tag ${u.isActive ? 'tag--success' : 'tag--danger'}`}>{u.isActive ? 'Hoạt động' : 'Đã khoá'}</span></td>
+                      <td data-label="Ngày tham gia">{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
                       <td className="table__actions">
                         <button className="icon-btn" title="Sửa thông tin" aria-label="Sửa thông tin"
                           onClick={() => setEditingUser(u)}>
@@ -365,7 +358,6 @@ const toEditForm = (u) => ({
   gender: u.gender || '',
   school: u.school || '',
   province: u.province || '',
-  targetExam: u.targetExam || '',
 })
 
 function EditUserModal({ user, onClose, onSaved }) {
@@ -397,7 +389,6 @@ function EditUserModal({ user, onClose, onSaved }) {
         gender: form.gender || null,
         school: form.school.trim() || null,
         province: form.province.trim() || null,
-        targetExam: form.targetExam || null,
       })
       onSaved()
     } catch (err) {
@@ -457,13 +448,6 @@ function EditUserModal({ user, onClose, onSaved }) {
               {GENDERS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
             </select>
           </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="targetExam">Mục tiêu thi</label>
-          <select id="targetExam" name="targetExam" className="input" value={form.targetExam} onChange={onChange}>
-            {TARGET_EXAMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
         </div>
 
         <div className="form-row">

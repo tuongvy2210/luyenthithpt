@@ -67,9 +67,9 @@ export default function DashboardSkeleton() {
         </div>
       </div>
 
-      {/* Hàng 3: Thống kê môn học (7) + Kỳ thi mục tiêu (5) */}
+      {/* Hàng 3: Thống kê môn học (12) */}
       <div className="dash-grid-2">
-        <div className="admin-panel card dash-span-7">
+        <div className="admin-panel card dash-span-12">
           <div className="admin-panel__head">
             <SkelBar width={170} height={18} />
             <SkelBar width={180} height={28} radius={8} />
@@ -78,24 +78,6 @@ export default function DashboardSkeleton() {
             <div className="dash-skel-bars">
               {SUBJECT_BARS.map((h, i) => (
                 <span key={i} className="dash-skel dash-skel-bar" style={{ height: `${h}%` }} />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="admin-panel card dash-span-5">
-          <div className="admin-panel__head">
-            <SkelBar width={180} height={18} />
-          </div>
-          <div className="dash-skel-donut-wrap">
-            <span className="dash-skel dash-skel-donut" />
-            <div className="dash-skel-legend">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="dash-skel-row">
-                  <SkelBar width={12} height={12} radius={999} />
-                  <SkelBar width="65%" height={13} />
-                  <SkelBar width={36} height={13} />
-                </div>
               ))}
             </div>
           </div>

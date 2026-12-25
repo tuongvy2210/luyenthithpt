@@ -55,7 +55,7 @@ export default function LoginPage() {
         <AuthAside />
         <div className="auth-card__form">
           <h1 className="auth-title">Đăng nhập</h1>
-          <p className="auth-subtitle">Chào mừng bạn quay lại với DOL THPT</p>
+          <p className="auth-subtitle">Chào mừng bạn quay lại với Ôn Thi THPT</p>
 
           {location.state?.notice && !error && (
             <div className="alert alert--success">{location.state.notice}</div>
@@ -132,11 +132,11 @@ export function AuthAside() {
       <div className="logo logo--light logo--lg">
         <img
           src="/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png"
-          alt="ÔnThi THPT"
+          alt="Ôn Thi THPT"
           className="logo__img"
         />
       </div>
-      <h2>Luyện thi tốt nghiệp THPT và ĐGNL miễn phí</h2>
+      <h2>Luyện thi tốt nghiệp THPT miễn phí</h2>
       <ul className="auth-benefits">
         <li><Check size={16} className="ico" /> Kho đề thi phong phú, cập nhật liên tục</li>
         <li><Check size={16} className="ico" /> Thi thử đúng format, chấm điểm tức thì</li>

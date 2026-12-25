@@ -3,6 +3,7 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import AnnouncementBanner from './components/AnnouncementBanner'
 import ScrollToTopButton from './components/ScrollToTopButton'
+import ErrorBoundary from './components/ErrorBoundary'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
 import AdminRoute from './components/AdminRoute'
@@ -54,38 +55,40 @@ export default function App() {
       {!hideSiteChrome && <AnnouncementBanner />}
       {!hideSiteChrome && <Header />}
       <main className="main">
-        <Routes location={isAuthRoute ? { pathname: '/' } : location}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/exams" element={<ExamListPage />} />
-          <Route path="/exams/:id" element={<ExamDetailPage />} />
-          <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/practice" element={<PracticePage />} />
-            <Route path="/practice/topic/:topicId" element={<TopicPracticePage />} />
-            <Route path="/analytics" element={<LearningAnalyticsPage />} />
-            <Route path="/exams/:id/take" element={<ExamTakingPage />} />
-            <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
-          </Route>
-          <Route path="/admin/login" element={<AdminLoginPage />} />
-          <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<AdminDashboardPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="exams" element={<AdminExamsPage />} />
-              <Route path="exams/:id" element={<AdminExamDetailPage />} />
-              <Route path="exams/:id/edit" element={<AdminExamEditPage />} />
-              <Route path="subjects" element={<AdminSubjectsPage />} />
-              <Route path="topics" element={<AdminTopicsPage />} />
-              <Route path="settings" element={<AdminSettingsPage />} />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Routes location={isAuthRoute ? { pathname: '/' } : location}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/exams" element={<ExamListPage />} />
+            <Route path="/exams/:id" element={<ExamDetailPage />} />
+            <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/practice" element={<PracticePage />} />
+              <Route path="/practice/topic/:topicId" element={<TopicPracticePage />} />
+              <Route path="/analytics" element={<LearningAnalyticsPage />} />
+              <Route path="/exams/:id/take" element={<ExamTakingPage />} />
+              <Route path="/exams/:id/results/:attemptId" element={<ExamResultPage />} />
             </Route>
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="exams" element={<AdminExamsPage />} />
+                <Route path="exams/:id" element={<AdminExamDetailPage />} />
+                <Route path="exams/:id/edit" element={<AdminExamEditPage />} />
+                <Route path="subjects" element={<AdminSubjectsPage />} />
+                <Route path="topics" element={<AdminTopicsPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
       {isAuthRoute && (
         <Routes>

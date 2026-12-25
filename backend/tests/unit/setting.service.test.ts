@@ -15,13 +15,13 @@ describe('setting.service - Cài đặt hệ thống & Cache (White-box Unit Tes
 
   it('getPublicSettings chỉ trả các khóa công khai, KHÔNG lộ smtpPassword hay cấu hình nội bộ', async () => {
     settingModel.findAllSettings.mockResolvedValue({
-      siteName: 'ÔnThi THPT Pro',
+      siteName: 'Ôn Thi THPT Pro',
       smtpPassword: 'super-secret-password',
       jwtSessionDays: 30,
     });
 
     const pub = await settingService.getPublicSettings();
-    expect(pub.siteName).toBe('ÔnThi THPT Pro');
+    expect(pub.siteName).toBe('Ôn Thi THPT Pro');
     expect(pub.smtpPassword).toBeUndefined();
     expect(pub.jwtSessionDays).toBeUndefined();
     expect(Object.keys(pub).every((k) => settingService.PUBLIC_KEYS.has(k))).toBe(true);
@@ -48,6 +48,18 @@ describe('setting.service - Cài đặt hệ thống & Cache (White-box Unit Tes
 
     expect(await settingService.getSetting('weakTopicMinAnswered')).toBe(7);
     expect(await settingService.getSetting('unknownKey', 'fallback')).toBe('fallback');
+  });
+
+  it('getAnalysisThresholds: mặc định 70% và 5 câu, giá trị hỏng hoặc ngoài khoảng được đưa về hợp lệ', async () => {
+    const read = async (fromDb: object) => {
+      settingService.invalidateCache();
+      settingModel.findAllSettings.mockResolvedValue(fromDb);
+      return settingService.getAnalysisThresholds();
+    };
+    expect(await read({})).toEqual({ masteryPct: 70, minAnswered: 5 });
+    expect(await read({ masteryThresholdPct: 80, weakTopicMinAnswered: 8 })).toEqual({ masteryPct: 80, minAnswered: 8 });
+    expect(await read({ masteryThresholdPct: 10, weakTopicMinAnswered: 999 })).toEqual({ masteryPct: 50, minAnswered: 50 });
+    expect(await read({ masteryThresholdPct: 0, weakTopicMinAnswered: 'abc' })).toEqual({ masteryPct: 70, minAnswered: 5 });
   });
 
   it('updateSettings gọi upsertBatch và nạp lại cache ngay lập tức', async () => {

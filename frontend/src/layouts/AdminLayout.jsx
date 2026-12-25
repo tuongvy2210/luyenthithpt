@@ -6,8 +6,9 @@ import { userApi } from '../api/authApi'
 import { examApi } from '../api/examApi'
 import { topicApi } from '../api/topicApi'
 import Avatar from '../components/Avatar'
+import ErrorBoundary from '../components/ErrorBoundary'
 import {
-  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout, AdminSidebarArt,
+  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout,
 } from '../components/AdminIcons'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, User } from 'lucide-react'
 
@@ -110,10 +111,10 @@ export default function AdminLayout() {
   return (
     <div className="admin-shell">
       <div className="admin-mobilebar">
-        <Link to="/admin" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
+        <Link to="/admin" className="logo" aria-label={settings.siteName || 'Ôn Thi THPT'}>
           <img
             src={settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'}
-            alt={settings.siteName || 'ÔnThi THPT'}
+            alt={settings.siteName || 'Ôn Thi THPT'}
             className="logo__img"
           />
         </Link>
@@ -171,14 +172,14 @@ export default function AdminLayout() {
 
       <aside className={`admin-sidebar ${collapsed ? 'is-collapsed' : ''}`}>
         <div className="admin-side__brand">
-          <Link to="/admin" className="logo" aria-label={settings.siteName || 'ÔnThi THPT'}>
+          <Link to="/admin" className="logo" aria-label={settings.siteName || 'Ôn Thi THPT'}>
             <img
               src={
                 collapsed
                   ? '/logo/dfe2f346-4ebe-4d58-bb71-335af22dc8bc.png'
                   : settings.logoUrl || '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png'
               }
-              alt={settings.siteName || 'ÔnThi THPT'}
+              alt={settings.siteName || 'Ôn Thi THPT'}
               className={`logo__img ${collapsed ? 'logo__img--compact' : ''}`}
             />
           </Link>
@@ -331,7 +332,9 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

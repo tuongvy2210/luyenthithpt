@@ -47,7 +47,7 @@ function LineChart({ daily }) {
   return (
     <div className="prog-chart">
       <div className="prog-legend">
-        <span><i className="prog-legend__line prog-legend__line--primary" />Mức thành thạo tích lũy</span>
+        <span><i className="prog-legend__line prog-legend__line--primary" />Tỉ lệ đúng tích lũy</span>
         <span><i className="prog-legend__line prog-legend__line--muted" />Kết quả trong ngày</span>
       </div>
 
@@ -97,7 +97,7 @@ function LineChart({ daily }) {
             <Line
               type="monotone"
               dataKey="cumulativeAccuracy"
-              name="Mức thành thạo tích lũy"
+              name="Tỉ lệ đúng tích lũy"
               stroke="var(--primary, #1d4ed8)"
               strokeWidth={2.8}
               dot={{ r: 4.5, fill: 'var(--primary, #1d4ed8)', stroke: '#ffffff', strokeWidth: 2 }}
@@ -172,7 +172,7 @@ export default function ProgressSection({ subject }) {
       <section className="an-section">
         <div className="an-section__head">
           <h2><TrendingUp size={20} className="ico" /> Tiến bộ theo thời gian</h2>
-          <p>Mức thành thạo tích lũy qua từng ngày bạn làm bài hoặc luyện tập.</p>
+          <p>Tỉ lệ làm đúng tích lũy qua từng ngày bạn làm bài hoặc luyện tập.</p>
         </div>
         {!data ? (
           <div className="practice-row practice-row--skeleton" />

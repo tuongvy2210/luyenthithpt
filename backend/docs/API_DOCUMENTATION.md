@@ -1333,9 +1333,11 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
 ```json
 {
   "title": "Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề 13 (Cập nhật)",
-  "durationMinutes": 60
+  "durationMinutes": 60,
+  "isPublished": true
 }
 ```
+`isPublished` (tuỳ chọn, boolean): `false` = ẩn đề với học sinh, `true` = công khai lại.
 
 #### 📤 Phản hồi thành công (200 OK)
 ```json
@@ -1345,6 +1347,38 @@ Tài liệu này tổng hợp toàn bộ các API hiện có trong project backe
   "data": { ... }
 }
 ```
+
+---
+
+### 7.8b. API Admin Ẩn / Công khai Đề thi
+
+#### 📌 Bảng Thông tin chung
+| Trường | Giá trị |
+|---|---|
+| **Phương thức** | `PATCH` |
+| **Endpoint** | `/api/exams/:id/visibility` |
+| **Quyền truy cập** | Admin (`ADMIN`) |
+| **Headers** | `Authorization: Bearer <accessToken_của_admin>`, `Content-Type: application/json` |
+
+#### 📥 Dữ liệu đầu vào (Request Body)
+```json
+{ "isPublished": false }
+```
+
+#### 📤 Phản hồi thành công (200 OK)
+```json
+{
+  "success": true,
+  "message": "Đã ẩn đề thi",
+  "data": { "id": 12, "title": "...", "isPublished": false, "...": "các trường khác của ExamSummary" }
+}
+```
+Đề bị ẩn không còn trong `GET /api/exams`; học sinh gọi `GET /api/exams/:id`, `/questions`, `/submit` sẽ nhận 404.
+Lỗi: 400 khi thiếu hoặc sai kiểu `isPublished`, 404 khi không có đề.
+
+Admin xem đề (kể cả đề ẩn) qua:
+- `GET /api/exams/admin` — query giống `GET /api/exams`, thêm `status=published|hidden`.
+- `GET /api/exams/:id/admin` — chi tiết một đề bất kể trạng thái.
 
 ---
 

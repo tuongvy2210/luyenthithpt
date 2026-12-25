@@ -5,7 +5,8 @@ import { subjectGradient, subjectImage } from '../utils/subjectVisuals'
 import { FileText, Clock, Users, Play } from 'lucide-react'
 
 export default function ExamCard({ exam }) {
-  const year = new Date(exam.createdAt).getFullYear()
+  // Nam cua de ghi trong ten de; ten khong co nam thi moi lay nam nhap de
+  const year = exam.title?.match(/\b20\d{2}\b/)?.[0] ?? new Date(exam.createdAt).getFullYear()
   const imgSrc = subjectImage(exam.subjectCode, exam.subjectName)
 
   return (

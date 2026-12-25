@@ -10,12 +10,14 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:api": "newman run tests/api/DOL_THPT_API.postman_collection.json -e tests/api/DOL_THPT_Local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export tests/api/reports/api-test-report.html --reporter-htmlextra-title \"DOL THPT - API Test Report\"",
+    "test:api": "newman run tests/api/OnThi_THPT_API.postman_collection.json -e tests/api/OnThi_THPT_Local.postman_environment.json --reporters cli,htmlextra --reporter-htmlextra-export tests/api/reports/api-test-report.html --reporter-htmlextra-title \"Ôn Thi THPT - API Test Report\"",
     "test:k6": "node tests/performance/run-k6.cjs",
     "test:security": "node tests/security/security-audit.cjs",
+    "test:recommendation": "jest --testMatch \"**/evaluation/*.eval.ts\"",
     "test:secrets": "node tests/security/run-gitleaks.cjs",
     "db:init": "tsx scripts/init-db.ts",
-    "seed:topics": "tsx scripts/seed-missing-topics.ts"
+    "seed:topics": "tsx scripts/seed-missing-topics.ts",
+    "db:remove-subjects": "tsx scripts/remove-subjects.ts"
   },
   "engines": {
     "node": ">=18"
@@ -36,7 +38,9 @@
     "multer": "^2.4.0",
     "mysql2": "^3.24.5",
     "nodemailer": "^10.0.15",
-    "xlsx": "^0.18.5"
+    "openai": "^7.69.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

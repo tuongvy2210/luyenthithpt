@@ -43,7 +43,7 @@ export default function RegisterPage() {
     else if (!EMAIL_RE.test(form.email.trim())) errs.email = 'Email không hợp lệ'
     if (!form.phone.trim()) errs.phone = 'Vui lòng nhập số điện thoại'
     else if (!PHONE_RE.test(form.phone.trim())) errs.phone = 'Số điện thoại không hợp lệ'
-    if (form.password.length < 6) errs.password = 'Mật khẩu phải có ít nhất 6 ký tự'
+    if (form.password.length < 8) errs.password = 'Mật khẩu phải có ít nhất 8 ký tự'
     if (form.confirmPassword !== form.password) errs.confirmPassword = 'Mật khẩu xác nhận không khớp'
     if (!form.agree) errs.agree = 'Bạn cần đồng ý với điều khoản sử dụng'
     setErrors(errs)
@@ -131,7 +131,7 @@ export default function RegisterPage() {
 
             {field('phone', 'Số điện thoại', { type: 'tel', placeholder: '0912345678' }, true)}
 
-            {passwordField('password', 'Mật khẩu', 'Tối thiểu 6 ký tự', showPassword, setShowPassword)}
+            {passwordField('password', 'Mật khẩu', 'Tối thiểu 8 ký tự', showPassword, setShowPassword)}
             {passwordField('confirmPassword', 'Xác nhận mật khẩu', 'Nhập lại mật khẩu', showConfirmPassword, setShowConfirmPassword)}
 
             <div className="form-group">

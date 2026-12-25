@@ -19,10 +19,10 @@ export default function DashboardRecentAttemptsSection({
         <div className="table-responsive">
           <table className="table table--fixed table--fit">
             <colgroup>
-              <col style={{ width: '27%' }} />
-              <col style={{ width: '41%' }} />
-              <col style={{ width: '16%' }} />
-              <col style={{ width: '16%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '35%' }} />
+              <col style={{ width: '18%' }} />
+              <col style={{ width: '22%' }} />
             </colgroup>
             <thead>
               <tr>

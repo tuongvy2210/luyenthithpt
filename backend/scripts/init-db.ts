@@ -137,13 +137,15 @@ async function main(): Promise<void> {
     );
     if (rows.length) {
       console.log(`• Admin ${env.admin.email} đã tồn tại, bỏ qua`);
+    } else if (env.admin.password.length < 8) {
+      console.warn('⚠ Chưa tạo admin: hãy đặt ADMIN_PASSWORD (tối thiểu 8 ký tự) trong backend/.env rồi chạy lại');
     } else {
       const hash = await bcrypt.hash(env.admin.password, env.bcryptRounds);
       await conn.query(
         "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, 'ADMIN')",
         [env.admin.name, env.admin.email, hash]
       );
-      console.log(`✔ Đã tạo admin: ${env.admin.email} / ${env.admin.password}  (hãy đổi mật khẩu sau)`);
+      console.log(`✔ Đã tạo admin: ${env.admin.email} (mật khẩu lấy từ ADMIN_PASSWORD)`);
     }
 
     const { seedExams } = await import('./seed-exams');
@@ -200,6 +202,7 @@ async function main(): Promise<void> {
     const existingTopicsCount = Number(topicCountRows[0]?.cnt ?? 0);
     if (existingTopicsCount === 0) {
       console.log('→ Khởi tạo các chủ đề mặc định theo chương trình GDPT 2018...');
+      // Chủ đề mặc định cho 4 môn đồ án đang làm: Toán, Vật lý, Hoá học, Anh văn
       const defaultTopics: Record<string, string[]> = {
         // 9 chủ đề theo chương (đã gộp từ 59 chủ đề; xem scripts/merge-toan-topics.ts)
         TOAN: [
@@ -230,38 +233,10 @@ async function main(): Promise<void> {
           'Đại cương về kim loại', 'Kim loại kiềm - Kiềm thổ - Nhôm',
           'Sắt và một số kim loại chuyển tiếp', 'Pin điện và điện phân'
         ],
-        SINH: [
-          'Sinh học tế bào', 'Trao đổi chất và chuyển hoá năng lượng ở sinh vật',
-          'Cảm ứng ở sinh vật', 'Sinh trưởng và phát triển ở sinh vật', 'Sinh sản ở sinh vật',
-          'Di truyền học phân tử (ADN - Gene)', 'Nhiễm sắc thể và cơ chế di truyền',
-          'Quy luật di truyền', 'Di truyền quần thể',
-          'Ứng dụng di truyền học (công nghệ gene, chọn giống)', 'Di truyền học người',
-          'Tiến hoá', 'Sinh thái học cá thể và quần thể', 'Sinh thái học quần xã và hệ sinh thái'
-        ],
-        VAN: [
-          'Truyện (truyện ngắn, tiểu thuyết)', 'Thơ hiện đại', 'Thơ Đường luật - Thơ trung đại',
-          'Kí - Tuỳ bút - Tản văn', 'Kịch', 'Nghị luận xã hội', 'Nghị luận văn học',
-          'Văn bản thông tin', 'Tiếng Việt - Phong cách ngôn ngữ'
-        ],
         ANH: [
           'Ngữ âm - Trọng âm', 'Thì động từ', 'Câu điều kiện - Câu bị động - Câu gián tiếp',
           'Mệnh đề quan hệ', 'Từ loại - Cấu tạo từ (Word formation)', 'Từ vựng theo chủ đề',
           'Đọc hiểu (Reading)', 'Viết câu - Viết đoạn (Writing)', 'Chức năng giao tiếp'
-        ],
-        SU: [
-          'Lịch sử thế giới cổ - trung đại', 'Các cuộc cách mạng công nghiệp',
-          'Chủ nghĩa xã hội từ 1917 đến nay', 'Quá trình giành độc lập của các quốc gia Đông Nam Á',
-          'Văn minh Việt Nam cổ - trung đại', 'Cách mạng tháng Tám năm 1945',
-          'Kháng chiến chống Pháp (1945-1954)', 'Kháng chiến chống Mỹ (1954-1975)',
-          'Việt Nam từ 1975 đến thời kỳ Đổi mới', 'ASEAN và hội nhập quốc tế',
-          'Lịch sử bảo vệ chủ quyền biển đảo Việt Nam'
-        ],
-        DIA: [
-          'Địa lý tự nhiên đại cương', 'Địa lý dân cư',
-          'Địa lý nông nghiệp - lâm nghiệp - thuỷ sản', 'Địa lý công nghiệp',
-          'Địa lý dịch vụ (giao thông, thương mại, du lịch)', 'Địa lý tự nhiên Việt Nam',
-          'Địa lý dân cư Việt Nam', 'Các vùng kinh tế Việt Nam', 'Biển đảo Việt Nam',
-          'Kỹ năng địa lý (biểu đồ - bản đồ - Atlat)', 'Địa lý khu vực và thế giới'
         ]
       };
 
@@ -279,12 +254,12 @@ async function main(): Promise<void> {
 
       // Đồng bộ cài đặt hệ thống mặc định vào bảng system_settings
       const defaultSettingsSeed: [string, string, string, string, number, string][] = [
-        ['siteName', 'general', 'STRING', 'ÔnThi THPT', 1, 'Tên hệ thống hiển thị trên tiêu đề, thanh điều hướng và email'],
+        ['siteName', 'general', 'STRING', 'Ôn Thi THPT', 1, 'Tên hệ thống hiển thị trên tiêu đề, thanh điều hướng và email'],
         ['siteTagline', 'general', 'STRING', 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới', 1, 'Khẩu hiệu nền tảng'],
         ['supportEmail', 'general', 'STRING', 'hotro@onthithpt.edu.vn', 1, 'Email hỗ trợ người dùng'],
         ['supportPhone', 'general', 'STRING', '1900 636 899', 1, 'Hotline tổng đài tư vấn'],
         ['address', 'general', 'STRING', 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh', 1, 'Địa chỉ đơn vị vận hành'],
-        ['copyrightText', 'general', 'STRING', '© 2026 ÔnThi THPT. Bảo lưu mọi quyền.', 1, 'Dòng bản quyền chân trang'],
+        ['copyrightText', 'general', 'STRING', '© 2026 Ôn Thi THPT. Bảo lưu mọi quyền.', 1, 'Dòng bản quyền chân trang'],
         ['logoUrl', 'general', 'STRING', '/logo/f2597866-eb4e-44fa-9b4b-79943d7595a8.png', 1, 'Đường dẫn ảnh logo thương hiệu'],
         ['primaryColor', 'general', 'STRING', '#1d4ed8', 1, 'Màu sắc chủ đạo của giao diện'],
         ['timezone', 'general', 'STRING', 'Asia/Ho_Chi_Minh', 1, 'Múi giờ hệ thống'],
@@ -299,7 +274,7 @@ async function main(): Promise<void> {
         ['shuffleQuestions', 'exam', 'BOOLEAN', 'false', 0, 'Tự động xáo trộn thứ tự câu hỏi khi bắt đầu thi'],
         ['showExplanationImmediately', 'exam', 'BOOLEAN', 'true', 0, 'Hiển thị giải thích chi tiết ngay sau khi nộp bài'],
         ['allowRetakeExam', 'exam', 'BOOLEAN', 'true', 0, 'Cho phép thí sinh làm lại đề thi nhiều lần'],
-        ['masteryThresholdPct', 'exam', 'NUMBER', '75', 0, 'Ngưỡng điểm tỷ lệ để đạt mức Thành thạo AI (%)'],
+        ['masteryThresholdPct', 'exam', 'NUMBER', '70', 0, 'Từ mức này trở lên, chủ đề được xem là làm tốt (%)'],
         ['weakTopicMinAnswered', 'exam', 'NUMBER', '5', 0, 'Số câu tối thiểu để hệ thống bắt đầu đánh giá chủ đề yếu'],
         ['part1PointPerQuestion', 'exam', 'NUMBER', '0.25', 0, 'Điểm mỗi câu trắc nghiệm nhiều lựa chọn (Phần 1)'],
         ['part2Score1Correct', 'exam', 'NUMBER', '0.1', 0, 'Điểm đúng 1 ý phần Đúng/Sai'],
@@ -310,7 +285,7 @@ async function main(): Promise<void> {
         ['allowRegistration', 'security', 'BOOLEAN', 'true', 1, 'Cho phép đăng ký tài khoản mới'],
         ['requireEmailOtp', 'security', 'BOOLEAN', 'true', 0, 'Bắt buộc xác thực email qua mã OTP'],
         ['allowGoogleLogin', 'security', 'BOOLEAN', 'true', 1, 'Cho phép đăng nhập nhanh qua Google OAuth'],
-        ['googleClientId', 'security', 'STRING', '684920194821-bestthpt2026oauth.apps.googleusercontent.com', 1, 'Google OAuth Client ID công khai'],
+        ['googleClientId', 'security', 'STRING', '684920194821-onthithpt2026oauth.apps.googleusercontent.com', 1, 'Google OAuth Client ID công khai'],
         ['minPasswordLength', 'security', 'NUMBER', '8', 1, 'Độ dài tối thiểu của mật khẩu'],
         ['otpExpireMinutes', 'security', 'NUMBER', '10', 0, 'Thời gian hết hạn mã OTP (phút)'],
         ['jwtSessionDays', 'security', 'NUMBER', '7', 0, 'Thời hạn phiên đăng nhập JWT (ngày)'],
@@ -319,9 +294,9 @@ async function main(): Promise<void> {
         ['smtpHost', 'email', 'STRING', 'smtp.gmail.com', 0, 'Địa chỉ máy chủ SMTP'],
         ['smtpPort', 'email', 'NUMBER', '587', 0, 'Cổng kết nối máy chủ SMTP'],
         ['smtpEncryption', 'email', 'STRING', 'STARTTLS', 0, 'Phương thức mã hóa SMTP'],
-        ['smtpUsername', 'email', 'STRING', 'noreply@bestthpt.edu.vn', 0, 'Tên đăng nhập SMTP'],
+        ['smtpUsername', 'email', 'STRING', 'noreply@onthithpt.edu.vn', 0, 'Tên đăng nhập SMTP'],
         ['smtpPassword', 'email', 'STRING', 'app-password-xxxx-yyyy-zzzz', 0, 'Mật khẩu ứng dụng SMTP'],
-        ['smtpFromName', 'email', 'STRING', 'BEST THPT - Hệ thống luyện thi', 0, 'Tên người gửi thư hiển thị'],
+        ['smtpFromName', 'email', 'STRING', 'Ôn Thi THPT - Hệ thống luyện thi', 0, 'Tên người gửi thư hiển thị'],
         ['notifyOtpEmail', 'email', 'BOOLEAN', 'true', 0, 'Gửi email mã OTP xác thực'],
         ['notifyWelcomeEmail', 'email', 'BOOLEAN', 'true', 0, 'Gửi thư chào mừng khi hoàn tất đăng ký'],
         ['notifyWeeklyReport', 'email', 'BOOLEAN', 'false', 0, 'Gửi báo cáo học tập định kỳ hàng tuần'],

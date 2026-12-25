@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import SessionLoading from '../../components/SessionLoading'
 import { useSettings } from '../../context/SettingsContext'
 import { getErrorMessage, getFieldErrors } from '../../api/client'
 import { Eye, EyeOff } from 'lucide-react'
@@ -19,7 +20,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (initializing) return <div className="page-loading">Đang tải...</div>
+  if (initializing) return <SessionLoading />
   // Da dang nhap: admin vao thang trang quan tri, hoc sinh quay ve trang chu
   if (isAuthenticated) return <Navigate to={isAdmin ? '/admin' : '/'} replace />
 
@@ -54,7 +55,7 @@ export default function AdminLoginPage() {
         <div className="admin-login__brand">
           <img
             src={settings.logoUrl || '/logo/dfe2f346-4ebe-4d58-bb71-335af22dc8bc.png'}
-            alt={settings.siteName || 'ÔnThi THPT'}
+            alt={settings.siteName || 'Ôn Thi THPT'}
             className="admin-login__logo"
           />
         </div>

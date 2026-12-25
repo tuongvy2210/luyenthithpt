@@ -19,6 +19,15 @@ describe('Admin Dashboard - Date Range Filtering & Stats (White-box Unit Tests)'
       expect(res.days[res.days.length - 1]).toBe(res.toIso);
     });
 
+    it('ngày mặc định tính theo giờ Việt Nam kể cả khi máy chủ chạy UTC', () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-15T18:30:00Z')); // 01:30 ngày 16/12 ở Việt Nam
+      try {
+        expect(normalizeDateRange().toIso).toBe('2026-12-16');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('giữ nguyên khoảng ngày hợp lệ và sinh đủ chuỗi ngày liên tiếp', () => {
       const res = normalizeDateRange('2026-11-01', '2026-11-05');
       expect(res).toEqual({
@@ -118,6 +127,13 @@ describe('Admin Dashboard - Date Range Filtering & Stats (White-box Unit Tests)'
       expect(pool.query).toHaveBeenCalledTimes(10);
       const calls = pool.query.mock.calls;
       const dateParams = ['2026-11-01', '2026-11-03'];
+
+      // Gom và lọc theo ngày Việt Nam, không theo múi giờ của CSDL
+      for (const i of [3, 4, 5, 6, 8, 9]) {
+        expect(calls[i][0]).toContain("CONVERT_TZ(?, '+07:00', @@session.time_zone)");
+      }
+      expect(calls[5][0]).toContain("CONVERT_TZ(submitted_at, @@session.time_zone, '+07:00')");
+      expect(calls[6][0]).toContain("CONVERT_TZ(created_at, @@session.time_zone, '+07:00')");
       expect(calls[3][1]).toEqual(dateParams); // attemptStats (scoreDistribution)
       expect(calls[4][1]).toEqual(dateParams); // bySubject
       expect(calls[5][1]).toEqual(dateParams); // attemptTrendRows
@@ -131,6 +147,11 @@ describe('Admin Dashboard - Date Range Filtering & Stats (White-box Unit Tests)'
       expect(stats.totalSubjects).toBe(2);
       expect(stats.totalQuestions).toBe(1000);
       expect(stats.avgScore).toBe(7.25);
+
+      // Lượt làm bài: tổng bài nộp thật từ trước tới nay, không theo from/to và không cộng attempt_count
+      expect(stats.totalAttempts).toBe(500);
+      expect(calls[1][0]).toContain('FROM exam_attempts');
+      expect(calls[1][0]).not.toContain('attempt_count');
 
       expect(stats.trend).toEqual([
         { iso: '2026-11-01', date: '01/11', attempts: 4, practice: 0 },

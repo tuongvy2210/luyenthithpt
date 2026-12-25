@@ -60,10 +60,6 @@ export const MOCK_SUBJECT_PERFORMANCE = [
   { code: 'ANH', name: 'Anh văn', exams: 4, attempts: 3510, avgScore: 7.82 },
   { code: 'LY', name: 'Vật lý', exams: 3, attempts: 2190, avgScore: 7.12 },
   { code: 'HOA', name: 'Hoá học', exams: 2, attempts: 1840, avgScore: 6.95 },
-  { code: 'SINH', name: 'Sinh học', exams: 1, attempts: 1120, avgScore: 7.34 },
-  { code: 'VAN', name: 'Ngữ văn', exams: 1, attempts: 980, avgScore: 7.08 },
-  { code: 'SU', name: 'Lịch sử', exams: 1, attempts: 760, avgScore: 7.64 },
-  { code: 'DIA', name: 'Địa lý', exams: 1, attempts: 690, avgScore: 7.91 },
 ]
 
 export const MOCK_TARGET_EXAM_BREAKDOWN = [
@@ -89,7 +85,7 @@ export const MOCK_RECENT_ATTEMPTS = [
     id: 502,
     examId: 2,
     studentName: 'Trần Ngọc Bảo Trâm',
-    examTitle: 'Đề ĐGNL ĐHQG TP.HCM - Môn Anh văn - Đề số 02',
+    examTitle: 'Đề thi thử tốt nghiệp THPT 2026 môn Anh văn - Đề số 02',
     subjectName: 'Anh văn',
     score: 9.25,
     totalScore: 10,
@@ -133,7 +129,7 @@ export const MOCK_RECENT_ATTEMPTS = [
 
 export const MOCK_HOT_EXAMS = [
   { id: 1, title: 'Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề số 01', subject: 'Toán', examType: 'THPT', attempts: 1842, avgScore: 7.6 },
-  { id: 2, title: 'Đề ĐGNL ĐHQG TP.HCM - Môn Anh văn - Đề số 01', subject: 'Anh văn', examType: 'DGNL_HCM', attempts: 1520, avgScore: 8.1 },
+  { id: 2, title: 'Đề thi thử tốt nghiệp THPT 2026 môn Anh văn - Đề số 01', subject: 'Anh văn', examType: 'THPT', attempts: 1520, avgScore: 8.1 },
   { id: 3, title: 'Đề thi thử tốt nghiệp THPT 2026 môn Vật lý - Đề số 02', subject: 'Vật lý', examType: 'THPT', attempts: 1295, avgScore: 7.2 },
   { id: 4, title: 'Đề thi thử tốt nghiệp THPT 2026 môn Toán - Đề số 02', subject: 'Toán', examType: 'THPT', attempts: 1140, avgScore: 7.0 },
   { id: 5, title: 'Đề thi thử tốt nghiệp THPT 2026 môn Hoá học - Đề số 01', subject: 'Hoá học', examType: 'THPT', attempts: 985, avgScore: 6.9 },

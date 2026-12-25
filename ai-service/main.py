@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from security import CurrentUser, get_current_user
 
-app = FastAPI(title="DOL THPT AI Service")
+app = FastAPI(title="Ôn Thi THPT AI Service")
 
 app.add_middleware(
     CORSMiddleware,

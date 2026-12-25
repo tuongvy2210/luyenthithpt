@@ -77,7 +77,11 @@ client.interceptors.response.use(undefined, async (error) => {
       const newToken = await refreshPromise
       original.headers.Authorization = `Bearer ${newToken}`
       return client(original)
-    } catch {
+    } catch (refreshError) {
+      // Chi dang xuat khi may chu tu choi phien; mat mang hay loi tam thoi thi giu phien de thu lai
+      // (neu khong, hoc sinh dang thi bi day ra trang dang nhap va mat bai lam)
+      const refreshStatus = refreshError.response?.status
+      if (![400, 401, 403].includes(refreshStatus)) return Promise.reject(refreshError)
       clearSession()
       window.dispatchEvent(new Event('auth:unauthorized'))
       return Promise.reject(error)

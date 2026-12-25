@@ -2,11 +2,11 @@ import ApiError from '../utils/ApiError';
 import * as practiceModel from '../models/practice.model';
 import { Difficulty, QuestionRow } from '../models/question.model';
 import { gradeSingleQuestion } from '../utils/examGrading.util';
+import { signPracticeTicket, verifyPracticeTicket } from '../utils/jwt';
 
 const DIFFICULTIES: Difficulty[] = ['EASY', 'MEDIUM', 'HARD'];
 const DEFAULT_COUNT = 10;
 const MAX_COUNT = 30;
-const MAX_CHECK = 50;
 
 function parseJsonField<T>(field: unknown): T | null {
   if (field === null || field === undefined) return null;
@@ -33,7 +33,7 @@ function toPublic(q: QuestionRow, order: number) {
   };
 }
 
-export async function startTopicPractice(topicId: number, rawDifficulty?: string, rawCount?: number) {
+export async function startTopicPractice(userId: number, topicId: number, rawDifficulty?: string, rawCount?: number) {
   const topic = await practiceModel.findTopic(topicId);
   if (!topic) throw new ApiError(404, 'Không tìm thấy chủ đề');
 
@@ -49,7 +49,20 @@ export async function startTopicPractice(topicId: number, rawDifficulty?: string
     topic: { id: topic.id, name: topic.name, subjectCode: topic.subject_code },
     difficulty: difficulty ?? null,
     questions: questions.map((q, i) => toPublic(q, i + 1)),
+    // Phiếu ký bởi máy chủ, ghi lại đúng các câu đã phát; lúc chấm chỉ trả đáp án của các câu này
+    ticket: signPracticeTicket({ sub: String(userId), topicId, qids: questions.map((q) => q.id) }),
   };
+}
+
+/** Lấy danh sách câu từ phiếu luyện tập; phiếu thiếu, giả mạo, hết hạn hoặc của người/chủ đề khác thì báo 400 */
+function readTicket(ticket: unknown, userId: number, topicId: number): number[] {
+  try {
+    const payload = verifyPracticeTicket(String(ticket ?? ''));
+    if (payload.sub === String(userId) && payload.topicId === topicId && Array.isArray(payload.qids)) return payload.qids;
+  } catch {
+    // rơi xuống lỗi chung bên dưới
+  }
+  throw new ApiError(400, 'Lượt luyện tập không hợp lệ hoặc đã hết hạn, vui lòng tải lại trang để lấy bộ câu mới');
 }
 
 /**
@@ -60,14 +73,10 @@ export async function checkTopicPractice(
   userId: number,
   topicId: number,
   rawAnswers: Record<string, unknown> | undefined,
-  questionIds: unknown
+  ticket: unknown
 ) {
-  const ids = Array.isArray(questionIds)
-    ? [...new Set(questionIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))]
-    : [];
-  if (ids.length === 0 || ids.length > MAX_CHECK) {
-    throw new ApiError(400, 'Dữ liệu không hợp lệ', { questionIds: 'Danh sách câu hỏi không hợp lệ' });
-  }
+  // Danh sách câu lấy từ phiếu, KHÔNG nhận từ client: nếu không, gửi mã câu của đề đang thi là xem được đáp án
+  const ids = readTicket(ticket, userId, topicId);
 
   const topic = await practiceModel.findTopic(topicId);
   if (!topic) throw new ApiError(404, 'Không tìm thấy chủ đề');
@@ -113,7 +122,7 @@ export async function checkTopicPractice(
     });
 
   if (questions.length === 0) {
-    throw new ApiError(400, 'Dữ liệu không hợp lệ', { questionIds: 'Không có câu hỏi nào thuộc chủ đề này' });
+    throw new ApiError(400, 'Dữ liệu không hợp lệ', { ticket: 'Không có câu hỏi nào thuộc chủ đề này' });
   }
 
   const sessionId = await practiceModel.saveSession(

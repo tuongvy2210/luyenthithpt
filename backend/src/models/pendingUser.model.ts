@@ -1,4 +1,3 @@
-import crypto from 'crypto';
 import { pool } from '../config/db';
 import { RowDataPacket, ResultSetHeader } from 'mysql2';
 

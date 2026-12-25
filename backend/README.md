@@ -158,18 +158,18 @@ npm start
 ### 4.2. API Test tự động (Postman / Newman)
 
 - **Vị trí:**
-  - Collection: `tests/api/DOL_THPT_API.postman_collection.json` (5 nhóm, 30 request / 124 assertion).
-  - Environment: `tests/api/DOL_THPT_Local.postman_environment.json`.
+  - Collection: `tests/api/OnThi_THPT_API.postman_collection.json` (5 nhóm, 30 request / 124 assertion).
+  - Environment: `tests/api/OnThi_THPT_Local.postman_environment.json`.
 - **Chạy bằng Newman CLI (cần bật backend trước bằng `npm run dev`):**
   ```bash
-  npx newman run tests/api/DOL_THPT_API.postman_collection.json \
-    -e tests/api/DOL_THPT_Local.postman_environment.json \
+  npx newman run tests/api/OnThi_THPT_API.postman_collection.json \
+    -e tests/api/OnThi_THPT_Local.postman_environment.json \
     --env-var "adminEmail=<ADMIN_EMAIL>" \
     --env-var "adminPassword=<ADMIN_PASSWORD>" \
     --reporters "cli,htmlextra" \
     --reporter-htmlextra-export tests/api/reports/api-test-report.html
   ```
-- **Chạy trên Postman Desktop:** Import cả 2 file trong `tests/api/`, chọn Environment `DOL THPT - Local`, điền `adminEmail` và `adminPassword` (theo `.env` của bạn) rồi bấm **Run collection**.
+- **Chạy trên Postman Desktop:** Import cả 2 file trong `tests/api/`, chọn Environment `Ôn Thi THPT - Local`, điền `adminEmail` và `adminPassword` (theo `.env` của bạn) rồi bấm **Run collection**.
 
 ### 4.3. Kiểm thử Hiệu năng (Grafana k6) & Bảo mật (OWASP + `npm audit`)
 

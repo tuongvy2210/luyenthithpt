@@ -30,7 +30,7 @@ export default function ResetPasswordPage() {
     setError('')
     const errs = {}
     if (form.code.trim().length !== 6) errs.code = 'Mã OTP gồm 6 chữ số'
-    if (form.newPassword.length < 6) errs.newPassword = 'Mật khẩu mới phải có ít nhất 6 ký tự'
+    if (form.newPassword.length < 8) errs.newPassword = 'Mật khẩu mới phải có ít nhất 8 ký tự'
     if (form.confirmPassword !== form.newPassword) errs.confirmPassword = 'Mật khẩu xác nhận không khớp'
     setErrors(errs)
     if (Object.keys(errs).length) return
@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
                   className={`input ${errors.newPassword ? 'input--error' : ''}`}
                   value={form.newPassword}
                   onChange={onChange}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder="Tối thiểu 8 ký tự"
                 />
                 <button
                   type="button"

@@ -1,5 +1,7 @@
 import { pool } from '../config/db';
+import { defaultDurationMinutes } from '../constants/exam.constants';
 import { RowDataPacket } from 'mysql2';
+import { vnStartOfDay } from '../utils/vnTime';
 
 export interface ExamRow extends RowDataPacket {
   id: number;
@@ -12,6 +14,7 @@ export interface ExamRow extends RowDataPacket {
   question_count: number;
   attempt_count: number;
   description: string | null;
+  is_published: number;
   created_at: Date;
 }
 
@@ -24,6 +27,7 @@ export interface ExamSummary {
   questionCount: number;
   durationMinutes: number;
   attemptCount: number;
+  isPublished: boolean;
   createdAt: string;
 }
 
@@ -40,6 +44,10 @@ export interface ExamQueryParams {
   size?: number;
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC' | 'asc' | 'desc';
+  /** Chi admin: lay ca de dang an. Mac dinh false (hoc sinh chi thay de cong khai). */
+  includeHidden?: boolean;
+  /** Chi co tac dung khi includeHidden = true: loc theo trang thai cong khai/an. */
+  status?: 'published' | 'hidden';
 }
 
 const EXAM_SORT_MAP: Record<string, string> = {
@@ -86,6 +94,7 @@ export function toExamSummary(r: ExamRow): ExamSummary {
     questionCount: r.question_count,
     durationMinutes: r.duration_minutes,
     attemptCount: r.attempt_count,
+    isPublished: Number(r.is_published) === 1,
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
   };
 }
@@ -103,7 +112,14 @@ export async function findExams(params: ExamQueryParams): Promise<PaginatedExams
   const size = Math.max(1, Math.min(100, Number(params.size) || 12));
   const offset = page * size;
 
-  const conditions: string[] = ['e.is_published = 1'];
+  const conditions: string[] = [];
+  if (!params.includeHidden) {
+    conditions.push('e.is_published = 1');
+  } else if (params.status === 'published') {
+    conditions.push('e.is_published = 1');
+  } else if (params.status === 'hidden') {
+    conditions.push('e.is_published = 0');
+  }
   const values: (string | number)[] = [];
 
   if (params.subject) {
@@ -211,6 +227,7 @@ export interface UpdateExamParams {
   durationMinutes?: number;
   description?: string;
   totalScore?: number;
+  isPublished?: boolean;
 }
 
 export async function create(data: CreateExamParams): Promise<ExamSummary> {
@@ -221,7 +238,7 @@ export async function create(data: CreateExamParams): Promise<ExamSummary> {
       data.title.trim(),
       data.subjectCode.trim().toUpperCase(),
       data.examType || 'THPT',
-      data.durationMinutes ? Number(data.durationMinutes) : 90,
+      data.durationMinutes ? Number(data.durationMinutes) : defaultDurationMinutes(data.subjectCode, data.examType),
       data.description ? data.description.trim() : '',
       data.totalScore ? Number(data.totalScore) : 10.00,
       data.questionCount ? Number(data.questionCount) : 22,
@@ -229,7 +246,7 @@ export async function create(data: CreateExamParams): Promise<ExamSummary> {
   );
 
   const createdId = result.insertId;
-  const exam = await findById(createdId);
+  const exam = await findByIdAny(createdId);
   return exam!;
 }
 
@@ -267,12 +284,17 @@ export async function update(id: number, data: UpdateExamParams): Promise<ExamSu
     values.push(Number(data.totalScore));
   }
 
+  if (data.isPublished !== undefined) {
+    sets.push('is_published = ?');
+    values.push(data.isPublished ? 1 : 0);
+  }
+
   if (sets.length > 0) {
     values.push(id);
     await pool.query(`UPDATE exams SET ${sets.join(', ')} WHERE id = ?`, values);
   }
 
-  return findById(id);
+  return findByIdAny(id);
 }
 
 export async function deleteExam(id: number): Promise<boolean> {
@@ -394,8 +416,7 @@ function parseIsoDate(iso?: string): Date | null {
 }
 
 export function normalizeDateRange(fromParam?: string, toParam?: string): { fromIso: string; toIso: string; days: string[] } {
-  const today = new Date();
-  let end = parseIsoDate(toParam) || new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let end = parseIsoDate(toParam) || vnStartOfDay(new Date());
   let start = parseIsoDate(fromParam) || new Date(end.getFullYear(), end.getMonth(), end.getDate() - 13);
 
   if (start > end) {
@@ -424,6 +445,16 @@ export function normalizeDateRange(fromParam?: string, toParam?: string): { from
   };
 }
 
+// Cột TIMESTAMP được CSDL trả theo múi giờ của kết nối (máy chủ thật là UTC) nên phải đổi sang giờ Việt Nam
+// trước khi gom theo ngày; nếu không, bài nộp từ 0 đến 7 giờ sáng bị tính vào hôm trước.
+const VN_OFFSET = `'+07:00'`;
+/** Ngày YYYY-MM-DD theo giờ Việt Nam của một cột thời gian */
+const vnDay = (col: string) => `DATE_FORMAT(CONVERT_TZ(${col}, @@session.time_zone, ${VN_OFFSET}), '%Y-%m-%d')`;
+/** Điều kiện cột nằm trong [từ ngày, đến hết ngày] theo giờ Việt Nam; nhận 2 tham số YYYY-MM-DD */
+const inVnRange = (col: string) =>
+  `${col} >= CONVERT_TZ(?, ${VN_OFFSET}, @@session.time_zone)
+       AND ${col} < CONVERT_TZ(DATE_ADD(?, INTERVAL 1 DAY), ${VN_OFFSET}, @@session.time_zone)`;
+
 export async function getAdminStats(params?: { from?: string; to?: string }): Promise<AdminStats> {
   const { fromIso, toIso, days } = normalizeDateRange(params?.from, params?.to);
 
@@ -441,7 +472,9 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
   ] = await Promise.all([
     pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalUsers FROM users'),
     pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS totalExams, COALESCE(SUM(attempt_count), 0) AS totalAttempts FROM exams'
+      // Đếm bài nộp thật; không cộng exams.attempt_count vì cột đó có thể chứa số liệu mẫu
+      `SELECT (SELECT COUNT(*) FROM exams) AS totalExams,
+              (SELECT COUNT(*) FROM exam_attempts) AS totalAttempts`
     ),
     pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalQuestions FROM questions'),
     pool.query<RowDataPacket[]>(
@@ -454,7 +487,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
          COALESCE(SUM(CASE WHEN score >= 6.5 AND score < 8 THEN 1 ELSE 0 END), 0) AS b4,
          COALESCE(SUM(CASE WHEN score >= 8 THEN 1 ELSE 0 END), 0) AS b5
        FROM exam_attempts
-       WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)`,
+       WHERE ${inVnRange('submitted_at')}`,
       [fromIso, toIso]
     ),
     pool.query<RowDataPacket[]>(
@@ -474,25 +507,25 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
          SELECT e.subject_code, COUNT(a.id) AS attemptCount, ROUND(AVG(a.score), 2) AS avgScore
          FROM exam_attempts a
          INNER JOIN exams e ON e.id = a.exam_id
-         WHERE a.submitted_at >= ? AND a.submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
+         WHERE ${inVnRange('a.submitted_at')}
          GROUP BY e.subject_code
        ) att ON att.subject_code = s.code
        ORDER BY count DESC, attempts DESC, s.order_index ASC`,
       [fromIso, toIso]
     ),
     pool.query<RowDataPacket[]>(
-      `SELECT DATE_FORMAT(submitted_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+      `SELECT ${vnDay('submitted_at')} AS day, COUNT(*) AS count
        FROM exam_attempts
-       WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
-       GROUP BY DATE_FORMAT(submitted_at, '%Y-%m-%d')`,
+       WHERE ${inVnRange('submitted_at')}
+       GROUP BY ${vnDay('submitted_at')}`,
       [fromIso, toIso]
     ),
     pool
       .query<RowDataPacket[]>(
-        `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+        `SELECT ${vnDay('created_at')} AS day, COUNT(*) AS count
          FROM practice_sessions
-         WHERE created_at >= ? AND created_at < DATE_ADD(?, INTERVAL 1 DAY)
-         GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')`,
+         WHERE ${inVnRange('created_at')}
+         GROUP BY ${vnDay('created_at')}`,
         [fromIso, toIso]
       )
       .catch(() => [[]] as unknown as [RowDataPacket[], any]),
@@ -512,7 +545,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
        INNER JOIN users u ON u.id = a.user_id
        INNER JOIN exams e ON e.id = a.exam_id
        LEFT JOIN subjects s ON s.code = e.subject_code
-       WHERE a.submitted_at >= ? AND a.submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
+       WHERE ${inVnRange('a.submitted_at')}
        ORDER BY a.id DESC
        LIMIT 5`,
       [fromIso, toIso]
@@ -526,7 +559,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
        INNER JOIN (
          SELECT exam_id, COUNT(*) AS cnt, ROUND(AVG(score), 2) AS avg_score
          FROM exam_attempts
-         WHERE submitted_at >= ? AND submitted_at < DATE_ADD(?, INTERVAL 1 DAY)
+         WHERE ${inVnRange('submitted_at')}
          GROUP BY exam_id
        ) att ON att.exam_id = e.id
        LEFT JOIN subjects s ON s.code = e.subject_code
@@ -536,7 +569,6 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
     ),
   ]);
 
-  const examAttemptsSum = Number(examTotals?.totalAttempts) || 0;
   const attemptTableCount = Number(attemptStats?.attemptCount) || 0;
 
   const attemptMap = new Map<string, number>();
@@ -600,7 +632,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
     totalExams: Number(examTotals?.totalExams) || 0,
     totalSubjects: bySubjectRows.length,
     totalQuestions: Number(questionRow?.totalQuestions) || 0,
-    totalAttempts: Math.max(examAttemptsSum, attemptTableCount),
+    totalAttempts: Number(examTotals?.totalAttempts) || 0,
     avgScore: Number(attemptStats?.avgScore) || 0,
     bySubject: bySubjectRows.map((r) => {
       const count = Number(r.count) || 0;

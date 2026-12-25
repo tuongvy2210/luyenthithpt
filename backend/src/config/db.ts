@@ -12,6 +12,7 @@ export const pool = mysql.createPool({
   connectionLimit: 10,
   connectTimeout: 15000,
   dateStrings: ['DATE'], //'YYYY-MM-DD'
+  timezone: 'Z', // MySQL lưu giờ UTC: đọc/ghi theo UTC để không lệch 7 tiếng khi app chạy ở máy giờ Việt Nam
   ssl: env.db.ssl ? { rejectUnauthorized: false } : undefined,
 });
 

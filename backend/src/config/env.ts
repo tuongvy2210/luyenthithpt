@@ -33,6 +33,8 @@ const parsedAccessSeconds = process.env.JWT_ACCESS_EXPIRES_IN_SECONDS
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 8080,
+  // Số proxy đứng trước app (vd 1 khi chạy sau nginx) để lấy đúng IP client cho rate limit.
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
   corsOrigins: (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
     .split(',')
     .map((s) => s.trim())
@@ -56,7 +58,8 @@ const env = {
   admin: {
     name: process.env.ADMIN_NAME || 'Quan tri vien',
     email: (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase(),
-    password: process.env.ADMIN_PASSWORD || 'Admin@12345',
+    // Khong dat mat khau mac dinh trong ma nguon: bat buoc khai bao ADMIN_PASSWORD trong .env (BUG-10)
+    password: process.env.ADMIN_PASSWORD || '',
   },
   mail: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -70,6 +73,19 @@ const env = {
     clientId: process.env.GOOGLE_CLIENT_ID as string,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     callbackUrl: process.env.GOOGLE_CALLBACK_URL as string,
+  },
+  // LLM (OpenAI) sắp xếp lộ trình ôn tập (tùy chọn). Không có OPENAI_API_KEY thì dùng lộ trình rule-based.
+  llm: {
+    apiKey: process.env.OPENAI_API_KEY || '',
+    model: process.env.LLM_MODEL || 'gpt-5-mini',
+    timeoutMs: Number(process.env.LLM_TIMEOUT_MS) || 30_000,
+    cacheTtlMinutes: Number(process.env.LLM_PLAN_CACHE_MINUTES) || 360,
+    // Giá (USD / 1 triệu token) để ước tính chi phí trong nhật ký; để trống thì dùng giá tham khảo trong ai/llmPlanner.ts
+    prices: {
+      input: Number(process.env.LLM_PRICE_INPUT_PER_1M) || 0,
+      cachedInput: Number(process.env.LLM_PRICE_CACHED_INPUT_PER_1M) || 0,
+      output: Number(process.env.LLM_PRICE_OUTPUT_PER_1M) || 0,
+    },
   },
 };
 

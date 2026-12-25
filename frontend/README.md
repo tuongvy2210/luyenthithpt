@@ -1,6 +1,6 @@
-# DOL THPT – Frontend
+# Ôn Thi THPT – Frontend
 
-Giao diện người dùng **React 18 + Vite** cho hệ thống ôn luyện thi tốt nghiệp THPT & ĐGNL tích hợp AI.
+Giao diện người dùng **React 18 + Vite** cho hệ thống ôn luyện thi tốt nghiệp THPT tích hợp AI.
 
 ---
 
@@ -30,14 +30,14 @@ npm run dev      # http://localhost:5173
 | `npm run dev` | Khởi chạy Vite dev server tại `http://localhost:5173` |
 | `npm run build` | Build bản production vào thư mục `dist/` |
 | `npm run preview` | Xem trước bản build production |
-| `npm run test:e2e` | Chạy bộ 9 test giao diện tự động bằng Playwright (headless) |
+| `npm run test:e2e` | Chạy bộ 11 test giao diện tự động bằng Playwright (headless) |
 | `npm run test:e2e:headed` | Chạy Playwright có mở cửa sổ trình duyệt để quan sát trực tiếp |
 | `npm run test:e2e:ui` | Mở Playwright UI Mode để debug từng bước |
 | `npm run test:e2e:report` | Mở báo cáo HTML của lần chạy Playwright gần nhất |
 
 ## 4. Kiểm thử giao diện tự động (Playwright E2E)
 
-Xem hướng dẫn cài đặt trình duyệt Chromium, cách chạy từng nhóm test, mở báo cáo HTML và danh sách 9 kịch bản (`UI-01` → `UI-09`) tại [tests/e2e/README.md](tests/e2e/README.md).
+Xem hướng dẫn cài đặt trình duyệt Chromium, cách chạy từng nhóm test, mở báo cáo HTML và danh sách 10 kịch bản, 11 ca test (`UI-01` → `UI-10`) tại [tests/e2e/README.md](tests/e2e/README.md).
 
 ## 5. Cấu trúc thư mục
 

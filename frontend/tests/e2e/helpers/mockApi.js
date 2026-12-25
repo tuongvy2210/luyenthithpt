@@ -37,11 +37,11 @@ export const MOCK_EXAMS = [
   },
   {
     id: 103,
-    title: 'Đề thi thử ĐGNL Tiếng Anh 2026',
-    description: 'Luyện đọc hiểu và ngữ pháp ĐGNL ĐHQG TP.HCM.',
+    title: 'Đề thi thử THPT Tiếng Anh 2026',
+    description: 'Luyện đọc hiểu và ngữ pháp thi tốt nghiệp THPT.',
     subjectCode: 'TIENG_ANH',
     subjectName: 'Tiếng Anh',
-    examType: 'DGNL_HCM',
+    examType: 'THPT',
     durationMinutes: 60,
     questionCount: 40,
     attemptCount: 210,
@@ -137,7 +137,7 @@ export async function setupBaseMocks(page, overrides = {}) {
         contentType: 'application/json',
         body: JSON.stringify({
           success: true,
-          data: { siteName: 'ÔnThi THPT', announcementEnabled: false, announcementText: '' },
+          data: { siteName: 'Ôn Thi THPT', announcementEnabled: false, announcementText: '' },
         }),
       })
     }

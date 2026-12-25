@@ -55,7 +55,7 @@ function buildHtmlReport(findings, version) {
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<title>DOL THPT - Báo cáo Quét Secret (Gitleaks)</title>
+<title>Ôn Thi THPT - Báo cáo Quét Secret (Gitleaks)</title>
 <style>
   body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 32px; }
   .wrap { max-width: 1150px; margin: 0 auto; }
@@ -73,7 +73,7 @@ function buildHtmlReport(findings, version) {
 </head>
 <body>
 <div class="wrap">
-  <h1>Báo cáo Quét Rò rỉ Secret – DOL THPT (Gitleaks ${escapeHtml(version)})</h1>
+  <h1>Báo cáo Quét Rò rỉ Secret – Ôn Thi THPT (Gitleaks ${escapeHtml(version)})</h1>
   <div class="meta">Phạm vi: <strong>Toàn bộ lịch sử Git (git detect --redact)</strong> · Thời điểm: ${escapeHtml(new Date().toLocaleString('vi-VN'))}</div>
   <div class="cards">
     <div class="card"><div class="label">Trạng thái</div><div class="val">${clean ? 'PASS (Sạch)' : 'FAIL (Có cảnh báo)'}</div></div>

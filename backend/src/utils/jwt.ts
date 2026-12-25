@@ -65,6 +65,22 @@ export const verifyAccessToken = (token: string): AccessTokenPayload =>
 export const verifyRefreshToken = (token: string): RefreshTokenPayload =>
   jwt.verify(token, getSecretKey(env.jwt.refreshSecret), { algorithms: ['HS256'] }) as RefreshTokenPayload;
 
+export interface PracticeTicketPayload {
+  sub: string; // id học sinh
+  topicId: number;
+  qids: number[]; // các câu đã phát cho lượt luyện này
+}
+
+// Khoá riêng cho phiếu luyện tập (suy ra từ khoá access) để phiếu không dùng thay access token được và ngược lại
+const practiceTicketKey = (): Buffer =>
+  crypto.createHmac('sha256', getSecretKey(env.jwt.accessSecret)).update('practice-ticket').digest();
+
+export const signPracticeTicket = (payload: PracticeTicketPayload): string =>
+  jwt.sign(payload, practiceTicketKey(), { expiresIn: '12h', algorithm: 'HS256' });
+
+export const verifyPracticeTicket = (token: string): PracticeTicketPayload =>
+  jwt.verify(token, practiceTicketKey(), { algorithms: ['HS256'] }) as unknown as PracticeTicketPayload;
+
 export const decode = (token: string): DecodedToken | null =>
   jwt.decode(token) as DecodedToken | null;
 
