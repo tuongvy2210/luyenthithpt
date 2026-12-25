@@ -50,7 +50,7 @@ function rankByRawAccuracy(profile: Profile, untriedFirst = false): number[] {
 }
 
 async function rankAll(profiles: Profile[]) {
-  const rows = [];
+  const rows: Array<{ profile: Profile; recs: any; system: number; raw: number; rawUntriedFirst: number }> = [];
   for (const p of profiles) {
     load(p);
     const recs = await getRecommendations(1, 'TOAN');

@@ -8,7 +8,7 @@ import { topicApi } from '../api/topicApi'
 import Avatar from '../components/Avatar'
 import ErrorBoundary from '../components/ErrorBoundary'
 import {
-  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout, AdminSidebarArt,
+  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout,
 } from '../components/AdminIcons'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, User } from 'lucide-react'
 

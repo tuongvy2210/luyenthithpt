@@ -154,7 +154,7 @@ const PLAIN_WORDS: [RegExp, string][] = [
 export function toPlainText(text: string): string {
   return PLAIN_WORDS.reduce(
     (s, [pattern, word]) =>
-      s.replace(pattern, (match, offset: number, whole: string) => {
+      s.replace(pattern, (_match, offset: number, whole: string) => {
         // Giữ chữ hoa ở đầu câu
         const startsSentence = /(^|[.!?]\s+)$/.test(whole.slice(0, offset));
         return startsSentence ? word.charAt(0).toUpperCase() + word.slice(1) : word;

@@ -71,7 +71,7 @@ export const refreshToken = [body('refreshToken').isString().notEmpty().withMess
 
 export const logout = [
   body('refreshToken').optional().isString().withMessage('Refresh token không hợp lệ'),
-  body('allDevices').optional().isBoolean().withMessage('allDevices phải là kiểu boolean'),
+  body('allDevices').optional().isBoolean().withMessage('allDevices phải là kiểu boolean').toBoolean(true),
 ];
 
 export const googleExchange = [

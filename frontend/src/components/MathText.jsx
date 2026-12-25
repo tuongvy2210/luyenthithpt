@@ -8,7 +8,7 @@ import katex from 'katex'
  * 3. $ ... $   (inline mode, khong vuot qua dong moi)
  * 4. \( ... \) (inline mode)
  */
-const MATH_REGEX = /(?:\$\$([\s\S]+?)\$\$)|(?:\\\[([\s\S]+?)\\\])|(?:\$([^\$\r\n]+?)\$)|(?:\\\(([\s\S]+?)\\\))/g
+const MATH_REGEX = /(?:\$\$([\s\S]+?)\$\$)|(?:\\\[([\s\S]+?)\\\])|(?:\$([^$\r\n]+?)\$)|(?:\\\(([\s\S]+?)\\\))/g
 
 /** Escape HTML cho phần văn bản thuần ngoài công thức LaTeX để chống Stored XSS */
 function escapeHtml(str) {

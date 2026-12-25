@@ -286,7 +286,7 @@ export async function replaceExamQuestions(
     if (source.II && Array.isArray(source.II)) {
       source.II.forEach((item, idx) => {
         const orderIndex = idx + 1;
-        let statementsFormatted: Array<{ key: string; text: string }> = [];
+        const statementsFormatted: Array<{ key: string; text: string }> = [];
         const correctMap: Record<string, boolean> = {};
 
         if (Array.isArray(item.statements)) {

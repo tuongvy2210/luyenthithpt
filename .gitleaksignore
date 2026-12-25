@@ -39,3 +39,10 @@ ac7ebc49836d0438d8608afc75a408edb71d3741:API_CONTRACT.md:generic-api-key:61
 
 # 2. Cau hinh unit test Spring Boot cu (commit khoi tao, file da xoa khi chuyen sang Node.js/Express)
 ac7ebc49836d0438d8608afc75a408edb71d3741:backend/src/test/resources/application.properties:generic-api-key:8
+
+# 3. Khoa JWT gia trong mock env cua unit test (giai ma Base64 = "test-access-secret" / "test-refresh-secret"), xac minh 25/12/2026
+23e31d24184ee37932d38e9e119d9c9e61038fc9:backend/tests/unit/practice.service.test.ts:generic-api-key:12
+23e31d24184ee37932d38e9e119d9c9e61038fc9:backend/tests/unit/practice.service.test.ts:generic-api-key:12
+
+# 4. Token mau trong bo Postman cu (da xoa); khong co exp/jti, backend tra 401 "Invalid access token" khi thu ngay 25/12/2026
+e9826250c168cc9841029c4069429cefe9909da6:backend/tests/api/DOL_THPT_API.postman_collection.json:jwt:695

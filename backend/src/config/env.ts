@@ -58,7 +58,8 @@ const env = {
   admin: {
     name: process.env.ADMIN_NAME || 'Quan tri vien',
     email: (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase(),
-    password: process.env.ADMIN_PASSWORD || 'Admin@12345',
+    // Khong dat mat khau mac dinh trong ma nguon: bat buoc khai bao ADMIN_PASSWORD trong .env (BUG-10)
+    password: process.env.ADMIN_PASSWORD || '',
   },
   mail: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',

@@ -137,13 +137,15 @@ async function main(): Promise<void> {
     );
     if (rows.length) {
       console.log(`• Admin ${env.admin.email} đã tồn tại, bỏ qua`);
+    } else if (env.admin.password.length < 8) {
+      console.warn('⚠ Chưa tạo admin: hãy đặt ADMIN_PASSWORD (tối thiểu 8 ký tự) trong backend/.env rồi chạy lại');
     } else {
       const hash = await bcrypt.hash(env.admin.password, env.bcryptRounds);
       await conn.query(
         "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, 'ADMIN')",
         [env.admin.name, env.admin.email, hash]
       );
-      console.log(`✔ Đã tạo admin: ${env.admin.email} / ${env.admin.password}  (hãy đổi mật khẩu sau)`);
+      console.log(`✔ Đã tạo admin: ${env.admin.email} (mật khẩu lấy từ ADMIN_PASSWORD)`);
     }
 
     const { seedExams } = await import('./seed-exams');
