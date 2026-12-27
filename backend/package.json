@@ -14,6 +14,7 @@
     "test:k6": "node tests/performance/run-k6.cjs",
     "test:security": "node tests/security/security-audit.cjs",
     "test:recommendation": "jest --testMatch \"**/evaluation/*.eval.ts\"",
+    "eval:llm": "jest --testMatch \"**/evaluation/llmComparison.run.ts\" --runInBand",
     "test:secrets": "node tests/security/run-gitleaks.cjs",
     "db:init": "tsx scripts/init-db.ts",
     "seed:topics": "tsx scripts/seed-missing-topics.ts",

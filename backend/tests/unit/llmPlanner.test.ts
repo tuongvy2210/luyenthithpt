@@ -111,6 +111,24 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 25 } : d)), 5, recs, 30)).toThrow(/số câu/);
     expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 20 } : d)), 5, recs, 30)).not.toThrow();
   });
+
+  it('có thời gian học: đưa số câu về khoảng dùng gần hết thời gian và đếm số ngày phải chỉnh', () => {
+    // 45 phút -> 21-22 câu. LLM giao 10 câu (quá ít) và 26 câu (quá nhiều) đều được chỉnh, kể cả số câu trong mô tả
+    const plan = validatePlan(
+      rawPlan(5, (d, i) => (d.topicId ? { ...d, questionCount: i === 0 ? 10 : i === 1 ? 26 : 21, activity: `Luyện ${i === 0 ? 10 : i === 1 ? 26 : 21} câu` } : d)),
+      5, recs, 45,
+    );
+    const topicDays = plan.days.filter((d) => d.topicId !== null);
+    expect(topicDays.map((d) => d.questionCount)).toEqual([21, 22, 21, 21]);
+    expect(topicDays.map((d) => d.activity)).toEqual(['Luyện 21 câu', 'Luyện 22 câu', 'Luyện 21 câu', 'Luyện 21 câu']);
+    expect(plan.adjustedDays).toBe(2);
+  });
+
+  it('không có thời gian học thì giữ nguyên số câu LLM giao', () => {
+    const plan = validatePlan(rawPlan(5), 5, recs);
+    expect(plan.days.filter((d) => d.topicId !== null).every((d) => d.questionCount === 15)).toBe(true);
+    expect(plan.adjustedDays).toBe(0);
+  });
 });
 
 describe('llmPlanner - không xếp trùng 1 chủ đề quá 2 ngày liên tiếp', () => {

@@ -432,6 +432,16 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       for (const d of days) expect(d.questionCount).toBeLessThanOrEqual(10);
     });
 
+    it('lộ trình rule-based giao đủ số câu để dùng gần hết thời gian học (45 phút ~ 22 câu)', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 10, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
+      const topicDays = buildRuleBasedDays(recs, 7, 45).filter((d: any) => d.topicId !== null);
+      expect(topicDays.length).toBe(6);
+      for (const d of topicDays) {
+        expect(d.questionCount).toBe(22);
+        for (const [n] of d.activity.matchAll(/\d+(?= câu)/g)) expect(Number(n)).toBe(22);
+      }
+    });
+
     it('dùng lộ trình AI khi LLM được cấu hình và trả kết quả hợp lệ', async () => {
       topicModel.findAllWithQuestions.mockResolvedValue(topics);
       recommendationModel.getAnswerHistory.mockResolvedValue([]);

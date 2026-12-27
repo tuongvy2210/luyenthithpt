@@ -15,6 +15,7 @@ import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import env from '../config/env';
 import logger from '../utils/logger';
+import { questionRangeForMinutes } from '../utils/studyTime';
 import type { Recommendation, StudyDay, PlanOptions, PlanPhase, Difficulty } from '../services/recommendation.service';
 
 const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
@@ -47,6 +48,7 @@ export interface ValidatedPlan {
   summary: string;
   tips: string[];
   days: StudyDay[];
+  adjustedDays?: number; // số ngày hệ thống phải chỉnh số câu cho khớp thời gian học (để theo dõi chất lượng LLM)
 }
 
 export interface PlanRequest {
@@ -69,7 +71,7 @@ Bạn nhận dữ liệu JSON do hệ thống tính sẵn cho MỘT môn học:
 Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắc bắt buộc:
 1. Mảng "days" có đúng totalDays phần tử, "day" đánh số liên tục từ 1.
 2. "topicId" chỉ được lấy từ các topicId có trong dữ liệu. Ngày làm đề tổng hợp thì topicId = null, difficulty = null, questionCount = 0.
-3. questionCount từ 5 đến 40 cho ngày luyện chủ đề và không vượt quá availableQuestions của chủ đề đó (chủ đề có ít hơn 5 câu thì lấy đúng availableQuestions). Nếu có minutesPerDay, ước lượng khoảng 2 phút một câu và không vượt quá thời gian đó.
+3. questionCount từ 5 đến 40 cho ngày luyện chủ đề và không vượt quá availableQuestions của chủ đề đó (chủ đề có ít hơn 5 câu thì lấy đúng availableQuestions). Nếu có minutesPerDay: ước lượng 2 phút một câu và giao đủ để dùng GẦN HẾT thời gian học, tức questionCount = minutesPerDay / 2 làm tròn xuống (ví dụ 45 phút = 22 câu, 60 phút = 30 câu), không ít hơn 90% và không vượt quá thời gian đó. Muốn buổi nhẹ (kiểm tra ngắn, ôn lại) thì đổi độ khó hoặc nội dung, không giảm số câu.
 4. difficulty là EASY, MEDIUM hoặc HARD. Chủ đề mastery thấp (dưới 50%) bắt đầu từ EASY rồi tăng dần; chủ đề đã khá (suggestedDifficulty = HARD) dùng HARD.
 5. Ưu tiên chủ đề có priorityScore cao: xuất hiện sớm và nhiều buổi hơn. Ôn lặp lại có giãn cách: quay lại chủ đề yếu sau 2-3 ngày bằng một bài kiểm tra ngắn.
 6. Nếu totalDays từ 5 trở lên, ngày cuối là đề tổng hợp. Lộ trình dài thì cứ khoảng 7 ngày có một ngày đề tổng hợp.
@@ -197,6 +199,8 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
   const maxQuestions = minutesPerDay
     ? Math.min(MAX_QUESTIONS_PER_DAY, Math.max(5, Math.ceil(minutesPerDay / 2) + 5))
     : MAX_QUESTIONS_PER_DAY;
+  const range = minutesPerDay ? questionRangeForMinutes(minutesPerDay) : null;
+  let adjustedDays = 0;
 
   const days: StudyDay[] = raw.days.map((d, i) => {
     if (d.day !== i + 1) throw new Error(`Ngày thứ ${i + 1} đánh số ${d.day}`);
@@ -215,10 +219,17 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
     if (!d.difficulty || !DIFFICULTIES.includes(d.difficulty)) {
       throw new Error(`Ngày ${d.day} thiếu độ khó`);
     }
-    // LLM giao nhiều hơn số câu chủ đề đang có: hạ xuống (kể cả số câu ghi trong mô tả) thay vì bỏ cả lộ trình
-    const max = available.get(d.topicId)!;
-    const questionCount = Math.min(d.questionCount, max);
-    const shownActivity = activity.replace(/\d+(?= câu)/g, (n) => String(Math.min(Number(n), max)));
+    // Có thời gian học: đưa số câu về khoảng dùng gần hết thời gian (LLM hay giao ít hơn)
+    let wanted = d.questionCount;
+    if (range && (wanted < range.min || wanted > range.max)) {
+      wanted = Math.min(Math.max(wanted, range.min), range.max);
+      adjustedDays += 1;
+    }
+    // Không giao nhiều hơn số câu chủ đề đang có: hạ xuống (kể cả số câu ghi trong mô tả) thay vì bỏ cả lộ trình
+    const questionCount = Math.min(wanted, available.get(d.topicId)!);
+    const shownActivity = activity.replace(/\d+(?= câu)/g, (n) =>
+      String(Number(n) === d.questionCount ? questionCount : Math.min(Number(n), questionCount))
+    );
     return { day: d.day, topicId: d.topicId, topicName, activity: shownActivity, questionCount, difficulty: d.difficulty as Difficulty, reason };
   });
 
@@ -234,6 +245,7 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
     summary: clean(raw.summary ?? '', 600),
     tips: (raw.tips ?? []).map((t) => clean(t)).filter(Boolean).slice(0, 4),
     days,
+    adjustedDays,
   };
 }
 
@@ -302,6 +314,7 @@ export function logPlanCall(entry: {
   durationMs?: number;
   usage?: LlmUsage;
   reason?: string;
+  adjustedDays?: number;
 }): void {
   const model = entry.model || env.llm.model;
   const u = entry.usage;
@@ -319,6 +332,7 @@ export function logPlanCall(entry: {
     totalTokens: u?.total_tokens ?? null,
     estimatedCostUsd: entry.outcome === 'CACHE' ? 0 : estimateCostUsd(model, u),
     reason: entry.reason ?? null,
+    adjustedDays: entry.adjustedDays ?? null,
   };
   if (entry.outcome === 'FALLBACK') logger.warn('LLM không sắp xếp được lộ trình, dùng lộ trình mẫu', context);
   else logger.info(entry.outcome === 'CACHE' ? 'Lộ trình AI lấy từ bộ nhớ đệm, không gọi LLM' : 'LLM đã sắp xếp lộ trình', context);
@@ -364,7 +378,7 @@ export async function planWithLlm(req: PlanRequest): Promise<PlanResult> {
       if (oldest !== undefined) cache.delete(oldest);
     }
     cache.set(key, { plan, expiresAt: Date.now() + env.llm.cacheTtlMinutes * 60_000 });
-    logPlanCall({ outcome: 'AI', subjectCode: req.subjectCode, totalDays: req.totalDays, model, durationMs: Date.now() - startedAt, usage });
+    logPlanCall({ outcome: 'AI', subjectCode: req.subjectCode, totalDays: req.totalDays, model, durationMs: Date.now() - startedAt, usage, adjustedDays: plan.adjustedDays });
     return { ok: true, plan, cached: false };
   } catch (err) {
     const reason = err instanceof OpenAI.APIError ? `Lỗi API LLM (${err.status ?? 'kết nối'})` : err instanceof Error ? err.message : String(err);

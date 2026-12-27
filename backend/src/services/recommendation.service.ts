@@ -6,6 +6,7 @@ import * as recommendationModel from '../models/recommendation.model';
 import * as studyPlanModel from '../models/studyPlan.model';
 import { traceTopic, BktObservation, MASTERED_THRESHOLD } from '../ai/bkt';
 import * as llmPlanner from '../ai/llmPlanner';
+import { questionRangeForMinutes } from '../utils/studyTime';
 import { getAnalysisThresholds } from './setting.service';
 
 export type RecommendationType = 'REVIEW_THEORY' | 'PRACTICE' | 'CHALLENGE' | 'EXPLORE';
@@ -87,13 +88,19 @@ export interface PlanOptions {
 }
 
 // Trọng số priority_score (tổng = 1), theo đặc tả mục 9
-const W = { weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 };
+export interface PriorityWeights { weakness: number; recency: number; trend: number; hardGap: number }
+export const DEFAULT_WEIGHTS: Readonly<PriorityWeights> = Object.freeze({ weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 });
+let W: PriorityWeights = { ...DEFAULT_WEIGHTS };
+
+/** Chỉ dùng cho bộ đo độ nhạy trọng số (tests/evaluation). Không truyền gì thì trả về trọng số mặc định. */
+export function setPriorityWeights(weights?: PriorityWeights): void {
+  W = { ...(weights ?? DEFAULT_WEIGHTS) };
+}
 const RECENT_WINDOW = 10; // số câu gần nhất dùng để đo xu hướng
 const STALE_DAYS = 14; // quá ngần này ngày chưa ôn thì tính là "đã lâu"
 const FEW_DATA_MAX_MASTERY = 90; // chưa đủ dữ liệu thì mức nắm (%) không vượt quá mức này, dù làm đúng hết
 const WEAK_HARD_PCT = 40; // đúng dưới mức này (%) ở câu khó thì coi là còn yếu câu khó
 const EXPLORE_SCORE = 45; // điểm ưu tiên cho chủ đề chưa từng làm
-const MINUTES_PER_QUESTION = 2; // ước lượng thời gian làm 1 câu khi quy đổi phút/ngày ra số câu
 
 const TYPE_CONFIG: Record<RecommendationType, { label: string; questions: number; difficulty: Difficulty }> = {
   REVIEW_THEORY: { label: 'Ôn lại kiến thức nền', questions: 20, difficulty: 'EASY' },
@@ -354,9 +361,10 @@ export function resolvePhase(
  */
 export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number): StudyDay[] {
   const topK = Math.min(recs.length, 3);
-  const cap = minutesPerDay ? Math.max(5, Math.floor(minutesPerDay / MINUTES_PER_QUESTION)) : Infinity;
-  // Không giao quá thời gian mỗi ngày và quá số câu khác nhau chủ đề đang có
-  const n = (r: Recommendation, count: number) => Math.min(count, cap, r.availableQuestions);
+  // Có thời gian học: mỗi ngày luyện giao đủ số câu để dùng gần hết thời gian (khoảng 2 phút một câu).
+  // Luôn không quá số câu khác nhau chủ đề đang có.
+  const fill = minutesPerDay ? questionRangeForMinutes(minutesPerDay).max : null;
+  const n = (r: Recommendation, count: number) => Math.min(fill ?? count, r.availableQuestions);
 
   const days: StudyDay[] = [];
   for (let d = 1; d <= totalDays; d += 1) {
@@ -365,7 +373,7 @@ export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, mi
     const pick = (i: number) => recs[(i + cycle) % topK];
     const top = pick(0);
     if (d === totalDays || slot === 6) {
-      days.push({ day: d, topicId: null, topicName: 'Tổng hợp', activity: 'Làm 1 đề hoàn chỉnh và cập nhật mức thành thạo', questionCount: 0, difficulty: null, reason: null });
+      days.push({ day: d, topicId: null, topicName: 'Tổng hợp', activity: 'Làm 1 đề hoàn chỉnh để hệ thống cập nhật kết quả từng chủ đề', questionCount: 0, difficulty: null, reason: null });
       continue;
     }
     const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => ({
