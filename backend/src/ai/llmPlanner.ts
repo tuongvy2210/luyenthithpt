@@ -15,11 +15,10 @@ import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import env from '../config/env';
 import logger from '../utils/logger';
-import { questionRangeForMinutes } from '../utils/studyTime';
+import { questionRange, reviewMinutes, withReview, minutesPerQuestion } from '../utils/studyTime';
 import type { Recommendation, StudyDay, PlanOptions, PlanPhase, Difficulty } from '../services/recommendation.service';
 
 const DIFFICULTIES = ['EASY', 'MEDIUM', 'HARD'] as const;
-const MAX_QUESTIONS_PER_DAY = 40;
 /** Một chủ đề không được xếp quá ngần này ngày liên tiếp (khi môn có từ MIN_TOPICS_FOR_ROTATION chủ đề) */
 export const MAX_CONSECUTIVE_SAME_TOPIC = 2;
 export const MIN_TOPICS_FOR_ROTATION = 3;
@@ -66,12 +65,12 @@ export const SYSTEM_PROMPT = `Bạn là trợ lý lập kế hoạch ôn thi t�
 
 Bạn nhận dữ liệu JSON do hệ thống tính sẵn cho MỘT môn học:
 - "topics": các chủ đề, mỗi chủ đề có priorityScore (0-100, càng cao càng cần ôn sớm), mastery (khả năng đã nắm chủ đề, trung bình của mô hình BKT và tỉ lệ đúng, %; null = chưa làm câu nào), accuracy (tỉ lệ đúng thô, %), totalAnswered, suggestedType, suggestedQuestions, availableQuestions (số câu khác nhau chủ đề đang có), suggestedDifficulty và reasons (lý do hệ thống đưa ra).
-- "constraints": totalDays (số ngày của lộ trình), minutesPerDay (nếu có), daysUntilExam (nếu có), targetScore (thang 10, nếu có), studentNote (mong muốn của học sinh, nếu có), phase (nếu có: number = chặng thứ mấy, estimatedTotal = ước tính tổng số chặng, isFinal = chặng này có kéo tới sát ngày thi không, daysAfterPlan = số ngày còn lại đến ngày thi sau khi hết lộ trình này).
+- "constraints": totalDays (số ngày của lộ trình), minutesPerDay (nếu có), minutesPerQuestion (thời gian làm một câu của môn theo đề thi thật, phút), questionsPerDay (số câu một ngày luyện: quy đổi từ minutesPerDay, hoặc số câu của một đề thi thật nếu không có minutesPerDay), daysUntilExam (nếu có), targetScore (thang 10, nếu có), studentNote (mong muốn của học sinh, nếu có), phase (nếu có: number = chặng thứ mấy, estimatedTotal = ước tính tổng số chặng, isFinal = chặng này có kéo tới sát ngày thi không, daysAfterPlan = số ngày còn lại đến ngày thi sau khi hết lộ trình này).
 
 Nhiệm vụ: sắp xếp lộ trình ôn tập đúng totalDays ngày. Quy tắc bắt buộc:
 1. Mảng "days" có đúng totalDays phần tử, "day" đánh số liên tục từ 1.
 2. "topicId" chỉ được lấy từ các topicId có trong dữ liệu. Ngày làm đề tổng hợp thì topicId = null, difficulty = null, questionCount = 0.
-3. questionCount từ 5 đến 40 cho ngày luyện chủ đề và không vượt quá availableQuestions của chủ đề đó (chủ đề có ít hơn 5 câu thì lấy đúng availableQuestions). Nếu có minutesPerDay: ước lượng 2 phút một câu và giao đủ để dùng GẦN HẾT thời gian học, tức questionCount = minutesPerDay / 2 làm tròn xuống (ví dụ 45 phút = 22 câu, 60 phút = 30 câu), không ít hơn 90% và không vượt quá thời gian đó. Muốn buổi nhẹ (kiểm tra ngắn, ôn lại) thì đổi độ khó hoặc nội dung, không giảm số câu.
+3. questionCount của ngày luyện chủ đề không vượt quá availableQuestions của chủ đề đó. Nếu có minutesPerDay: giao đúng questionsPerDay câu; chủ đề có ít câu hơn thì lấy đúng availableQuestions, phần thời gian còn lại hệ thống tự giao xem lại câu sai. Muốn buổi nhẹ (kiểm tra ngắn, ôn lại) thì đổi độ khó hoặc nội dung, không giảm số câu. Nếu không có minutesPerDay: từ 5 đến questionsPerDay câu. Không ghi số phút vào activity.
 4. difficulty là EASY, MEDIUM hoặc HARD. Chủ đề mastery thấp (dưới 50%) bắt đầu từ EASY rồi tăng dần; chủ đề đã khá (suggestedDifficulty = HARD) dùng HARD.
 5. Ưu tiên chủ đề có priorityScore cao: xuất hiện sớm và nhiều buổi hơn. Ôn lặp lại có giãn cách: quay lại chủ đề yếu sau 2-3 ngày bằng một bài kiểm tra ngắn.
 6. Nếu totalDays từ 5 trở lên, ngày cuối là đề tổng hợp. Lộ trình dài thì cứ khoảng 7 ngày có một ngày đề tổng hợp.
@@ -123,6 +122,8 @@ export function buildPromptInput(req: PlanRequest, today: Date = new Date()) {
     constraints: {
       totalDays,
       minutesPerDay: options.minutesPerDay ?? null,
+      minutesPerQuestion: Math.round(minutesPerQuestion(req.subjectCode) * 100) / 100,
+      questionsPerDay: questionRange(req.subjectCode, options.minutesPerDay).max,
       daysUntilExam,
       targetScore: options.targetScore ?? null,
       studentNote: options.note ? options.note.slice(0, MAX_NOTE_LENGTH) : null,
@@ -190,16 +191,20 @@ export function findSameTopicStreak(
   return null;
 }
 
-export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendation[], minutesPerDay?: number): ValidatedPlan {
+export function validatePlan(
+  raw: LlmPlan,
+  totalDays: number,
+  recs: Recommendation[],
+  minutesPerDay?: number,
+  subjectCode?: string
+): ValidatedPlan {
   const topicNames = new Map(recs.map((r) => [r.topicId, r.topicName]));
   const available = new Map(recs.map((r) => [r.topicId, r.availableQuestions]));
   if (!Array.isArray(raw.days) || raw.days.length !== totalDays) {
     throw new Error(`Số ngày ${raw.days?.length} khác ${totalDays}`);
   }
-  const maxQuestions = minutesPerDay
-    ? Math.min(MAX_QUESTIONS_PER_DAY, Math.max(5, Math.ceil(minutesPerDay / 2) + 5))
-    : MAX_QUESTIONS_PER_DAY;
-  const range = minutesPerDay ? questionRangeForMinutes(minutesPerDay) : null;
+  // Số câu hợp lệ tính theo thời gian học và thời gian làm một câu của môn (không dùng con số cố định)
+  const range = questionRange(subjectCode, minutesPerDay);
   let adjustedDays = 0;
 
   const days: StudyDay[] = raw.days.map((d, i) => {
@@ -213,15 +218,15 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
     }
     const topicName = topicNames.get(d.topicId);
     if (!topicName) throw new Error(`Ngày ${d.day} có chủ đề không tồn tại (${d.topicId})`);
-    if (!Number.isInteger(d.questionCount) || d.questionCount < 1 || d.questionCount > maxQuestions) {
+    if (!Number.isInteger(d.questionCount) || d.questionCount < 1) {
       throw new Error(`Ngày ${d.day} có số câu không hợp lệ (${d.questionCount})`);
     }
     if (!d.difficulty || !DIFFICULTIES.includes(d.difficulty)) {
       throw new Error(`Ngày ${d.day} thiếu độ khó`);
     }
-    // Có thời gian học: đưa số câu về khoảng dùng gần hết thời gian (LLM hay giao ít hơn)
+    // Đưa số câu về khoảng hợp lệ: có thời gian học thì dùng gần hết thời gian; luôn không quá mức tối đa
     let wanted = d.questionCount;
-    if (range && (wanted < range.min || wanted > range.max)) {
+    if ((minutesPerDay && wanted < range.min) || wanted > range.max) {
       wanted = Math.min(Math.max(wanted, range.min), range.max);
       adjustedDays += 1;
     }
@@ -230,7 +235,12 @@ export function validatePlan(raw: LlmPlan, totalDays: number, recs: Recommendati
     const shownActivity = activity.replace(/\d+(?= câu)/g, (n) =>
       String(Number(n) === d.questionCount ? questionCount : Math.min(Number(n), questionCount))
     );
-    return { day: d.day, topicId: d.topicId, topicName, activity: shownActivity, questionCount, difficulty: d.difficulty as Difficulty, reason };
+    // Chủ đề ít câu hơn thời gian cho phép: phần thời gian còn dư giao xem lại câu sai
+    const review = reviewMinutes(subjectCode, minutesPerDay, questionCount);
+    return {
+      day: d.day, topicId: d.topicId, topicName, activity: withReview(shownActivity, review), questionCount,
+      difficulty: d.difficulty as Difficulty, reason, ...(review ? { reviewMinutes: review } : {}),
+    };
   });
 
   if (!days.some((d) => d.topicId !== null)) throw new Error('Lộ trình không có ngày luyện chủ đề nào');
@@ -371,7 +381,7 @@ export async function planWithLlm(req: PlanRequest): Promise<PlanResult> {
     if (choice.finish_reason === 'length') throw new Error('LLM trả lời bị cắt do vượt giới hạn độ dài');
     if (!choice.message.parsed) throw new Error('LLM không trả về JSON đúng cấu trúc');
 
-    const plan = validatePlan(choice.message.parsed, req.totalDays, req.recs, req.options.minutesPerDay);
+    const plan = validatePlan(choice.message.parsed, req.totalDays, req.recs, req.options.minutesPerDay, req.subjectCode);
 
     if (cache.size >= MAX_CACHE_ENTRIES) {
       const oldest = cache.keys().next().value;

@@ -6,7 +6,7 @@ import * as recommendationModel from '../models/recommendation.model';
 import * as studyPlanModel from '../models/studyPlan.model';
 import { traceTopic, BktObservation, MASTERED_THRESHOLD } from '../ai/bkt';
 import * as llmPlanner from '../ai/llmPlanner';
-import { questionRangeForMinutes } from '../utils/studyTime';
+import { questionRange, reviewMinutes, withReview } from '../utils/studyTime';
 import { getAnalysisThresholds } from './setting.service';
 
 export type RecommendationType = 'REVIEW_THEORY' | 'PRACTICE' | 'CHALLENGE' | 'EXPLORE';
@@ -35,6 +35,7 @@ export interface StudyDay {
   questionCount: number;
   difficulty: Difficulty | null;
   reason: string | null; // lý do (chỉ có khi lộ trình do AI sắp xếp)
+  reviewMinutes?: number; // phút xem lại câu sai khi chủ đề không đủ câu cho thời gian học
 }
 
 export type PlanSource = 'AI' | 'RULE_BASED';
@@ -359,12 +360,12 @@ export function resolvePhase(
  * — xoay vòng các chủ đề ưu tiên cao nhất, giữa chu kỳ đánh giá lại, cuối chu kỳ làm đề tổng hợp.
  * Mỗi chu kỳ 7 ngày tiếp theo dịch sang chủ đề ưu tiên kế tiếp. Ngày cuối luôn là đề tổng hợp.
  */
-export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number): StudyDay[] {
+export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number, subjectCode?: string): StudyDay[] {
   const topK = Math.min(recs.length, 3);
-  // Có thời gian học: mỗi ngày luyện giao đủ số câu để dùng gần hết thời gian (khoảng 2 phút một câu).
-  // Luôn không quá số câu khác nhau chủ đề đang có.
-  const fill = minutesPerDay ? questionRangeForMinutes(minutesPerDay).max : null;
-  const n = (r: Recommendation, count: number) => Math.min(fill ?? count, r.availableQuestions);
+  // Có thời gian học: mỗi ngày luyện giao đủ số câu theo thời gian làm một câu của môn (đề thi thật).
+  // Không có: giữ số câu của mẫu, tối đa bằng một đề thi thật. Luôn không quá số câu khác nhau chủ đề đang có.
+  const range = questionRange(subjectCode, minutesPerDay);
+  const n = (r: Recommendation, count: number) => Math.min(minutesPerDay ? range.max : Math.min(count, range.max), r.availableQuestions);
 
   const days: StudyDay[] = [];
   for (let d = 1; d <= totalDays; d += 1) {
@@ -376,9 +377,14 @@ export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, mi
       days.push({ day: d, topicId: null, topicName: 'Tổng hợp', activity: 'Làm 1 đề hoàn chỉnh để hệ thống cập nhật kết quả từng chủ đề', questionCount: 0, difficulty: null, reason: null });
       continue;
     }
-    const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => ({
-      day: d, topicId: r.topicId, topicName: r.topicName, activity, questionCount: n(r, questionCount), difficulty, reason: null,
-    });
+    const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => {
+      const count = n(r, questionCount);
+      const review = reviewMinutes(subjectCode, minutesPerDay, count);
+      return {
+        day: d, topicId: r.topicId, topicName: r.topicName, activity: withReview(activity, review), questionCount: count, difficulty, reason: null,
+        ...(review ? { reviewMinutes: review } : {}),
+      };
+    };
     switch (slot) {
       case 0: days.push(item(top, `Ôn kiến thức + ${n(top, top.suggestedQuestions)} câu cơ bản`, top.suggestedQuestions, 'EASY')); break;
       case 1: days.push(item(top, `${n(top, 20)} câu trung bình + phân tích lỗi sai`, 20, 'MEDIUM')); break;
@@ -434,7 +440,7 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
     llmPlanner.logPlanCall({ outcome: 'FALLBACK', subjectCode, totalDays, reason: 'Chưa cấu hình OPENAI_API_KEY' });
   }
   if (!content) {
-    content = { source: 'RULE_BASED', summary: null, tips: [], notice, days: buildRuleBasedDays(recs, totalDays, options.minutesPerDay) };
+    content = { source: 'RULE_BASED', summary: null, tips: [], notice, days: buildRuleBasedDays(recs, totalDays, options.minutesPerDay, subjectCode) };
   }
 
   // Lưu lại để học sinh mở trang lần sau vẫn thấy lộ trình và tiến độ (mỗi lần tạo là một bản mới, giữ lịch sử)
