@@ -426,10 +426,30 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       }
     });
 
-    it('lộ trình rule-based giới hạn số câu theo thời gian học mỗi ngày', () => {
-      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 20, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
-      const days = buildRuleBasedDays(recs, 7, 20); // 20 phút ~ 10 câu
-      for (const d of days) expect(d.questionCount).toBeLessThanOrEqual(10);
+    it('lộ trình rule-based giao số câu theo thời gian làm một câu của môn (đề thi thật)', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 10, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
+      // 45 phút: Toán (90 phút/22 câu) 11 câu, Vật lý (50 phút/28 câu) 25 câu, Tiếng Anh (50 phút/40 câu) 36 câu
+      for (const [subject, expected] of [['TOAN', 11], ['LY', 25], ['ANH', 36]] as const) {
+        const topicDays = buildRuleBasedDays(recs, 7, 45, subject).filter((d: any) => d.topicId !== null);
+        expect(topicDays.length).toBe(6);
+        for (const d of topicDays) {
+          expect(d.questionCount).toBe(expected);
+          expect(d.reviewMinutes).toBeUndefined();
+          for (const [n] of d.activity.matchAll(/\d+(?= câu)/g)) expect(Number(n)).toBe(expected);
+        }
+      }
+    });
+
+    it('lộ trình rule-based: chủ đề ít câu thì phần thời gian còn dư giao xem lại câu sai', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 10, availableQuestions: 3, suggestedDifficulty: 'EASY' }];
+      const d = buildRuleBasedDays(recs, 7, 45, 'HOA')[0]; // 3 câu Hóa ~ 5 phút -> dư 40 phút
+      expect(d).toMatchObject({ questionCount: 3, reviewMinutes: 40 });
+      expect(d.activity).toMatch(/\+ 40 phút xem lại câu sai và ôn lý thuyết$/);
+    });
+
+    it('lộ trình rule-based không nhập thời gian: tối đa bằng số câu một đề thi thật', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 30, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
+      for (const d of buildRuleBasedDays(recs, 7, undefined, 'TOAN')) expect(d.questionCount).toBeLessThanOrEqual(22);
     });
 
     it('dùng lộ trình AI khi LLM được cấu hình và trả kết quả hợp lệ', async () => {

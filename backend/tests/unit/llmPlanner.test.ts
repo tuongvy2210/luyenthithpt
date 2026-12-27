@@ -79,7 +79,6 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     ['sai số ngày', rawPlan(4), /Số ngày/],
     ['đánh số ngày không liên tục', rawPlan(5, (d, i) => (i === 2 ? { ...d, day: 9 } : d)), /đánh số/],
     ['chủ đề không tồn tại', rawPlan(5, (d, i) => (i === 0 ? { ...d, topicId: 999 } : d)), /không tồn tại/],
-    ['số câu quá lớn', rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 100 } : d)), /số câu/],
     ['số câu bằng 0 ở ngày luyện chủ đề', rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 0 } : d)), /số câu/],
     ['thiếu độ khó', rawPlan(5, (d, i) => (i === 0 ? { ...d, difficulty: null } : d)), /độ khó/],
     ['thiếu hoạt động', rawPlan(5, (d, i) => (i === 0 ? { ...d, activity: '   ' } : d)), /hoạt động/],
@@ -106,10 +105,39 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     expect(plan.days[0]).toMatchObject({ questionCount: 4, activity: 'Luyện 4 câu' });
   });
 
-  it('giới hạn số câu theo thời gian học mỗi ngày (khoảng 2 phút/câu)', () => {
-    // 30 phút -> tối đa 15 + 5 câu dung sai = 20 câu
-    expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 25 } : d)), 5, recs, 30)).toThrow(/số câu/);
-    expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 20 } : d)), 5, recs, 30)).not.toThrow();
+  it('số câu quá lớn: hạ về mức tối đa (một đề thi thật khi không nhập thời gian) và đếm số ngày phải chỉnh', () => {
+    const plan = validatePlan(rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 100, activity: 'Luyện 100 câu' } : d)), 5, recs, undefined, 'TOAN');
+    expect(plan.days[0]).toMatchObject({ questionCount: 22, activity: 'Luyện 22 câu' });
+    expect(plan.adjustedDays).toBe(1);
+  });
+
+  it('có thời gian học: số câu theo thời gian làm một câu của môn trong đề thi thật', () => {
+    // Toán 22 câu / 90 phút: 45 phút -> 10–11 câu. Tiếng Anh 40 câu / 50 phút: 45 phút -> 33–36 câu
+    const toan = validatePlan(
+      rawPlan(5, (d, i) => (d.topicId ? { ...d, questionCount: [5, 30, 10, 11][i], activity: `Luyện ${[5, 30, 10, 11][i]} câu` } : d)),
+      5, recs, 45, 'TOAN',
+    );
+    const topicDays = toan.days.filter((d) => d.topicId !== null);
+    expect(topicDays.map((d) => d.questionCount)).toEqual([10, 11, 10, 11]);
+    expect(topicDays.map((d) => d.activity)).toEqual(['Luyện 10 câu', 'Luyện 11 câu', 'Luyện 10 câu', 'Luyện 11 câu']);
+    expect(toan.adjustedDays).toBe(2);
+    const anh = validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 36 } : d)), 5, recs, 45, 'ANH');
+    expect(anh.adjustedDays).toBe(0);
+    expect(anh.days[0].questionCount).toBe(36);
+  });
+
+  it('chủ đề không đủ câu cho thời gian học: giao hết số câu đang có, phần còn dư giao xem lại câu sai', () => {
+    const few = recs.map((r) => ({ ...r, availableQuestions: 4 }));
+    // Toán 45 phút cần 10–11 câu, chủ đề chỉ có 4 câu (~16 phút) -> còn 29 phút xem lại
+    const plan = validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 11, activity: 'Luyện 11 câu' } : d)), 5, few, 45, 'TOAN');
+    expect(plan.days[0]).toMatchObject({ questionCount: 4, reviewMinutes: 29, activity: 'Luyện 4 câu + 29 phút xem lại câu sai và ôn lý thuyết' });
+  });
+
+  it('không có thời gian học thì giữ nguyên số câu LLM giao và không thêm phần xem lại', () => {
+    const plan = validatePlan(rawPlan(5), 5, recs, undefined, 'TOAN');
+    const topicDays = plan.days.filter((d) => d.topicId !== null);
+    expect(topicDays.every((d) => d.questionCount === 15 && d.reviewMinutes === undefined)).toBe(true);
+    expect(plan.adjustedDays).toBe(0);
   });
 });
 
@@ -235,7 +263,7 @@ describe('llmPlanner - gọi LLM, bộ nhớ đệm và dự phòng (planWithLlm
       );
     }
     expect(Object.keys(payload.constraints).sort()).toEqual(
-      ['daysUntilExam', 'minutesPerDay', 'phase', 'studentNote', 'targetScore', 'totalDays'].sort()
+      ['daysUntilExam', 'minutesPerDay', 'minutesPerQuestion', 'phase', 'questionsPerDay', 'studentNote', 'targetScore', 'totalDays'].sort()
     );
     expect(payload.constraints.studentNote).toBe('Bận thứ 7');
   });
