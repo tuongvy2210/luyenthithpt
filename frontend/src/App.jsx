@@ -1,39 +1,46 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import AnnouncementBanner from './components/AnnouncementBanner'
 import ScrollToTopButton from './components/ScrollToTopButton'
 import ErrorBoundary from './components/ErrorBoundary'
+import SessionLoading from './components/SessionLoading'
 import ProtectedRoute from './components/ProtectedRoute'
 import GuestRoute from './components/GuestRoute'
 import AdminRoute from './components/AdminRoute'
 import AuthModalLayout from './components/AuthModalLayout'
-import AdminLayout from './layouts/AdminLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import VerifyOtpPage from './pages/VerifyOtpPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import ProfilePage from './pages/ProfilePage'
-import PracticePage from './pages/PracticePage'
-import TopicPracticePage from './pages/TopicPracticePage'
-import ExamListPage from './pages/ExamListPage'
-import ExamDetailPage from './pages/ExamDetailPage'
-import ExamTakingPage from './pages/ExamTakingPage'
-import ExamResultPage from './pages/ExamResultPage'
-import LearningAnalyticsPage from './pages/LearningAnalyticsPage'
-import AdminDashboardPage from './pages/admin/AdminDashboardPage'
-import AdminUsersPage from './pages/admin/AdminUsersPage'
-import AdminExamsPage from './pages/admin/AdminExamsPage'
-import AdminExamDetailPage from './pages/admin/AdminExamDetailPage'
-import AdminExamEditPage from './pages/admin/AdminExamEditPage'
-import AdminSubjectsPage from './pages/admin/AdminSubjectsPage'
-import AdminTopicsPage from './pages/admin/AdminTopicsPage'
-import AdminSettingsPage from './pages/admin/AdminSettingsPage'
-import AdminLoginPage from './pages/admin/AdminLoginPage'
-import GoogleCallbackPage from './pages/GoogleCallbackPage'
-import { AboutPage, PrivacyPage, TermsPage, ContactPage } from './pages/InfoPages'
+
+// Cac trang ngoai trang chu duoc tai khi mo toi (tach goi JS), trang chu va cac modal dang nhap tai ngay
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const PracticePage = lazy(() => import('./pages/PracticePage'))
+const TopicPracticePage = lazy(() => import('./pages/TopicPracticePage'))
+const ExamListPage = lazy(() => import('./pages/ExamListPage'))
+const ExamDetailPage = lazy(() => import('./pages/ExamDetailPage'))
+const ExamTakingPage = lazy(() => import('./pages/ExamTakingPage'))
+const ExamResultPage = lazy(() => import('./pages/ExamResultPage'))
+const LearningAnalyticsPage = lazy(() => import('./pages/LearningAnalyticsPage'))
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
+const AdminExamsPage = lazy(() => import('./pages/admin/AdminExamsPage'))
+const AdminExamDetailPage = lazy(() => import('./pages/admin/AdminExamDetailPage'))
+const AdminExamEditPage = lazy(() => import('./pages/admin/AdminExamEditPage'))
+const AdminSubjectsPage = lazy(() => import('./pages/admin/AdminSubjectsPage'))
+const AdminTopicsPage = lazy(() => import('./pages/admin/AdminTopicsPage'))
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'))
+const GoogleCallbackPage = lazy(() => import('./pages/GoogleCallbackPage'))
+const AboutPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.AboutPage })))
+const PrivacyPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.TermsPage })))
+const ContactPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.ContactPage })))
 
 // Cac trang xac thuc hien dang modal noi tren trang chu
 const AUTH_PATHS = ['/login', '/register', '/verify-otp', '/forgot-password', '/reset-password']
@@ -56,6 +63,7 @@ export default function App() {
       {!hideSiteChrome && <Header />}
       <main className="main">
         <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<SessionLoading />}>
           <Routes location={isAuthRoute ? { pathname: '/' } : location}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -88,6 +96,7 @@ export default function App() {
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </ErrorBoundary>
       </main>
       {isAuthRoute && (
