@@ -54,6 +54,7 @@ export default function RecommendationSection({ subject }) {
   const [plan, setPlan] = useState(null)
   const [done, setDone] = useState([])
   const [planLoading, setPlanLoading] = useState(false)
+  const [elapsedSec, setElapsedSec] = useState(0)
   const [planChecked, setPlanChecked] = useState(false) // da tai xong lo trinh da luu (neu co)
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
@@ -84,6 +85,16 @@ export default function RecommendationSection({ subject }) {
       .finally(() => !cancelled && setPlanChecked(true))
     return () => { cancelled = true }
   }, [subject])
+
+  useEffect(() => {
+    if (!planLoading) {
+      setElapsedSec(0)
+      return undefined
+    }
+    setElapsedSec(0)
+    const id = setInterval(() => setElapsedSec((s) => s + 1), 1000)
+    return () => clearInterval(id)
+  }, [planLoading])
 
   // nextPhase: tao chang tiep theo (may chu dung lai ngay thi cua chang truoc)
   const createPlan = async (refresh = false, nextPhase = false) => {
@@ -189,7 +200,9 @@ export default function RecommendationSection({ subject }) {
             <div className="form-group">
               <label htmlFor="plan-minutes">Phút học mỗi ngày</label>
               <input id="plan-minutes" className="input" type="number" min="15" max="300" step="5" placeholder="Ví dụ: 60"
+                aria-describedby="plan-minutes-hint"
                 value={form.minutesPerDay} onChange={setField('minutesPerDay')} />
+              <small id="plan-minutes-hint" className="plan-form__field-hint">Từ 15 đến 300 phút mỗi ngày</small>
             </div>
             <div className="form-group">
               <label htmlFor="plan-exam">Ngày thi</label>
@@ -215,6 +228,19 @@ export default function RecommendationSection({ subject }) {
           <button type="submit" className="btn btn--primary" disabled={planLoading || !recs || !planChecked}>
             <Sparkles size={16} className="ico" /> {planLoading ? 'Đang tạo lộ trình...' : plan ? 'Tạo lại lộ trình' : 'Tạo lộ trình cho tôi'}
           </button>
+          {planLoading && (
+            <div className="plan-loading" role="status" aria-live="polite">
+              <div className="plan-loading__head">
+                <span>AI đang sắp xếp lộ trình {form.days} ngày theo mức nắm chủ đề của bạn...</span>
+                <span className="plan-loading__time">
+                  Dự kiến {Number(form.days) >= 21 ? '15–30 giây' : '10–20 giây'} · Đã chờ {elapsedSec}s
+                </span>
+              </div>
+              <div className="plan-loading__track">
+                <span className="plan-loading__bar" style={{ width: `${Math.min(92, 12 + elapsedSec * 4)}%` }} />
+              </div>
+            </div>
+          )}
           {planErrorAt('form')}
         </form>
         {plan && (
