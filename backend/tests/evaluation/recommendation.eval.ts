@@ -12,8 +12,9 @@ import { buildProfiles, Profile, SITUATION_LABEL, TOPICS } from './profiles';
 jest.mock('../../src/models/subject.model', () => ({ findByCode: jest.fn() }));
 jest.mock('../../src/models/topic.model', () => ({ findAllWithQuestions: jest.fn() }));
 jest.mock('../../src/models/recommendation.model', () => ({ getAnswerHistory: jest.fn() }));
+jest.mock('../../src/models/setting.model', () => ({ findAllSettings: async () => ({}) }));
 jest.mock('../../src/models/studyPlan.model', () => ({ create: jest.fn(), findLatest: jest.fn() }));
-jest.mock('../../src/ai/llmPlanner', () => ({ isEnabled: () => false, planWithLlm: jest.fn() }));
+jest.mock('../../src/ai/llmPlanner', () => ({ isEnabled: () => false, planWithLlm: jest.fn(), logPlanCall: jest.fn() }));
 
 const subjectModel = require('../../src/models/subject.model');
 const topicModel = require('../../src/models/topic.model');
@@ -49,7 +50,7 @@ function rankByRawAccuracy(profile: Profile, untriedFirst = false): number[] {
 }
 
 async function rankAll(profiles: Profile[]) {
-  const rows = [];
+  const rows: Array<{ profile: Profile; recs: any; system: number; raw: number; rawUntriedFirst: number }> = [];
   for (const p of profiles) {
     load(p);
     const recs = await getRecommendations(1, 'TOAN');

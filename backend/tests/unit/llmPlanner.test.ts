@@ -35,7 +35,9 @@ const {
   isEnabled,
   SYSTEM_PROMPT,
   findSameTopicStreak,
+  estimateCostUsd,
 } = require('../../src/ai/llmPlanner');
+const logger = require('../../src/utils/logger').default;
 
 const recs = [
   { topicId: 1, topicName: 'Hàm số', priorityScore: 80, recommendationType: 'REVIEW_THEORY', recommendationLabel: '', accuracy: 30, mastery: 20, totalAnswered: 10, suggestedQuestions: 20, availableQuestions: 50, suggestedDifficulty: 'EASY', reasons: ['r1'] },
@@ -77,7 +79,6 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     ['sai số ngày', rawPlan(4), /Số ngày/],
     ['đánh số ngày không liên tục', rawPlan(5, (d, i) => (i === 2 ? { ...d, day: 9 } : d)), /đánh số/],
     ['chủ đề không tồn tại', rawPlan(5, (d, i) => (i === 0 ? { ...d, topicId: 999 } : d)), /không tồn tại/],
-    ['số câu quá lớn', rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 100 } : d)), /số câu/],
     ['số câu bằng 0 ở ngày luyện chủ đề', rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 0 } : d)), /số câu/],
     ['thiếu độ khó', rawPlan(5, (d, i) => (i === 0 ? { ...d, difficulty: null } : d)), /độ khó/],
     ['thiếu hoạt động', rawPlan(5, (d, i) => (i === 0 ? { ...d, activity: '   ' } : d)), /hoạt động/],
@@ -104,10 +105,39 @@ describe('llmPlanner - kiểm tra kết quả LLM (validatePlan)', () => {
     expect(plan.days[0]).toMatchObject({ questionCount: 4, activity: 'Luyện 4 câu' });
   });
 
-  it('giới hạn số câu theo thời gian học mỗi ngày (khoảng 2 phút/câu)', () => {
-    // 30 phút -> tối đa 15 + 5 câu dung sai = 20 câu
-    expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 25 } : d)), 5, recs, 30)).toThrow(/số câu/);
-    expect(() => validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 20 } : d)), 5, recs, 30)).not.toThrow();
+  it('số câu quá lớn: hạ về mức tối đa (một đề thi thật khi không nhập thời gian) và đếm số ngày phải chỉnh', () => {
+    const plan = validatePlan(rawPlan(5, (d, i) => (i === 0 ? { ...d, questionCount: 100, activity: 'Luyện 100 câu' } : d)), 5, recs, undefined, 'TOAN');
+    expect(plan.days[0]).toMatchObject({ questionCount: 22, activity: 'Luyện 22 câu' });
+    expect(plan.adjustedDays).toBe(1);
+  });
+
+  it('có thời gian học: số câu theo thời gian làm một câu của môn trong đề thi thật', () => {
+    // Toán 22 câu / 90 phút: 45 phút -> 10–11 câu. Tiếng Anh 40 câu / 50 phút: 45 phút -> 33–36 câu
+    const toan = validatePlan(
+      rawPlan(5, (d, i) => (d.topicId ? { ...d, questionCount: [5, 30, 10, 11][i], activity: `Luyện ${[5, 30, 10, 11][i]} câu` } : d)),
+      5, recs, 45, 'TOAN',
+    );
+    const topicDays = toan.days.filter((d) => d.topicId !== null);
+    expect(topicDays.map((d) => d.questionCount)).toEqual([10, 11, 10, 11]);
+    expect(topicDays.map((d) => d.activity)).toEqual(['Luyện 10 câu', 'Luyện 11 câu', 'Luyện 10 câu', 'Luyện 11 câu']);
+    expect(toan.adjustedDays).toBe(2);
+    const anh = validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 36 } : d)), 5, recs, 45, 'ANH');
+    expect(anh.adjustedDays).toBe(0);
+    expect(anh.days[0].questionCount).toBe(36);
+  });
+
+  it('chủ đề không đủ câu cho thời gian học: giao hết số câu đang có, phần còn dư giao xem lại câu sai', () => {
+    const few = recs.map((r) => ({ ...r, availableQuestions: 4 }));
+    // Toán 45 phút cần 10–11 câu, chủ đề chỉ có 4 câu (~16 phút) -> còn 29 phút xem lại
+    const plan = validatePlan(rawPlan(5, (d) => (d.topicId ? { ...d, questionCount: 11, activity: 'Luyện 11 câu' } : d)), 5, few, 45, 'TOAN');
+    expect(plan.days[0]).toMatchObject({ questionCount: 4, reviewMinutes: 29, activity: 'Luyện 4 câu + 29 phút xem lại câu sai và ôn lý thuyết' });
+  });
+
+  it('không có thời gian học thì giữ nguyên số câu LLM giao và không thêm phần xem lại', () => {
+    const plan = validatePlan(rawPlan(5), 5, recs, undefined, 'TOAN');
+    const topicDays = plan.days.filter((d) => d.topicId !== null);
+    expect(topicDays.every((d) => d.questionCount === 15 && d.reviewMinutes === undefined)).toBe(true);
+    expect(plan.adjustedDays).toBe(0);
   });
 });
 
@@ -212,6 +242,32 @@ describe('llmPlanner - gọi LLM, bộ nhớ đệm và dự phòng (planWithLlm
     expect(mockParse).toHaveBeenCalledTimes(1);
   });
 
+  it('nội dung thật gửi sang OpenAI chỉ gồm trường học tập cho phép, không lộ mã, họ tên, email, số điện thoại của học sinh', async () => {
+    mockParse.mockResolvedValue(completion(rawPlan(5)));
+    const personal = { userId: 98765, fullName: 'Nguyễn Văn Riêng', email: 'hocsinh.rieng@example.com', phone: '0912345678' };
+    const recsWithExtra = recs.map((r) => ({ ...r, ...personal }));
+    await planWithLlm({ ...request({ minutesPerDay: 30, targetScore: 8, note: 'Bận thứ 7' }), ...personal, userId: 98765, recs: recsWithExtra });
+
+    const { messages } = mockParse.mock.calls[0][0];
+    expect(messages).toHaveLength(2);
+    expect(messages[0].content).toBe(SYSTEM_PROMPT);
+    const sent = JSON.stringify(messages);
+    for (const value of ['98765', 'Nguyễn Văn Riêng', 'hocsinh.rieng@example.com', '0912345678']) expect(sent).not.toContain(value);
+    expect(sent).not.toMatch(/userId|fullName|email|phone/);
+
+    const payload = JSON.parse(messages[1].content);
+    expect(Object.keys(payload).sort()).toEqual(['constraints', 'subjectCode', 'topics']);
+    for (const t of payload.topics) {
+      expect(Object.keys(t).sort()).toEqual(
+        ['accuracy', 'availableQuestions', 'mastery', 'priorityScore', 'reasons', 'suggestedDifficulty', 'suggestedQuestions', 'suggestedType', 'topicId', 'topicName', 'totalAnswered'].sort()
+      );
+    }
+    expect(Object.keys(payload.constraints).sort()).toEqual(
+      ['daysUntilExam', 'minutesPerDay', 'minutesPerQuestion', 'phase', 'questionsPerDay', 'studentNote', 'targetScore', 'totalDays'].sort()
+    );
+    expect(payload.constraints.studentNote).toBe('Bận thứ 7');
+  });
+
   it('refresh = true thì bỏ qua bộ nhớ đệm và gọi lại LLM', async () => {
     mockParse.mockResolvedValue(completion(rawPlan(5)));
     await planWithLlm(request());
@@ -244,5 +300,76 @@ describe('llmPlanner - gọi LLM, bộ nhớ đệm và dự phòng (planWithLlm
     mockParse.mockRejectedValue(new sdk.APIError(429));
     const result = await planWithLlm(request());
     expect(result).toEqual({ ok: false, reason: 'Lỗi API LLM (429)' });
+  });
+});
+
+describe('llmPlanner - nhật ký mỗi lần gọi LLM (mô hình, thời gian, token, chi phí, lý do)', () => {
+  const usage = {
+    prompt_tokens: 3000,
+    completion_tokens: 2000,
+    total_tokens: 5000,
+    prompt_tokens_details: { cached_tokens: 1000 },
+    completion_tokens_details: { reasoning_tokens: 1200 },
+  };
+  const lastLog = (level: 'info' | 'warn') => {
+    const calls = (logger[level] as jest.Mock).mock.calls;
+    return calls[calls.length - 1][1];
+  };
+
+  beforeEach(() => {
+    clearCache();
+    mockParse.mockReset();
+    (logger.info as jest.Mock).mockClear();
+    (logger.warn as jest.Mock).mockClear();
+  });
+
+  it('ước tính chi phí theo token: phần đầu vào đã lưu đệm tính giá rẻ hơn, mô hình kèm ngày phiên bản vẫn nhận ra', () => {
+    // (2000 × 0,25 + 1000 × 0,025 + 2000 × 2) / 1.000.000 = 0,004525 USD
+    expect(estimateCostUsd('gpt-5-mini', usage)).toBeCloseTo(0.004525, 6);
+    expect(estimateCostUsd('gpt-5-mini-2025-08-07', usage)).toBeCloseTo(0.004525, 6);
+  });
+
+  it('không đoán chi phí khi không biết giá mô hình hoặc không có số token', () => {
+    expect(estimateCostUsd('mo-hinh-la', usage)).toBeNull();
+    expect(estimateCostUsd('gpt-5-mini', undefined)).toBeNull();
+  });
+
+  it('gọi thành công: ghi mô hình thật, thời gian, token và chi phí; không ghi thông tin học sinh', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(5)), model: 'gpt-5-mini-2025-08-07', usage });
+    await planWithLlm(request());
+
+    expect(logger.warn).not.toHaveBeenCalled();
+    const log = lastLog('info');
+    expect(log).toMatchObject({
+      event: 'llm_plan', outcome: 'AI', subjectCode: 'TOAN', totalDays: 5, model: 'gpt-5-mini-2025-08-07',
+      promptTokens: 3000, cachedPromptTokens: 1000, completionTokens: 2000, reasoningTokens: 1200, totalTokens: 5000, reason: null,
+    });
+    expect(log.durationMs).toBeGreaterThanOrEqual(0);
+    expect(log.estimatedCostUsd).toBeCloseTo(0.004525, 6);
+    expect(JSON.stringify(log)).not.toMatch(/userId|email|fullName/);
+  });
+
+  it('lấy từ bộ nhớ đệm: ghi là CACHE, chi phí 0', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(5)), usage });
+    await planWithLlm(request());
+    await planWithLlm(request());
+    expect(lastLog('info')).toMatchObject({ outcome: 'CACHE', estimatedCostUsd: 0, durationMs: 0 });
+  });
+
+  it('kết quả bị loại vẫn ghi số token đã tốn và lý do dùng lộ trình mẫu', async () => {
+    mockParse.mockResolvedValue({ ...completion(rawPlan(3)), usage });
+    await planWithLlm(request());
+    const log = lastLog('warn');
+    expect(log).toMatchObject({ outcome: 'FALLBACK', promptTokens: 3000, completionTokens: 2000 });
+    expect(log.reason).toMatch(/Số ngày/);
+    expect(log.estimatedCostUsd).toBeCloseTo(0.004525, 6);
+  });
+
+  it('lỗi API: ghi lý do, không có token và chi phí', async () => {
+    mockParse.mockRejectedValue(new sdk.APIError(429));
+    await planWithLlm(request());
+    expect(lastLog('warn')).toMatchObject({
+      outcome: 'FALLBACK', model: 'gpt-5-mini', reason: 'Lỗi API LLM (429)', promptTokens: null, estimatedCostUsd: null,
+    });
   });
 });

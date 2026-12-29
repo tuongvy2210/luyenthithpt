@@ -6,9 +6,13 @@ jest.mock('../../src/models/learning.model', () => ({
   getDifficultyPerformanceByUserAndSubject: jest.fn(),
 }));
 
+jest.mock('../../src/models/setting.model', () => ({ findAllSettings: jest.fn(), upsertBatch: jest.fn() }));
+
 import ApiError from '../../src/utils/ApiError';
 const subjectModel = require('../../src/models/subject.model');
 const learningModel = require('../../src/models/learning.model');
+const settingModel = require('../../src/models/setting.model');
+const settingService = require('../../src/services/setting.service');
 const {
   getMasteryLevel,
   getLearningAnalytics,
@@ -16,6 +20,11 @@ const {
 } = require('../../src/services/learning.service');
 
 describe('learning.service (White-box Unit Tests)', () => {
+  beforeEach(() => {
+    settingService.invalidateCache();
+    settingModel.findAllSettings.mockResolvedValue({});
+  });
+
   describe('getMasteryLevel - Kiểm thử giá trị biên & nhánh rẽ', () => {
     it('trả về WEAK (Ưu tiên cao) khi accuracy < 50', () => {
       expect(getMasteryLevel(0)).toEqual({ level: 'WEAK', levelLabel: 'Ưu tiên cao' });
@@ -66,9 +75,9 @@ describe('learning.service (White-box Unit Tests)', () => {
     it('tính đúng topicMastery, avgAccuracy, weakTopics và difficultyPerformance', async () => {
       subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
       learningModel.getTopicMasteryByUserAndSubject.mockResolvedValue([
-        { topic_id: 1, topic_name: 'Hàm số', accuracy: 40.4 },
-        { topic_id: 2, topic_name: 'Tích phân', accuracy: 60.2 },
-        { topic_id: 3, topic_name: 'Oxyz', accuracy: 80.6 },
+        { topic_id: 1, topic_name: 'Hàm số', accuracy: 40.4, total_answered: 10 },
+        { topic_id: 2, topic_name: 'Tích phân', accuracy: 60.2, total_answered: 10 },
+        { topic_id: 3, topic_name: 'Oxyz', accuracy: 80.6, total_answered: 10 },
       ]);
       learningModel.getDifficultyPerformanceByUserAndSubject.mockResolvedValue([
         { difficulty: 'easy', accuracy: 85.4 },
@@ -90,6 +99,34 @@ describe('learning.service (White-box Unit Tests)', () => {
       const weak = await getWeakTopics(7, 'TOAN');
       expect(weak).toHaveLength(1);
       expect(weak[0].topicName).toBe('Hàm số');
+    });
+
+    it('dùng ngưỡng quản trị đặt: 75% thì chủ đề đúng 72% chưa được xếp "Duy trì"', async () => {
+      subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
+      learningModel.getTopicMasteryByUserAndSubject.mockResolvedValue([
+        { topic_id: 1, topic_name: 'Hàm số', accuracy: 72, total_answered: 10 },
+      ]);
+      learningModel.getDifficultyPerformanceByUserAndSubject.mockResolvedValue([]);
+      expect((await getLearningAnalytics(7, 'TOAN')).topicMastery[0].level).toBe('STRONG');
+
+      settingService.invalidateCache();
+      settingModel.findAllSettings.mockResolvedValue({ masteryThresholdPct: 75 });
+      const res = await getLearningAnalytics(7, 'TOAN');
+      expect(res.topicMastery[0].level).toBe('DEVELOPING');
+      expect(res.thresholds).toEqual({ weakPct: 50, strongPct: 75, minAnswered: 5 });
+    });
+
+    it('chủ đề làm chưa đủ số câu tối thiểu thì không bị xếp yếu hay tốt', async () => {
+      subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
+      learningModel.getTopicMasteryByUserAndSubject.mockResolvedValue([
+        { topic_id: 1, topic_name: 'Hàm số', accuracy: 0, total_answered: 4 },
+        { topic_id: 2, topic_name: 'Tích phân', accuracy: 0, total_answered: 5 },
+        { topic_id: 3, topic_name: 'Oxyz', accuracy: 100, total_answered: 1 },
+      ]);
+      learningModel.getDifficultyPerformanceByUserAndSubject.mockResolvedValue([]);
+      const res = await getLearningAnalytics(7, 'TOAN');
+      expect(res.topicMastery.map((t: any) => t.levelLabel)).toEqual(['Chưa đủ dữ liệu', 'Ưu tiên cao', 'Chưa đủ dữ liệu']);
+      expect(res.weakTopics.map((t: any) => t.topicId)).toEqual([2]);
     });
   });
 });

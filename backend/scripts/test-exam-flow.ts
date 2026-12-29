@@ -1,3 +1,5 @@
+import env from '../src/config/env';
+
 async function test() {
   const baseURL = 'http://localhost:8080';
 
@@ -6,8 +8,8 @@ async function test() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      identifier: 'admin@example.com',
-      password: 'Admin@12345',
+      identifier: env.admin.email,
+      password: env.admin.password,
     }),
   }).then((r) => r.json());
 

@@ -6,6 +6,8 @@ import * as recommendationModel from '../models/recommendation.model';
 import * as studyPlanModel from '../models/studyPlan.model';
 import { traceTopic, BktObservation, MASTERED_THRESHOLD } from '../ai/bkt';
 import * as llmPlanner from '../ai/llmPlanner';
+import { questionRange, reviewMinutes, withReview } from '../utils/studyTime';
+import { getAnalysisThresholds } from './setting.service';
 
 export type RecommendationType = 'REVIEW_THEORY' | 'PRACTICE' | 'CHALLENGE' | 'EXPLORE';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
@@ -33,6 +35,7 @@ export interface StudyDay {
   questionCount: number;
   difficulty: Difficulty | null;
   reason: string | null; // lý do (chỉ có khi lộ trình do AI sắp xếp)
+  reviewMinutes?: number; // phút xem lại câu sai khi chủ đề không đủ câu cho thời gian học
 }
 
 export type PlanSource = 'AI' | 'RULE_BASED';
@@ -86,13 +89,19 @@ export interface PlanOptions {
 }
 
 // Trọng số priority_score (tổng = 1), theo đặc tả mục 9
-const W = { weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 };
+export interface PriorityWeights { weakness: number; recency: number; trend: number; hardGap: number }
+export const DEFAULT_WEIGHTS: Readonly<PriorityWeights> = Object.freeze({ weakness: 0.55, recency: 0.15, trend: 0.15, hardGap: 0.15 });
+let W: PriorityWeights = { ...DEFAULT_WEIGHTS };
+
+/** Chỉ dùng cho bộ đo độ nhạy trọng số (tests/evaluation). Không truyền gì thì trả về trọng số mặc định. */
+export function setPriorityWeights(weights?: PriorityWeights): void {
+  W = { ...(weights ?? DEFAULT_WEIGHTS) };
+}
 const RECENT_WINDOW = 10; // số câu gần nhất dùng để đo xu hướng
-const MIN_EVIDENCE = 5; // dưới ngần này câu thì chưa đủ dữ liệu để kết luận
 const STALE_DAYS = 14; // quá ngần này ngày chưa ôn thì tính là "đã lâu"
 const FEW_DATA_MAX_MASTERY = 90; // chưa đủ dữ liệu thì mức nắm (%) không vượt quá mức này, dù làm đúng hết
+const WEAK_HARD_PCT = 40; // đúng dưới mức này (%) ở câu khó thì coi là còn yếu câu khó
 const EXPLORE_SCORE = 45; // điểm ưu tiên cho chủ đề chưa từng làm
-const MINUTES_PER_QUESTION = 2; // ước lượng thời gian làm 1 câu khi quy đổi phút/ngày ra số câu
 
 const TYPE_CONFIG: Record<RecommendationType, { label: string; questions: number; difficulty: Difficulty }> = {
   REVIEW_THEORY: { label: 'Ôn lại kiến thức nền', questions: 20, difficulty: 'EASY' },
@@ -128,10 +137,11 @@ async function assertSubject(rawSubjectCode: string): Promise<string> {
 
 export async function getRecommendations(userId: number, rawSubjectCode: string): Promise<Recommendation[]> {
   const subjectCode = await assertSubject(rawSubjectCode);
-  const [topics, history] = await Promise.all([
+  const [topics, history, { masteryPct, minAnswered }] = await Promise.all([
     // Chỉ gợi ý chủ đề có câu hỏi: chủ đề trống mà lọt vào khuyến nghị hay lộ trình thì bấm luyện sẽ báo lỗi
     topicModel.findAllWithQuestions(subjectCode),
     recommendationModel.getAnswerHistory(userId, subjectCode),
+    getAnalysisThresholds(), // ngưỡng quản trị viên đặt ở trang Cài đặt
   ]);
 
   const stats = new Map<number, TopicStats>();
@@ -186,7 +196,7 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
     // và tỉ lệ đúng trên toàn bộ câu đã làm. Chỉ dùng BKT thì vài câu đúng cuối cùng đủ đẩy mức nắm lên trên 90%
     // dù trước đó sai nhiều (đo bằng npm run test:recommendation).
     const bkt = traceTopic(s.observations, now);
-    const fewData = s.total < MIN_EVIDENCE;
+    const fewData = s.total < minAnswered;
     const mastery = Math.min((bkt.pKnown * 100 + rawAccuracy) / 2, fewData ? FEW_DATA_MAX_MASTERY : 100);
 
     const weakness = 100 - mastery;
@@ -205,25 +215,35 @@ export async function getRecommendations(userId: number, rawSubjectCode: string)
       clamp(W.weakness * weakness + W.recency * recency + W.trend * trend + W.hardGap * hardGap)
     );
 
-    let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < 70 ? 'PRACTICE' : 'CHALLENGE';
-    // Chưa đủ dữ liệu thì chưa giao thử thách nâng cao, tránh kết luận vội từ vài câu làm đúng
-    if (fewData && type === 'CHALLENGE') type = 'PRACTICE';
+    let type: RecommendationType = mastery < 50 ? 'REVIEW_THEORY' : mastery < masteryPct ? 'PRACTICE' : 'CHALLENGE';
+    const shownMastery = Math.round(mastery);
+    const shownAcc = Math.round(rawAccuracy);
+    const weakHard = hardAcc !== null && hardAcc < WEAK_HARD_PCT;
+    // BKT có thể kéo mức nắm qua ngưỡng dù học sinh còn sai nhiều. Chỉ giao thử thách nâng cao khi đủ dữ liệu,
+    // tỉ lệ đúng cũng đạt ngưỡng và không yếu câu khó; nếu không thì luyện củng cố trước.
+    const notReady = fewData
+      ? 'cần làm thêm câu để đánh giá chắc hơn'
+      : shownAcc < masteryPct
+        ? `nhưng tỉ lệ đúng chưa đạt ${masteryPct}% — nên luyện củng cố trước khi thử câu khó`
+        : weakHard
+          ? 'nhưng câu khó còn yếu — nên luyện củng cố trước khi thử câu khó'
+          : null;
+    if (type === 'CHALLENGE' && notReady) type = 'PRACTICE';
     const cfg = TYPE_CONFIG[type];
 
     const reasons: string[] = [];
-    const shownMastery = Math.round(mastery);
-    const shownAcc = Math.round(rawAccuracy);
     const accNote = `(đúng ${s.correct}/${s.total} câu, ${shownAcc}%)`;
     if (mastery < 50) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, thấp hơn ngưỡng 50%.`);
-    else if (mastery < 70) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt 70%.`);
+    else if (mastery < masteryPct) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, cần củng cố thêm để đạt ${masteryPct}%.`);
+    else if (notReady) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, ${notReady}.`);
     else if (mastery >= MASTERED_THRESHOLD * 100) reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã đạt mức nắm vững — nên thử câu khó để duy trì.`);
     else reasons.push(`Khả năng đã nắm chủ đề ước tính ${shownMastery}% ${accNote}, đã khá tốt — nên thử câu khó để duy trì.`);
     if (daysSince >= STALE_DAYS) reasons.push(`Đã ${Math.floor(daysSince)} ngày chưa ôn chủ đề này.`);
     if (recent.length >= 5 && delta <= -10) reasons.push('Kết quả các câu gần đây đang giảm so với trung bình.');
     if (recent.length >= 5 && delta >= 10) reasons.push('Kết quả gần đây đang tiến bộ, hãy tiếp tục.');
-    if (hardAcc !== null && hardAcc < 40) reasons.push(`Chỉ đúng ${Math.round(hardAcc)}% các câu khó.`);
+    if (weakHard) reasons.push(`Chỉ đúng ${Math.round(hardAcc!)}% các câu khó.`);
     if (bkt.repeatedAnswers > 0) reasons.push(`Có ${bkt.repeatedAnswers} lần làm lại câu cũ, được tính nhẹ hơn vì có thể do nhớ đáp án.`);
-    if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${MIN_EVIDENCE} câu).`);
+    if (fewData) reasons.push(`Mới làm ${s.total} câu, chưa đủ dữ liệu để đánh giá chính xác (cần ít nhất ${minAnswered} câu).`);
 
     return {
       topicId: topic.id,
@@ -340,11 +360,12 @@ export function resolvePhase(
  * — xoay vòng các chủ đề ưu tiên cao nhất, giữa chu kỳ đánh giá lại, cuối chu kỳ làm đề tổng hợp.
  * Mỗi chu kỳ 7 ngày tiếp theo dịch sang chủ đề ưu tiên kế tiếp. Ngày cuối luôn là đề tổng hợp.
  */
-export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number): StudyDay[] {
+export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, minutesPerDay?: number, subjectCode?: string): StudyDay[] {
   const topK = Math.min(recs.length, 3);
-  const cap = minutesPerDay ? Math.max(5, Math.floor(minutesPerDay / MINUTES_PER_QUESTION)) : Infinity;
-  // Không giao quá thời gian mỗi ngày và quá số câu khác nhau chủ đề đang có
-  const n = (r: Recommendation, count: number) => Math.min(count, cap, r.availableQuestions);
+  // Có thời gian học: mỗi ngày luyện giao đủ số câu theo thời gian làm một câu của môn (đề thi thật).
+  // Không có: giữ số câu của mẫu, tối đa bằng một đề thi thật. Luôn không quá số câu khác nhau chủ đề đang có.
+  const range = questionRange(subjectCode, minutesPerDay);
+  const n = (r: Recommendation, count: number) => Math.min(minutesPerDay ? range.max : Math.min(count, range.max), r.availableQuestions);
 
   const days: StudyDay[] = [];
   for (let d = 1; d <= totalDays; d += 1) {
@@ -353,12 +374,17 @@ export function buildRuleBasedDays(recs: Recommendation[], totalDays: number, mi
     const pick = (i: number) => recs[(i + cycle) % topK];
     const top = pick(0);
     if (d === totalDays || slot === 6) {
-      days.push({ day: d, topicId: null, topicName: 'Tổng hợp', activity: 'Làm 1 đề hoàn chỉnh và cập nhật mức thành thạo', questionCount: 0, difficulty: null, reason: null });
+      days.push({ day: d, topicId: null, topicName: 'Tổng hợp', activity: 'Làm 1 đề hoàn chỉnh để hệ thống cập nhật kết quả từng chủ đề', questionCount: 0, difficulty: null, reason: null });
       continue;
     }
-    const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => ({
-      day: d, topicId: r.topicId, topicName: r.topicName, activity, questionCount: n(r, questionCount), difficulty, reason: null,
-    });
+    const item = (r: Recommendation, activity: string, questionCount: number, difficulty: Difficulty): StudyDay => {
+      const count = n(r, questionCount);
+      const review = reviewMinutes(subjectCode, minutesPerDay, count);
+      return {
+        day: d, topicId: r.topicId, topicName: r.topicName, activity: withReview(activity, review), questionCount: count, difficulty, reason: null,
+        ...(review ? { reviewMinutes: review } : {}),
+      };
+    };
     switch (slot) {
       case 0: days.push(item(top, `Ôn kiến thức + ${n(top, top.suggestedQuestions)} câu cơ bản`, top.suggestedQuestions, 'EASY')); break;
       case 1: days.push(item(top, `${n(top, 20)} câu trung bình + phân tích lỗi sai`, 20, 'MEDIUM')); break;
@@ -410,9 +436,12 @@ export async function generatePlan(userId: number, rawSubjectCode: string, optio
     } else {
       notice = 'AI tạm thời chưa sắp xếp được lộ trình, hệ thống dùng lộ trình mẫu dựa trên điểm ưu tiên.';
     }
+  } else {
+    notice = 'Hệ thống chưa bật AI sắp xếp lộ trình nên đây là lộ trình mẫu dựa trên điểm ưu tiên.';
+    llmPlanner.logPlanCall({ outcome: 'FALLBACK', subjectCode, totalDays, reason: 'Chưa cấu hình OPENAI_API_KEY' });
   }
   if (!content) {
-    content = { source: 'RULE_BASED', summary: null, tips: [], notice, days: buildRuleBasedDays(recs, totalDays, options.minutesPerDay) };
+    content = { source: 'RULE_BASED', summary: null, tips: [], notice, days: buildRuleBasedDays(recs, totalDays, options.minutesPerDay, subjectCode) };
   }
 
   // Lưu lại để học sinh mở trang lần sau vẫn thấy lộ trình và tiến độ (mỗi lần tạo là một bản mới, giữ lịch sử)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
@@ -6,8 +6,10 @@ import { userApi } from '../api/authApi'
 import { examApi } from '../api/examApi'
 import { topicApi } from '../api/topicApi'
 import Avatar from '../components/Avatar'
+import ErrorBoundary from '../components/ErrorBoundary'
+import SessionLoading from '../components/SessionLoading'
 import {
-  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout, AdminSidebarArt,
+  IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout,
 } from '../components/AdminIcons'
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, MoreHorizontal, User } from 'lucide-react'
 
@@ -331,7 +333,11 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin-content">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<SessionLoading />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </div>

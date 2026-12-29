@@ -31,13 +31,6 @@ const GENDERS = [
   { value: 'FEMALE', label: 'Nữ' },
   { value: 'OTHER', label: 'Khác' },
 ]
-const TARGET_EXAMS = [
-  { value: '', label: '-- Chọn --' },
-  { value: 'THPT', label: 'Tốt nghiệp THPT' },
-  { value: 'DGNL_HCM', label: 'ĐGNL ĐHQG TP.HCM' },
-  { value: 'DGNL_HN', label: 'ĐGNL ĐHQG Hà Nội' },
-  { value: 'DGTD_BK', label: 'ĐGTD ĐH Bách khoa Hà Nội' },
-]
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth()
@@ -365,7 +358,6 @@ const toEditForm = (u) => ({
   gender: u.gender || '',
   school: u.school || '',
   province: u.province || '',
-  targetExam: u.targetExam || '',
 })
 
 function EditUserModal({ user, onClose, onSaved }) {
@@ -397,7 +389,6 @@ function EditUserModal({ user, onClose, onSaved }) {
         gender: form.gender || null,
         school: form.school.trim() || null,
         province: form.province.trim() || null,
-        targetExam: form.targetExam || null,
       })
       onSaved()
     } catch (err) {
@@ -457,13 +448,6 @@ function EditUserModal({ user, onClose, onSaved }) {
               {GENDERS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
             </select>
           </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="targetExam">Mục tiêu thi</label>
-          <select id="targetExam" name="targetExam" className="input" value={form.targetExam} onChange={onChange}>
-            {TARGET_EXAMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
         </div>
 
         <div className="form-row">

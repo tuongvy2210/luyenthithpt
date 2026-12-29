@@ -50,6 +50,18 @@ describe('setting.service - Cài đặt hệ thống & Cache (White-box Unit Tes
     expect(await settingService.getSetting('unknownKey', 'fallback')).toBe('fallback');
   });
 
+  it('getAnalysisThresholds: mặc định 70% và 5 câu, giá trị hỏng hoặc ngoài khoảng được đưa về hợp lệ', async () => {
+    const read = async (fromDb: object) => {
+      settingService.invalidateCache();
+      settingModel.findAllSettings.mockResolvedValue(fromDb);
+      return settingService.getAnalysisThresholds();
+    };
+    expect(await read({})).toEqual({ masteryPct: 70, minAnswered: 5 });
+    expect(await read({ masteryThresholdPct: 80, weakTopicMinAnswered: 8 })).toEqual({ masteryPct: 80, minAnswered: 8 });
+    expect(await read({ masteryThresholdPct: 10, weakTopicMinAnswered: 999 })).toEqual({ masteryPct: 50, minAnswered: 50 });
+    expect(await read({ masteryThresholdPct: 0, weakTopicMinAnswered: 'abc' })).toEqual({ masteryPct: 70, minAnswered: 5 });
+  });
+
   it('updateSettings gọi upsertBatch và nạp lại cache ngay lập tức', async () => {
     settingModel.findAllSettings.mockResolvedValue({ siteName: 'Tên mới', defaultDuration: 60 });
 

@@ -15,10 +15,12 @@ jest.mock('../../src/models/studyPlan.model', () => ({
   findLatest: jest.fn(),
   updateDoneDays: jest.fn(),
 }));
+jest.mock('../../src/models/setting.model', () => ({ findAllSettings: jest.fn(), upsertBatch: jest.fn() }));
 // LLM được kiểm thử riêng ở llmPlanner.test.ts; ở đây giả lập để không gọi API thật
 jest.mock('../../src/ai/llmPlanner', () => ({
   isEnabled: jest.fn(() => false),
   planWithLlm: jest.fn(),
+  logPlanCall: jest.fn(),
 }));
 
 const subjectModel = require('../../src/models/subject.model');
@@ -26,6 +28,8 @@ const topicModel = require('../../src/models/topic.model');
 const recommendationModel = require('../../src/models/recommendation.model');
 const llmPlanner = require('../../src/ai/llmPlanner');
 const studyPlanModel = require('../../src/models/studyPlan.model');
+const settingModel = require('../../src/models/setting.model');
+const settingService = require('../../src/services/setting.service');
 const { vnStartOfDay } = require('../../src/utils/vnTime');
 const {
   getRecommendations,
@@ -56,6 +60,38 @@ describe('recommendation.service (White-box Unit Tests)', () => {
     subjectModel.findByCode.mockResolvedValue({ code: 'TOAN', name: 'Toán học' });
     llmPlanner.isEnabled.mockReturnValue(false);
     studyPlanModel.create.mockResolvedValue(42);
+    settingService.invalidateCache();
+    settingModel.findAllSettings.mockResolvedValue({});
+  });
+
+  describe('Ngưỡng quản trị viên đặt ở trang Cài đặt', () => {
+    const run = async (settings: object, rows: object[]) => {
+      settingService.invalidateCache();
+      settingModel.findAllSettings.mockResolvedValue(settings);
+      topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, name: 'Hàm số', availableQuestions: 50 }]);
+      recommendationModel.getAnswerHistory.mockResolvedValue(rows);
+      return (await getRecommendations(1, 'TOAN'))[0];
+    };
+
+    it('nâng ngưỡng thành thạo thì chủ đề đang khá chuyển từ thử thách về luyện tập', async () => {
+      const rows = [1, 0, 1, 0, 1, 1, 1, 1].map((ok) => makeHistoryRow(1, ok as 0 | 1, 'MEDIUM', 0));
+      const normal = await run({}, rows);
+      expect(normal.recommendationType).toBe('CHALLENGE');
+
+      const strict = await run({ masteryThresholdPct: 95 }, rows);
+      expect(strict.mastery).toBe(normal.mastery);
+      expect(strict.recommendationType).toBe('PRACTICE');
+      expect(strict.reasons[0]).toContain('để đạt 95%');
+    });
+
+    it('nâng số câu tối thiểu thì chủ đề mới làm 6 câu bị coi là chưa đủ dữ liệu', async () => {
+      const rows = Array.from({ length: 6 }, () => makeHistoryRow(1, 1, 'MEDIUM', 0));
+      expect((await run({}, rows)).recommendationType).toBe('CHALLENGE');
+
+      const strict = await run({ weakTopicMinAnswered: 10 }, rows);
+      expect(strict.recommendationType).toBe('PRACTICE');
+      expect(strict.reasons.join(' ')).toContain('cần ít nhất 10 câu');
+    });
   });
 
   describe('getRecommendations - Kiểm thử đầu vào & nhánh EXPLORE', () => {
@@ -274,6 +310,38 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(r.recommendationType).not.toBe('CHALLENGE');
     });
 
+    describe('chỉ giao Thử thách khi tỉ lệ đúng đạt ngưỡng và không yếu câu khó', () => {
+      const run = async (rows: object[]) => {
+        topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, name: 'Xác suất', availableQuestions: 50 }]);
+        recommendationModel.getAnswerHistory.mockResolvedValue(rows);
+        return (await getRecommendations(1, 'TOAN'))[0];
+      };
+      const rows = (results: (0 | 1)[], difficulty: 'MEDIUM' | 'HARD') => results.map((r) => makeHistoryRow(1, r, difficulty));
+
+      it('đúng 4/8 câu, BKT kéo mức nắm qua 70% thì vẫn chỉ luyện củng cố', async () => {
+        const r = await run(rows([0, 0, 0, 0, 1, 1, 1, 1], 'MEDIUM'));
+        expect(r.accuracy).toBe(50);
+        expect(r.mastery).toBeGreaterThanOrEqual(70);
+        expect(r.recommendationType).toBe('PRACTICE');
+        expect(r.suggestedDifficulty).toBe('MEDIUM');
+        expect(r.reasons[0]).toContain('nhưng tỉ lệ đúng chưa đạt 70%');
+      });
+
+      it('tỉ lệ đúng cao nhưng câu khó đúng dưới 40% thì luyện củng cố', async () => {
+        const r = await run([...rows([0, 0, 1], 'HARD'), ...rows([1, 1, 1, 1, 1, 1, 1, 1, 1], 'MEDIUM')]);
+        expect(r.accuracy).toBeGreaterThanOrEqual(70);
+        expect(r.recommendationType).toBe('PRACTICE');
+        expect(r.reasons[0]).toContain('câu khó còn yếu');
+        expect(r.reasons).toContain('Chỉ đúng 33% các câu khó.');
+      });
+
+      it('tỉ lệ đúng đạt ngưỡng và câu khó ổn thì vẫn giao Thử thách', async () => {
+        const r = await run([...rows([0, 1, 1], 'HARD'), ...rows([1, 1, 1, 1, 1, 1, 1], 'MEDIUM')]);
+        expect(r.recommendationType).toBe('CHALLENGE');
+        expect(r.reasons[0]).toContain('nên thử câu khó');
+      });
+    });
+
     it('đánh dấu câu làm lại trong lý do khuyến nghị', async () => {
       topicModel.findAllWithQuestions.mockResolvedValue([{ id: 1, subject_code: 'TOAN', name: 'Hàm số', availableQuestions: 50 }]);
       recommendationModel.getAnswerHistory.mockResolvedValue(
@@ -358,10 +426,30 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       }
     });
 
-    it('lộ trình rule-based giới hạn số câu theo thời gian học mỗi ngày', () => {
-      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 20, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
-      const days = buildRuleBasedDays(recs, 7, 20); // 20 phút ~ 10 câu
-      for (const d of days) expect(d.questionCount).toBeLessThanOrEqual(10);
+    it('lộ trình rule-based giao số câu theo thời gian làm một câu của môn (đề thi thật)', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 10, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
+      // 45 phút: Toán (90 phút/22 câu) 11 câu, Vật lý (50 phút/28 câu) 25 câu, Tiếng Anh (50 phút/40 câu) 36 câu
+      for (const [subject, expected] of [['TOAN', 11], ['LY', 25], ['ANH', 36]] as const) {
+        const topicDays = buildRuleBasedDays(recs, 7, 45, subject).filter((d: any) => d.topicId !== null);
+        expect(topicDays.length).toBe(6);
+        for (const d of topicDays) {
+          expect(d.questionCount).toBe(expected);
+          expect(d.reviewMinutes).toBeUndefined();
+          for (const [n] of d.activity.matchAll(/\d+(?= câu)/g)) expect(Number(n)).toBe(expected);
+        }
+      }
+    });
+
+    it('lộ trình rule-based: chủ đề ít câu thì phần thời gian còn dư giao xem lại câu sai', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 10, availableQuestions: 3, suggestedDifficulty: 'EASY' }];
+      const d = buildRuleBasedDays(recs, 7, 45, 'HOA')[0]; // 3 câu Hóa ~ 5 phút -> dư 40 phút
+      expect(d).toMatchObject({ questionCount: 3, reviewMinutes: 40 });
+      expect(d.activity).toMatch(/\+ 40 phút xem lại câu sai và ôn lý thuyết$/);
+    });
+
+    it('lộ trình rule-based không nhập thời gian: tối đa bằng số câu một đề thi thật', () => {
+      const recs = [{ topicId: 1, topicName: 'A', suggestedQuestions: 30, availableQuestions: 50, suggestedDifficulty: 'EASY' }];
+      for (const d of buildRuleBasedDays(recs, 7, undefined, 'TOAN')) expect(d.questionCount).toBeLessThanOrEqual(22);
     });
 
     it('dùng lộ trình AI khi LLM được cấu hình và trả kết quả hợp lệ', async () => {
@@ -390,13 +478,16 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(plan.days).toHaveLength(5);
     });
 
-    it('không cấu hình LLM thì không gọi LLM, không có thông báo lỗi', async () => {
+    it('không cấu hình LLM thì không gọi LLM, báo học sinh đang dùng lộ trình mẫu', async () => {
       topicModel.findAllWithQuestions.mockResolvedValue(topics);
       recommendationModel.getAnswerHistory.mockResolvedValue([]);
 
       const plan = await generatePlan(1, 'TOAN');
       expect(llmPlanner.planWithLlm).not.toHaveBeenCalled();
-      expect(plan).toMatchObject({ source: 'RULE_BASED', notice: null, totalDays: 7 });
+      expect(plan).toMatchObject({ source: 'RULE_BASED', totalDays: 7 });
+      expect(plan.notice).toContain('chưa bật AI');
+      // vẫn ghi nhật ký lý do dùng lộ trình mẫu
+      expect(llmPlanner.logPlanCall).toHaveBeenCalledWith({ outcome: 'FALLBACK', subjectCode: 'TOAN', totalDays: 7, reason: 'Chưa cấu hình OPENAI_API_KEY' });
     });
   });
 

@@ -51,6 +51,11 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
   success(res, data, 'Token refreshed successfully');
 });
 
+// Chi coi la "dang xuat moi thiet bi" khi client gui dung true (boolean) hoac chuoi "true"/"1".
+// Boolean("false") === true nen khong dung Boolean() truc tiep (BUG-01).
+export const parseAllDevices = (value: unknown): boolean =>
+  value === true || value === 1 || value === 'true' || value === '1';
+
 export const logout = asyncHandler(async (req: Request, res: Response) => {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
   const accessToken = scheme === 'Bearer' ? token : '';
@@ -60,7 +65,7 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
     accessToken,
     refreshToken,
     userId,
-    allDevices: Boolean(allDevices),
+    allDevices: parseAllDevices(allDevices),
   });
   success(res, null, result.message);
 });

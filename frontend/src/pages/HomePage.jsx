@@ -7,7 +7,7 @@ import { subjectImage } from '../utils/subjectVisuals'
 import { Zap, ListChecks, Target, ArrowRight, ChartColumn, Compass } from 'lucide-react'
 
 const STEPS = [
-  { no: '01', title: 'Chọn môn & đề thi', desc: 'Lọc theo môn học, khối lớp hoặc loại kỳ thi, chọn đề phù hợp với mục tiêu ôn tập.' },
+  { no: '01', title: 'Chọn môn & đề thi', desc: 'Lọc theo môn học hoặc tìm theo tên đề, chọn đề phù hợp với mục tiêu ôn tập.' },
   { no: '02', title: 'Làm bài & nộp bài', desc: 'Giao diện thi thử đúng cấu trúc đề minh hoạ của Bộ GD&ĐT, hệ thống tự động chấm điểm ngay khi nộp.' },
   { no: '03', title: 'Xem kết quả chi tiết', desc: 'Biết đúng/sai từng câu, điểm từng phần, không phải đoán mò xem mình sai ở đâu.' },
   { no: '04', title: 'AI phân tích & gợi ý ôn tập', desc: 'Hệ thống chỉ ra chủ đề nào đang yếu để ôn tập đúng trọng tâm, thay vì học lan man.' },
@@ -45,7 +45,7 @@ export default function HomePage() {
         <div className="container hero__inner">
           {isAuthenticated && <p className="hero__greeting">Xin chào, {user.fullName}!</p>}
           <h1 className="hero__title">
-            Luyện thi tốt nghiệp <span>THPT</span> và <span>ĐGNL</span> miễn phí
+            Luyện thi tốt nghiệp <span>THPT</span> miễn&nbsp;phí
           </h1>
           <p className="hero__desc">
             Kho đề thi phong phú, thi thử đúng format, chấm điểm tức thì và lộ trình học cá nhân hóa.

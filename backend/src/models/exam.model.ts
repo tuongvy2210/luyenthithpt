@@ -472,7 +472,9 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
   ] = await Promise.all([
     pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalUsers FROM users'),
     pool.query<RowDataPacket[]>(
-      'SELECT COUNT(*) AS totalExams, COALESCE(SUM(attempt_count), 0) AS totalAttempts FROM exams'
+      // Đếm bài nộp thật; không cộng exams.attempt_count vì cột đó có thể chứa số liệu mẫu
+      `SELECT (SELECT COUNT(*) FROM exams) AS totalExams,
+              (SELECT COUNT(*) FROM exam_attempts) AS totalAttempts`
     ),
     pool.query<RowDataPacket[]>('SELECT COUNT(*) AS totalQuestions FROM questions'),
     pool.query<RowDataPacket[]>(
@@ -567,7 +569,6 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
     ),
   ]);
 
-  const examAttemptsSum = Number(examTotals?.totalAttempts) || 0;
   const attemptTableCount = Number(attemptStats?.attemptCount) || 0;
 
   const attemptMap = new Map<string, number>();
@@ -631,7 +632,7 @@ export async function getAdminStats(params?: { from?: string; to?: string }): Pr
     totalExams: Number(examTotals?.totalExams) || 0,
     totalSubjects: bySubjectRows.length,
     totalQuestions: Number(questionRow?.totalQuestions) || 0,
-    totalAttempts: Math.max(examAttemptsSum, attemptTableCount),
+    totalAttempts: Number(examTotals?.totalAttempts) || 0,
     avgScore: Number(attemptStats?.avgScore) || 0,
     bySubject: bySubjectRows.map((r) => {
       const count = Number(r.count) || 0;

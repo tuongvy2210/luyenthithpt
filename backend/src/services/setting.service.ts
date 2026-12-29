@@ -9,7 +9,7 @@ const CACHE_TTL_MS = 60 * 1000; // 1 phut
 export const DEFAULT_SETTINGS: Record<string, any> = {
   // General (Public)
   siteName: 'Ôn Thi THPT',
-  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT & ĐGNL chuẩn cấu trúc mới',
+  siteTagline: 'Học thông minh • Thi vững vàng — Nền tảng luyện thi THPT chuẩn cấu trúc mới',
   supportEmail: 'hotro@onthithpt.edu.vn',
   supportPhone: '1900 636 899',
   address: 'Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh',
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Record<string, any> = {
   shuffleQuestions: false,
   showExplanationImmediately: true,
   allowRetakeExam: true,
-  masteryThresholdPct: 75,
+  masteryThresholdPct: 70,
   weakTopicMinAnswered: 5,
   part1PointPerQuestion: 0.25,
   part2Score1Correct: 0.1,
@@ -123,6 +123,26 @@ export async function getSetting<T = any>(key: string, defaultValue?: T): Promis
   const all = await getAllSettings();
   if (key in all) return all[key] as T;
   return (defaultValue !== undefined ? defaultValue : DEFAULT_SETTINGS[key]) as T;
+}
+
+export interface AnalysisThresholds {
+  /** Tu muc nay (%) tro len: chu de duoc xem la lam tot / da nam kha */
+  masteryPct: number;
+  /** Chu de phai co it nhat ngan nay cau da lam moi duoc xep yeu / tot */
+  minAnswered: number;
+}
+
+/** Hai nguong phan tich quan tri vien chinh duoc. Gia tri hong hoac ngoai khoang thi dua ve khoang hop le. */
+export async function getAnalysisThresholds(): Promise<AnalysisThresholds> {
+  const all = await getAllSettings();
+  const read = (key: string, min: number, max: number) => {
+    const n = Number(all[key]);
+    return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, Math.round(n))) : DEFAULT_SETTINGS[key];
+  };
+  return {
+    masteryPct: read('masteryThresholdPct', 50, 100),
+    minAnswered: read('weakTopicMinAnswered', 1, 50),
+  };
 }
 
 /** Cap nhat cac cai dat */

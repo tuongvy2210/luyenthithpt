@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { examApi, EXAM_TYPE_LABELS } from '../api/examApi'
+import { examApi } from '../api/examApi'
 import { getErrorMessage } from '../api/client'
 import ExamCard from '../components/ExamCard'
 import Pagination from '../components/Pagination'
@@ -12,7 +12,6 @@ const PAGE_SIZE = 12
 export default function ExamListPage() {
   const [params, setParams] = useSearchParams()
   const subject = params.get('subject') || ''
-  const examType = params.get('examType') || ''
   const keyword = params.get('keyword') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
 
@@ -31,12 +30,12 @@ export default function ExamListPage() {
     setLoading(true)
     setError('')
     examApi
-      .exams({ subject, examType, keyword, page, size: PAGE_SIZE })
+      .exams({ subject, keyword, page, size: PAGE_SIZE })
       .then((res) => !cancelled && setData(res))
       .catch((err) => !cancelled && setError(getErrorMessage(err)))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [subject, examType, keyword, page])
+  }, [subject, keyword, page])
 
   const update = (changes) => {
     const next = new URLSearchParams(params)
@@ -50,14 +49,14 @@ export default function ExamListPage() {
     update({ keyword: search.trim() })
   }
 
-  const hasFilter = subject || examType || keyword
+  const hasFilter = subject || keyword
   const clearAll = () => { setSearch(''); setParams({}) }
 
   return (
     <div className="container exam-page">
       <div className="page-banner">
         <h1 className="page-banner__title">Kho đề thi</h1>
-        <p className="page-banner__desc">Chọn đề theo môn và loại kỳ thi để luyện đúng trọng tâm.</p>
+        <p className="page-banner__desc">Chọn đề thi tốt nghiệp THPT theo môn để luyện đúng trọng tâm.</p>
         <form className="search-bar" onSubmit={onSearch}>
           <input className="input" placeholder="Tìm đề thi theo tên..." value={search}
             onChange={(e) => setSearch(e.target.value)} />
@@ -76,18 +75,6 @@ export default function ExamListPage() {
                 {s.name}
               </button>
             ))}
-          </div>
-        </div>
-
-        <div className="filters__row">
-          <div className="filters__group">
-            <span className="filters__label">Loại đề</span>
-            <select className="input" value={examType} onChange={(e) => update({ examType: e.target.value })}>
-              <option value="">Tất cả</option>
-              {Object.entries(EXAM_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
           </div>
         </div>
       </div>

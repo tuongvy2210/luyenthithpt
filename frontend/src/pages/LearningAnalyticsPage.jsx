@@ -55,6 +55,7 @@ export default function LearningAnalyticsPage() {
   }, [selectedSubject])
 
   const avg = data ? Math.round(data.avgAccuracy) : 0
+  const { weakPct, strongPct, minAnswered } = data?.thresholds || { weakPct: 50, strongPct: 70, minAnswered: 5 }
   const strongCount = data ? data.topicMastery.filter((t) => t.level === 'STRONG').length : 0
   const currentName = subjects.find((s) => s.code === selectedSubject)?.name
 
@@ -101,8 +102,8 @@ export default function LearningAnalyticsPage() {
               <div>
                 <h2>Tỉ lệ làm đúng trung bình</h2>
                 <p>
-                  {avg >= 70 ? 'Nền tảng rất tốt, hãy giữ phong độ!'
-                    : avg >= 50 ? 'Đang tiến bộ, cần củng cố thêm vài chủ đề.'
+                  {avg >= strongPct ? 'Nền tảng rất tốt, hãy giữ phong độ!'
+                    : avg >= weakPct ? 'Đang tiến bộ, cần củng cố thêm vài chủ đề.'
                     : 'Cần ôn tập thêm để nắm chắc kiến thức.'}
                 </p>
                 <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '4px' }}>
@@ -118,7 +119,7 @@ export default function LearningAnalyticsPage() {
             <div className="an-mini card an-mini--green">
               <em><CircleCheck size={24} /></em>
               <strong>{strongCount}</strong>
-              <span>Chủ đề làm tốt (từ 70%)</span>
+              <span>Chủ đề làm tốt (từ {strongPct}%)</span>
             </div>
           </div>
 
@@ -126,7 +127,7 @@ export default function LearningAnalyticsPage() {
             <section className="an-section">
               <div className="an-section__head">
                 <h2><Target size={20} className="ico" /> Nên ôn tập trước</h2>
-                <p>Những chủ đề có tỉ lệ làm đúng dưới 50%.</p>
+                <p>Những chủ đề đã làm ít nhất {minAnswered} câu và có tỉ lệ đúng dưới {weakPct}%.</p>
               </div>
               <div className="an-weak-grid">
                 {data.weakTopics.map((t, i) => (
