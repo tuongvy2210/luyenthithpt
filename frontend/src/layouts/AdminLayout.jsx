@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
@@ -7,6 +7,7 @@ import { examApi } from '../api/examApi'
 import { topicApi } from '../api/topicApi'
 import Avatar from '../components/Avatar'
 import ErrorBoundary from '../components/ErrorBoundary'
+import SessionLoading from '../components/SessionLoading'
 import {
   IconDashboard, IconUsers, IconExam, IconSubject, IconTopic, IconSettings, IconLogout,
 } from '../components/AdminIcons'
@@ -333,7 +334,9 @@ export default function AdminLayout() {
 
         <main className="admin-content">
           <ErrorBoundary resetKey={location.pathname}>
-            <Outlet />
+            <Suspense fallback={<SessionLoading />}>
+              <Outlet />
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>

@@ -478,13 +478,14 @@ describe('recommendation.service (White-box Unit Tests)', () => {
       expect(plan.days).toHaveLength(5);
     });
 
-    it('không cấu hình LLM thì không gọi LLM, không có thông báo lỗi', async () => {
+    it('không cấu hình LLM thì không gọi LLM, báo học sinh đang dùng lộ trình mẫu', async () => {
       topicModel.findAllWithQuestions.mockResolvedValue(topics);
       recommendationModel.getAnswerHistory.mockResolvedValue([]);
 
       const plan = await generatePlan(1, 'TOAN');
       expect(llmPlanner.planWithLlm).not.toHaveBeenCalled();
-      expect(plan).toMatchObject({ source: 'RULE_BASED', notice: null, totalDays: 7 });
+      expect(plan).toMatchObject({ source: 'RULE_BASED', totalDays: 7 });
+      expect(plan.notice).toContain('chưa bật AI');
       // vẫn ghi nhật ký lý do dùng lộ trình mẫu
       expect(llmPlanner.logPlanCall).toHaveBeenCalledWith({ outcome: 'FALLBACK', subjectCode: 'TOAN', totalDays: 7, reason: 'Chưa cấu hình OPENAI_API_KEY' });
     });

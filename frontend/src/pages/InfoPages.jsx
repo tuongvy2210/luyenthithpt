@@ -54,7 +54,11 @@ export function AboutPage() {
       <Section title="Công nghệ">
         <p>
           Hệ thống gồm giao diện web xây dựng bằng React và máy chủ Node.js/TypeScript với cơ sở dữ liệu MySQL.
-          Phần phân tích học tập hiện dựa trên các quy tắc thống kê từ lịch sử làm bài thật của người dùng.
+          Phần phân tích học tập dùng mô hình BKT (Bayesian Knowledge Tracing) để ước lượng mức nắm vững từng chủ đề
+          từ lịch sử làm bài thật của bạn, rồi xếp hạng chủ đề nên ôn trước. Lộ trình ôn tập theo ngày được mô hình
+          ngôn ngữ lớn (LLM) sắp xếp dựa trên kết quả đó và được hệ thống kiểm tra lại trước khi hiển thị; khi AI
+          không phản hồi, hệ thống tự dùng lộ trình mẫu. Thông tin cá nhân như họ tên, email, số điện thoại không
+          được gửi cho AI.
         </p>
       </Section>
       <p className="info-cta">
